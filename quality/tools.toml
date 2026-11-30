@@ -1,0 +1,72 @@
+# Pinned developer tools, checked by `cargo xtask setup`.
+# `check` is the command whose output must contain `version`.
+
+[[tool]]
+name = "tauri-cli"
+version = "2.12.4"
+check = ["cargo", "tauri", "--version"]
+
+[[tool]]
+name = "trunk"
+version = "0.22.1"
+check = ["trunk", "--version"]
+
+[[tool]]
+name = "wasm-bindgen-cli"
+version = "0.2.130"
+check = ["wasm-bindgen", "--version"]
+
+[[tool]]
+name = "cargo-deny"
+version = "0.20.2"
+check = ["cargo", "deny", "--version"]
+
+[[tool]]
+name = "cargo-vet"
+version = "0.10.3"
+check = ["cargo", "vet", "--version"]
+
+[[tool]]
+name = "cargo-llvm-cov"
+version = "0.9.1"
+check = ["cargo", "llvm-cov", "--version"]
+
+[[tool]]
+name = "cargo-mutants"
+version = "27.1.0"
+check = ["cargo", "mutants", "--version"]
+
+[[tool]]
+name = "cargo-shear"
+version = "1.14.1"
+check = ["cargo", "shear", "--version"]
+
+[[tool]]
+name = "typos-cli"
+version = "1.52.2"
+check = ["typos", "--version"]
+
+[[tool]]
+name = "cargo-nextest"
+version = "0.9.152"
+check = ["cargo", "nextest", "--version"]
+
+[[tool]]
+name = "zizmor"
+version = "1.32.0"
+check = ["zizmor", "--version"]
+
+[[tool]]
+name = "cargo-fuzz"
+version = "0.13.2"
+check = ["cargo", "fuzz", "--version"]
+
+[[tool]]
+name = "cargo-auditable"
+version = "0.7.7"
+check = ["cargo", "auditable", "--version"]
+
+[[tool]]
+name = "cargo-cyclonedx"
+version = "0.5.10"
+check = ["cargo", "cyclonedx", "--version"]

@@ -1,0 +1,233 @@
+/* Writing screens: the page (bar, editor column, details), the sheet, the binder, the wiki.
+   Owned by the writing-screens builder. Linked by index.html. */
+@import url("app-writing-sheet.css");
+@import url("app-writing-details.css");
+@import url("app-writing-binder.css");
+@import url("app-writing-outline.css");
+@import url("app-writing-wiki.css");
+
+/* The page's top bar: breadcrumb over an editable title, then status, words, saving. */
+.wa-page-bar__head {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-inline: var(--wa-space-2);
+}
+
+.wa-page-crumbs {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+  white-space: nowrap;
+}
+
+.wa-page-crumbs__item {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+}
+
+.wa-page-crumbs__item:last-of-type {
+  flex-shrink: 0.2;
+}
+
+.wa-page-crumbs__item + .wa-page-crumbs__item::before {
+  content: "›";
+  padding-inline: 0.45em;
+}
+
+@media (hover: hover) {
+  a.wa-page-crumbs__item:hover {
+    color: var(--md-sys-color-on-surface);
+    text-decoration: underline;
+  }
+}
+
+.wa-page-bar__title {
+  width: 100%;
+  min-width: 0;
+  padding: 1px 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-title-large);
+  letter-spacing: var(--md-sys-typescale-title-large-tracking);
+  text-overflow: ellipsis;
+}
+
+.wa-page-bar__title::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 1;
+}
+
+.wa-page-bar__title:focus {
+  outline: none;
+  box-shadow: 0 2px 0 var(--md-sys-color-primary);
+}
+
+.wa-page-bar__actions {
+  flex: none;
+}
+
+/* Status chip: dot and name; a tap moves it on. Phones show the dot only. */
+.wa-page-status {
+  gap: var(--wa-space-2);
+  padding-inline: var(--wa-space-3);
+}
+
+.wa-page-bar__progress,
+.wa-page-crumbs__progress {
+  display: flex;
+  align-items: baseline;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+}
+
+.wa-page-bar__progress {
+  display: none;
+  padding-inline: var(--wa-space-2);
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-page-crumbs__progress {
+  flex: none;
+}
+
+.wa-page-crumbs__progress::before,
+.wa-page-save::before {
+  content: "·";
+  padding-inline: 0.45em;
+}
+
+
+.wa-page-save--failed {
+  color: var(--md-sys-color-error);
+  font: inherit;
+  text-decoration: underline;
+}
+
+@media (max-width: 599px) {
+  .wa-page-crumbs__item:has(+ .wa-page-crumbs__item) {
+    display: none;
+  }
+
+  .wa-page-crumbs__item + .wa-page-crumbs__item::before {
+    content: none;
+  }
+
+  .wa-page-crumbs .wa-page-save--done {
+    display: none;
+  }
+
+  .wa-page-status {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+    border-color: transparent;
+  }
+
+  .wa-page-status__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (min-width: 600px) {
+  .wa-page-crumbs__progress {
+    display: none;
+  }
+
+  .wa-page-bar__progress {
+    display: flex;
+  }
+
+  .wa-page-bar .wa-page-save {
+    min-width: 4.5em;
+  }
+}
+
+@media (min-width: 1024px) {
+  .wa-app--inspector:not(.wa-app--focus) .wa-page-bar__info {
+    display: none;
+  }
+}
+
+/* The text: the editor fills the rest of the pane on the page color. */
+.wa-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.wa-page__editor {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 12rem;
+}
+
+.wa-page__editor--gone {
+  display: none;
+}
+
+.wa-page .wa-page__editor .cm-editor {
+  flex: 1 1 auto;
+  background-color: transparent;
+}
+
+/* The thumb bar rides on the phone keyboard while the text has focus; the tools scroll
+   sideways on narrow phones, "hide keyboard" stays at the end. */
+.wa-page-thumbs {
+  bottom: calc(var(--wa-keyboard-inset, 0px) + var(--wa-inset-bottom));
+  gap: 0;
+  padding-inline: 0;
+  overflow: hidden;
+}
+
+.wa-page-thumbs__tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding-inline-start: max(var(--wa-space-1), var(--wa-inset-left));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wa-page-thumbs .wa-thumbbar__btn {
+  flex: 1 0 var(--wa-size-target);
+  min-width: var(--wa-size-target);
+  padding-inline: var(--wa-space-1);
+}
+
+.wa-page-thumbs .wa-page-thumbs__hide {
+  flex: none;
+  width: calc(56px + var(--wa-inset-right));
+  height: 100%;
+  padding-inline-end: var(--wa-inset-right);
+  border-inline-start: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 0;
+}
+
+.wa-app:has(.wa-page-thumbs) .wa-app__nav {
+  display: none;
+}
+
+.wa-app__main:has(> .wa-page-thumbs) {
+  padding-bottom: calc(var(--wa-size-thumbbar) + var(--wa-keyboard-inset, 0px)
+    + var(--wa-inset-bottom));
+}

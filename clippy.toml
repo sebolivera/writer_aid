@@ -1,0 +1,36 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+allow-print-in-tests = true
+allow-indexing-slicing-in-tests = true
+avoid-breaking-exported-api = false
+too-many-lines-threshold = 50
+too-many-arguments-threshold = 5
+excessive-nesting-threshold = 5
+cognitive-complexity-threshold = 15
+type-complexity-threshold = 200
+max-fn-params-bools = 1
+max-struct-bools = 2
+large-error-threshold = 64
+enum-variant-size-threshold = 128
+stack-size-threshold = 131072
+future-size-threshold = 8192
+max-include-file-size = 262144
+warn-on-all-wildcard-imports = true
+allowed-idents-below-min-chars = ["i", "j", "x", "y", "n", "_"]
+doc-valid-idents = [
+    "CodeMirror", "WebView", "WebKitGTK", "XChaCha20", "Poly1305", "Argon2id",
+    "HKDF", "BIP39", "Dropbox", "WebDAV", "OAuth", "PKCE", "Leptos", "Tauri",
+    "Obsidian", "Padmé", "..",
+]
+disallowed-methods = [
+    { path = "std::fs::write", reason = "use wa_vault::fsx::write_atomic so a crash never leaves half a file" },
+    { path = "std::env::set_var", reason = "process-global mutation; pass configuration explicitly" },
+    { path = "std::env::remove_var", reason = "process-global mutation; pass configuration explicitly" },
+    { path = "std::process::exit", reason = "return from main instead so destructors (key zeroizing) run" },
+]
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "use BTreeMap for deterministic order" },
+    { path = "std::collections::HashSet", reason = "use BTreeSet for deterministic order" },
+]

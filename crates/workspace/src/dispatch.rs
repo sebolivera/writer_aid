@@ -1,0 +1,67 @@
+//! Routes a request to the handler of its call, by [`Call::NAME`].
+
+use serde_json::Value;
+use wa_api::{
+    AllTitles, ApiError, Binder, Call, Capture, CompileManuscript, CreatePage, ExportMarkdown,
+    FileCapture, FreezeDraft, GetBridge, GetPage, ListInbox, ListSnapshots, LooseEnds, MovePage,
+    PurgePage, Request, RestorePage, RestoreSnapshot, SaveBodySince, SaveMeta, SearchText,
+    SearchTitles, SetBridge, SetLastOpen, TakeSnapshot, TrashPage, WeekStats, Wiki, decode_args,
+    encode_reply,
+};
+
+use crate::calls::{find, history, inbox, organize, pages, progress};
+use crate::ctx::Ctx;
+use crate::tree;
+
+/// Answers `request`; calls the app handles itself are [`ApiError::UnknownCall`].
+pub(crate) fn handle(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
+    match request.name.as_str() {
+        Binder::NAME => run(request, |Binder| Ok(tree::binder(cx.state))),
+        Wiki::NAME => run(request, |Wiki| Ok(pages::wiki(cx.state))),
+        GetPage::NAME => run(request, |c: GetPage| pages::get(cx.state, c.id)),
+        CreatePage::NAME => run(request, |c: CreatePage| pages::create(cx, &c)),
+        SaveBodySince::NAME => run(request, |c: SaveBodySince| pages::save_body(cx, c)),
+        SaveMeta::NAME => run(request, |c: SaveMeta| pages::save_meta(cx, c)),
+        MovePage::NAME => run(request, |c: MovePage| organize::move_page(cx, &c)),
+        TrashPage::NAME => run(request, |c: TrashPage| organize::trash(cx, c.id)),
+        RestorePage::NAME => run(request, |c: RestorePage| organize::restore(cx, c.id)),
+        PurgePage::NAME => run(request, |c: PurgePage| organize::purge(cx, c.id)),
+        AllTitles::NAME => run(request, |AllTitles| Ok(organize::titles(cx.state))),
+        SearchTitles::NAME => run(request, |c: SearchTitles| Ok(find::titles(cx.state, &c))),
+        SearchText::NAME => run(request, |c: SearchText| Ok(find::text(cx.state, &c))),
+        LooseEnds::NAME => run(request, |LooseEnds| Ok(find::loose_ends(cx.state))),
+        Capture::NAME => run(request, |c: Capture| inbox::capture(cx, c.text)),
+        ListInbox::NAME => run(request, |ListInbox| Ok(inbox::list(cx.state))),
+        FileCapture::NAME => run(request, |c: FileCapture| inbox::file(cx, &c)),
+        TakeSnapshot::NAME => run(request, |c: TakeSnapshot| history::take(cx, c.id, c.label)),
+        ListSnapshots::NAME => run(request, |c: ListSnapshots| history::list(cx.state, c.id)),
+        RestoreSnapshot::NAME => run(request, |c: RestoreSnapshot| {
+            history::restore(cx, c.snapshot)
+        }),
+        FreezeDraft::NAME => run(request, |c: FreezeDraft| history::freeze(cx, &c.label)),
+        WeekStats::NAME => run(request, |c: WeekStats| {
+            Ok(progress::week(cx, c.utc_offset_minutes))
+        }),
+        GetBridge::NAME => run(request, |GetBridge| Ok(progress::bridge(cx.state))),
+        SetBridge::NAME => run(request, |c: SetBridge| {
+            progress::set_bridge(cx, c.text, c.page)
+        }),
+        SetLastOpen::NAME => run(request, |c: SetLastOpen| {
+            progress::last_open(cx, c.page, c.cursor)
+        }),
+        ExportMarkdown::NAME => run(request, |ExportMarkdown| Ok(progress::markdown(cx.state))),
+        CompileManuscript::NAME => run(request, |c: CompileManuscript| {
+            progress::compile(cx.state, c.root)
+        }),
+        other => Err(ApiError::UnknownCall(other.to_owned())),
+    }
+}
+
+/// Decodes the arguments as `C`, runs `handler`, encodes its reply.
+fn run<C: Call>(
+    request: &Request,
+    handler: impl FnOnce(C) -> Result<C::Reply, ApiError>,
+) -> Result<Value, ApiError> {
+    let call = decode_args::<C>(request)?;
+    encode_reply::<C>(&handler(call)?)
+}

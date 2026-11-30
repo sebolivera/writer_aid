@@ -1,0 +1,166 @@
+/* The settings screen: titled cards of rows. Owned by the UI core (screens/settings). */
+
+/* One readable column. */
+.wa-settings {
+  display: grid;
+  gap: var(--wa-space-6);
+  width: min(100%, 44rem);
+  margin-inline: auto;
+  padding: var(--wa-space-2) var(--wa-space-4) var(--wa-space-7);
+}
+
+.wa-settings__heading {
+  margin-bottom: var(--wa-space-2);
+  padding-inline: var(--wa-space-2);
+  color: var(--md-sys-color-primary);
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+}
+
+.wa-settings__card {
+  --wa-field-bg: var(--md-sys-color-surface-container-low);
+  display: grid;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.wa-settings__card > :is(.wa-setting, .wa-list-item) ~ :is(.wa-setting, .wa-list-item) {
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.wa-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-3) var(--wa-space-4);
+  padding: var(--wa-space-4);
+}
+
+.wa-setting__text {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wa-setting__title {
+  font: var(--wa-type-body-large);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+.wa-setting__detail,
+ul.wa-settings__lines,
+ol.wa-steps {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-setting__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-2);
+}
+
+.wa-setting--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.wa-setting--stack > * {
+  flex: none;
+}
+
+.wa-setting--stack .wa-segmented {
+  display: flex;
+  width: 100%;
+}
+
+.wa-setting--switch {
+  cursor: pointer;
+}
+
+.wa-settings__preview {
+  width: 100%;
+  padding: var(--wa-space-3) var(--wa-space-4);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-lowest);
+  font-family: var(--wa-editor-font, var(--wa-font-prose));
+  font-size: var(--wa-editor-size, var(--wa-prose-size));
+  line-height: var(--wa-prose-line-height);
+}
+
+.wa-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wa-space-2);
+}
+
+.wa-stepper__value {
+  min-width: 4.5ch;
+  font: var(--wa-type-title-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+ul.wa-settings__lines,
+ol.wa-steps {
+  display: grid;
+  gap: var(--wa-space-2);
+  padding-inline-start: 1.25rem;
+}
+
+ul.wa-settings__lines {
+  list-style: disc;
+}
+
+ol.wa-steps {
+  list-style: decimal;
+}
+
+.wa-guide > summary {
+  padding-block: var(--wa-space-2);
+  color: var(--md-sys-color-primary);
+  font: var(--wa-type-label-large);
+  cursor: pointer;
+}
+
+.wa-inline-form,
+.wa-folder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--wa-space-2) var(--wa-space-3);
+  width: 100%;
+}
+
+.wa-inline-form > .wa-field,
+.wa-folder > .wa-field {
+  flex: 1 1 14rem;
+}
+
+.wa-inline-form > .wa-btn,
+.wa-folder > .wa-btn {
+  margin-top: calc((56px - var(--wa-size-control)) / 2);
+}
+
+.wa-dropbox {
+  display: grid;
+  justify-items: start;
+  gap: var(--wa-space-3);
+  width: 100%;
+}
+
+.wa-compiled {
+  width: 100%;
+  min-height: 14rem;
+  max-height: 60dvh;
+  padding: var(--wa-space-3);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font: 0.875rem / 1.5 var(--wa-font-mono);
+  resize: vertical;
+}

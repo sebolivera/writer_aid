@@ -1,0 +1,13 @@
+[files]
+extend-exclude = [
+    "Cargo.lock",
+    "*.svg",
+    "design/fonts/",
+    "crates/vault/src/recovery/english.txt",
+    "supply-chain/",
+    "pnpm-lock.yaml",
+]
+
+[default.extend-words]
+TK = "TK"
+Literata = "Literata"

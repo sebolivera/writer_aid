@@ -1,0 +1,23 @@
+# Trunk builds the UI: `cargo xtask demo` (browser, demo backend) or `cargo tauri dev`.
+# Trunk's update check can only be switched off outside this file: TRUNK_SKIP_VERSION_CHECK=true.
+trunk-version = "^0.22"
+
+[build]
+target = "index.html"
+dist = "dist"
+# No downloads: wasm-bindgen comes from `cargo xtask setup`, crates from the local cache.
+offline = true
+locked = true
+
+[watch]
+# The pre-build hook rewrites the vendored editor bundle; that must not trigger a rebuild.
+ignore = ["vendor", "vendor/**"]
+
+[serve]
+port = 1420
+
+# Builds the CodeMirror island and copies it to vendor/wa-editor.js (idempotent).
+[[hooks]]
+stage = "pre_build"
+command = "cargo"
+command_arguments = ["xtask", "editor"]

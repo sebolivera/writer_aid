@@ -1,0 +1,78 @@
+# wa-ui — the Leptos UI
+
+Leptos 0.8 (CSR) compiled to wasm by Trunk. Talks only through `wa-api` calls: to the Tauri app
+(`invoke("call", { request })`), or with feature `demo` to `wa-workspace` in the tab.
+
+## Module map
+
+| Path | What |
+|---|---|
+| `main.rs`, `app.rs` | Mount; providers, router, session guard (not unlocked → `/unlock`), snackbar |
+| `backend.rs` + `tauri.rs` / `demo.rs` | `backend::call`, `open_external`, `pick_folder`; Tauri events, back button |
+| `state.rs` + `toasts.rs`, `overlays.rs` | `AppState` (`use_app()`): session, settings, sync, titles, current page, toasts |
+| `layout.rs` + `places.rs`, `nav.rs` | Adaptive shell: rail, list pane, `Outlet`, inspector, bottom bar, FAB |
+| `components/` | One component per file, re-exported by `components.rs`; all shown at `/gallery` |
+| `screens/` | One module per route; writing and tool screens in [SCREENS.md](SCREENS.md) |
+| `theme.rs`, `platform.rs`, `clock.rs`, `start.rs` | `data-theme`, keyboard, window class, time, `?theme=` |
+| `style/app-*.css` | Our CSS on top of the design system (`main.css` is the design agent's) |
+
+## Shell contract (screens plug in here)
+
+- Routes live in `app.rs`; every route except `/unlock` renders inside `AppShell`'s main pane.
+- A screen renders `<TopBar title back=… >actions</TopBar>` then `<PaneBody>…</PaneBody>`.
+- List pane: `screens::binder::BinderPane` or `screens::wiki::WikiPane`, chosen by the route and,
+  on `/page/:id`, by the kind of `app.current_page` (the page screen sets it). Phones show the
+  pane at `/binder` and `/wiki`; the main views there (`BinderScreen`, `WikiScreen`) are for
+  wide windows. `use_shell()` gives `list`, `list_open`, `focus` (editor only), `place`.
+- Inspector (≥ 1024 px): call `use_inspector(|| view! { … }.into_any())` in a screen.
+- Phones reach Inbox, Settings and Lock from the Desk top bar; keep those actions.
+- Editor: set `app.before_lock` to a save while a page is open (`lock_now` awaits it);
+  `app.dark()` for its theme; CSS vars `--wa-editor-font` / `--wa-editor-size` on `<html>`.
+  `vendor/wa-editor.js` is loaded by `index.html` before the wasm (`globalThis.WaEditor`).
+
+## Writing and tool screens
+
+Page, binder, wiki, desk, search, inbox, capture and `/sync`: see [SCREENS.md](SCREENS.md).
+Styles are linked in `index.html` (no runtime injection); use `--wa-inset-*` for safe areas.
+
+## Calling the backend
+
+```rust
+let app = use_app(); // in the component body, never in a handler
+spawn_local(async move {
+    match app.call(&wa_api::Binder).await { Ok(tree) => rows.set(tree), Err(e) => app.toasts.error(&e) }
+});
+```
+
+`ApiError::Locked` from any call marks the session locked and the guard opens `/unlock`.
+After creating, renaming or trashing pages call `app.refresh_titles()`; after captures
+`app.refresh_inbox()`. Toasts: `show`, `error` (plain words, never details), `with_action` (Undo).
+
+Autosave (`screens/page/saver`): one call at a time, newest change per page, sent as
+`SaveBodySince` with `base` = the loaded `updated`, then each `Saved::updated`; a stale base
+makes the backend keep a conflict copy, so every body save refreshes `app.sync` (and titles
+on a new conflict). Saves that met a locked vault wait and go out once it opens again.
+Passphrase and recovery-word fields use `autocomplete="off"`.
+
+## Demo, build, screenshots
+
+- `cargo xtask demo` (port 8080) or `cargo xtask shots [--only NAME]` (list in `shots.toml`).
+  Demo starts unlocked; `?locked`, `?novault`, `?theme=light|dark`; any passphrase unlocks;
+  sync is a fake Dropbox "synced 2 minutes ago"; `export.to_folder` is Unsupported.
+- Trunk copies `style/`, `assets/` and `vendor/wa-editor.js` (pre-build hook `cargo xtask editor`),
+  builds offline and `--locked`. Set `TRUNK_SKIP_VERSION_CHECK=true` to stop its update check.
+- Tests: `cargo test -p wa-ui` (pure logic, demo session with `--features demo`, sprite check).
+  Clippy: wasm with and without `demo`, and native.
+
+## Pitfalls
+
+- `clippy::future_not_send`: no `async fn` that awaits a JS future; use `async move` blocks in
+  `spawn_local`, or return `backend::LocalFuture`.
+- Wildcard imports are banned, `leptos::prelude::*` too: import each item. Fast path: write the
+  glob, run `cargo clippy --fix`, then delete the imports rustc reports unused.
+- Items are `pub` inside `pub mod`s: a binary otherwise flags `#[component]` builders as
+  unreachable and unused API as dead. `main.rs` holds the one `#![expect]` the component macro needs.
+- Icon names must exist in `assets/icons.svg` (a test scans literals); see `design/README.md`.
+- `base.css` zeroes margins; `app-shell.css` re-centers modal dialogs. Dialogs, sheets and menus
+  register with `app.overlays`, so Escape and the Android back button close them.
+- Never log or toast the writer's text, titles or passphrases.

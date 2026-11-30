@@ -1,0 +1,33 @@
+//! Settings (`/settings`): appearance, writing, security, sync, export, about. Each change
+//! shows at once and is saved with `settings.set` (device-only, never synced).
+
+pub mod about;
+pub mod appearance;
+pub mod export;
+pub mod folder;
+pub mod row;
+pub mod security;
+pub mod sync;
+
+use leptos::prelude::{ClassAttribute, ElementChild, IntoView, component, view};
+
+use super::PaneBody;
+use crate::components::TopBar;
+
+/// The settings screen.
+#[component]
+pub fn SettingsScreen() -> impl IntoView {
+    view! {
+        <TopBar title="Settings" back="/" />
+        <PaneBody>
+            <div class="wa-settings">
+                <appearance::Appearance />
+                <appearance::Writing />
+                <security::Security />
+                <sync::SyncSection />
+                <export::Export />
+                <about::About />
+            </div>
+        </PaneBody>
+    }
+}

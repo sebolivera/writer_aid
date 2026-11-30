@@ -1,0 +1,241 @@
+/* Search: the search bar, tabs, title and text hits, loose ends, the quick switcher. */
+
+.wa-find {
+  display: grid;
+  align-content: start;
+  gap: var(--wa-space-3);
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  padding: var(--wa-space-2) var(--wa-space-4) var(--wa-space-6);
+}
+
+/* M3 search bar: a full pill on a raised tone; the ring goes on the bar, not the input. */
+.wa-searchbar {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-3);
+  min-height: 56px;
+  padding-inline: var(--wa-space-4) var(--wa-space-1);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+
+  &:focus-within {
+    outline: 2px solid var(--md-sys-color-primary);
+    outline-offset: 0;
+  }
+}
+
+.wa-searchbar__icon {
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.wa-searchbar__input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  background: transparent;
+  font: var(--wa-type-body-large);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+  outline: none;
+  appearance: none;
+
+  &::placeholder {
+    color: var(--md-sys-color-on-surface-variant);
+    opacity: 1;
+  }
+
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+.wa-searchbar__clear {
+  flex: none;
+}
+
+.wa-find__tabs {
+  margin-inline: calc(var(--wa-space-4) * -1);
+  padding-inline: var(--wa-space-2);
+}
+
+.wa-find__panel {
+  display: grid;
+  align-content: start;
+  gap: var(--wa-space-2);
+  min-height: 12rem;
+}
+
+.wa-find__chips {
+  padding-block: var(--wa-space-1);
+}
+
+.wa-find__count {
+  padding-inline: var(--wa-space-2);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.wa-find__list {
+  padding-inline: 0;
+}
+
+/* Status dots and kind icons share one width, so the titles of mixed rows line up. */
+:is(.wa-find__list, .wa-file__list, .wa-desk__recent) .wa-list-item__leading {
+  inline-size: 24px;
+}
+
+/* Hits: the row the keyboard would open is tinted like a hovered row. */
+.wa-find__hit--active {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+.wa-find__hit .wa-list-item__trailing {
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+.wa-find__create {
+  width: 100%;
+  color: var(--md-sys-color-primary);
+
+  & .wa-list-item__leading {
+    color: inherit;
+  }
+}
+
+.wa-find__text {
+  align-items: flex-start;
+  padding-block: var(--wa-space-3);
+
+  & .wa-list-item__leading {
+    padding-top: 2px;
+  }
+}
+
+.wa-find__snippet {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* Matched letters: an ink wash, not a yellow highlighter. */
+mark.wa-hit {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent);
+  color: inherit;
+  font-weight: 600;
+}
+
+/* Loose ends: one block per page, each line opens the page at its place. */
+.wa-loose {
+  display: grid;
+  gap: var(--wa-space-3);
+}
+
+.wa-loose__group {
+  padding-block: var(--wa-space-1);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.wa-loose__page {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wa-space-2);
+  padding: var(--wa-space-3) var(--wa-space-4) var(--wa-space-1);
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+
+  &:hover .wa-loose__title {
+    text-decoration: underline;
+  }
+}
+
+.wa-loose__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wa-loose__count {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-loose__tk {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 1.5rem;
+  color: var(--md-sys-color-on-surface);
+}
+
+.wa-loose__note {
+  display: grid;
+  place-items: center;
+  min-width: 2.25rem;
+  color: var(--md-sys-color-tertiary);
+}
+
+.wa-loose__text {
+  display: -webkit-box;
+  overflow: hidden;
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.wa-loose__go {
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+  --wa-size-icon: 20px;
+}
+
+/* The quick switcher: a wide dialog, the bar on top, at most eight hits. */
+.wa-dialog:has(.wa-switcher) {
+  width: min(40rem, calc(100vw - 2rem));
+  align-self: start;
+  margin-top: min(12vh, 6rem);
+}
+
+.wa-switcher {
+  display: grid;
+  gap: var(--wa-space-2);
+
+  & .wa-searchbar {
+    background: var(--md-sys-color-surface-container-highest);
+  }
+
+  & .wa-find__list {
+    max-height: min(28rem, 60dvh);
+    overflow: auto;
+  }
+}
+
+.wa-switcher__hint {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+  text-align: end;
+}
+
+@media (pointer: coarse) {
+  .wa-switcher__hint {
+    display: none;
+  }
+}

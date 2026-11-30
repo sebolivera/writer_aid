@@ -1,0 +1,80 @@
+# editor — CodeMirror 6 island
+
+The only TypeScript in Writer Aid. `pnpm run build` bundles `src/` into `dist/wa-editor.js`, an IIFE
+that defines `globalThis.WaEditor`. `cargo xtask editor` copies it to `crates/ui/vendor/`; the UI
+loads it with a classic `<script>` before the wasm calls it. No logging anywhere (`noConsole`).
+
+## API (all arguments are numbers or strings)
+
+| Call | Does |
+|---|---|
+| `mount(el, configJson, onEvent) → handle` | Creates an empty editor inside `el` |
+| `setDoc(h, doc)` | Shows `doc` with a fresh undo history; drops pending events; same text is a no-op |
+| `getDoc(h) → string` | Full text (`""` for an unknown handle) |
+| `setConfig(h, partialJson)` | Merges settings; invalid values are ignored |
+| `setTitles(h, titlesJson)` | `[{id, title, kind, aliases}]`; order = suggestion order for an empty `[[` |
+| `exec(h, name) → bool` | `undo redo emDash quotes italic bold tk link heading sceneBreak` |
+| `focus(h)` | Focuses the text (opens the phone keyboard) |
+| `setCursor(h, offset)` | Cursor to a UTF-8 byte offset, centered |
+| `destroy(h)` | Removes the editor; pending events are dropped |
+
+Config: `{theme: "light"|"dark", font: "serif"|"sans"|"mono", fontSize: 10–48 px, focusMode,
+typewriter, typography: "en"|"none", placeholder, editContext}`; defaults light, serif, 19,
+off, off, en, "", true. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
+fallback) and rebuilds the view.
+
+## Events: `onEvent(type, data)`
+
+| Type | Data | When |
+|---|---|---|
+| `change` | full text | 400 ms after typing pauses, at least every 2 s, at once on blur or page hide |
+| `cursor` | UTF-8 byte offset, as a string | 250 ms after the cursor settles |
+| `open-link` | page id | tap or click on a pill |
+| `create-link` | title | writer picked `Create “…”`; `[[Title]]` is already inserted |
+
+Before switching pages, save `getDoc(h)`, then call `setDoc`: a pending `change` is dropped,
+never sent for the wrong page. Thumb-bar buttons should `preventDefault()` on `pointerdown`
+so the editor keeps focus and the keyboard stays open.
+
+## Binding from Rust
+
+```rust
+#[wasm_bindgen(js_namespace = WaEditor)]
+extern "C" {
+    fn mount(el: &HtmlElement, config_json: &str, on_event: &Closure<dyn FnMut(String, String)>) -> u32;
+    #[wasm_bindgen(js_name = setDoc)]
+    fn set_doc(handle: u32, doc: &str);
+    #[wasm_bindgen(js_name = getDoc)]
+    fn get_doc(handle: u32) -> String;
+    fn exec(handle: u32, command: &str) -> bool;
+    // setConfig, setTitles, focus, setCursor, destroy: same pattern.
+}
+```
+
+Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not propagated.
+
+## Behavior worth knowing
+
+- Links: `[[@id]]` and `[[@id|label]]` show as pills with the current title (label wins); an
+  unknown id shows a red "missing" pill. `[[Title]]` becomes a pill when a title or alias
+  matches. A cursor strictly inside reveals the markup; Backspace right after a pill deletes it.
+- `[[` suggests titles and aliases (fuzzy, accent-blind) and ends with `Create “…”`.
+- Smart typography runs on typed input only, never on paste or inside code; undo reverts it.
+  Quotes typed inside an IME word (Gboard apostrophes) are curled when composing ends.
+- Focus mode treats each line as a paragraph. `TK` and `%%comments%%` match `wa-domain` markers.
+- Colors come only from `--md-sys-color-*`, fonts from `--wa-font-*` (fallback: CSS system colors).
+
+## Commands
+
+`pnpm install --frozen-lockfile` · `pnpm run build` · `pnpm run check` (biome ci + tsc) ·
+`pnpm run test` (esbuild + `node --test` on the DOM-free helpers) · open `demo.html` after a build.
+
+## Updating pins safely
+
+1. Pick a version at least 14 days old: `pnpm view <pkg> time --json`.
+2. Set it exactly in `package.json` (no `^` or `~`), run `pnpm install`. `minimumReleaseAge`
+   (20160 min) rejects anything younger, transitive packages included; `trustPolicy` rejects
+   provenance downgrades. Never add `minimumReleaseAgeExclude` entries.
+3. Run `build`, `check`, `test`, open `demo.html`, review the lockfile diff, commit both files.
+4. A new package needs an ADR. Only esbuild may run install scripts (pnpm 11+ reads
+   `allowBuilds`; `onlyBuiltDependencies` stays for pnpm 10).

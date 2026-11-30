@@ -1,0 +1,201 @@
+/* Desk: the greeting, the bridge note, the week, the inbox and loose-end cards, recent pages
+   and "Stop for today". Calm cards on the page tone; the writer's words in the book face. */
+
+.wa-desk {
+  display: grid;
+  align-content: start;
+  gap: var(--wa-space-5);
+  width: min(100%, 60rem);
+  margin-inline: auto;
+  padding: var(--wa-space-2) var(--wa-space-4) var(--wa-space-7);
+}
+
+.wa-desk__hello {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--wa-space-3);
+  padding-inline: var(--wa-space-1);
+}
+
+.wa-desk__greeting {
+  font: var(--wa-type-headline-large);
+  letter-spacing: var(--md-sys-typescale-headline-large-tracking);
+}
+
+@media (max-width: 599px) {
+  .wa-desk {
+    gap: var(--wa-space-4);
+  }
+
+  .wa-desk__greeting {
+    font: var(--wa-type-headline-medium);
+    letter-spacing: var(--md-sys-typescale-headline-medium-tracking);
+  }
+
+  .wa-desk__bridge {
+    padding: var(--wa-space-4);
+  }
+}
+
+.wa-desk__date {
+  margin-top: var(--wa-space-1);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-large);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+button.wa-desk__sync {
+  flex: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  button.wa-desk__sync:hover {
+    border-color: var(--md-sys-color-outline-variant);
+  }
+}
+
+/* The bridge: the writer's own note, in Literata italic on a quiet slate-ink tone. */
+.wa-desk__bridge {
+  gap: var(--wa-space-3);
+  padding: var(--wa-space-5);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.wa-desk__eyebrow {
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.wa-desk__note {
+  max-width: 38em;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--wa-font-prose);
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.3125rem);
+  font-style: italic;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.wa-desk__bridge-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wa-space-3);
+  margin-top: var(--wa-space-1);
+}
+
+.wa-desk__bridge-meta {
+  flex: 1 1 12rem;
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+.wa-desk__continue {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline: 1.25rem 0.75rem;
+}
+
+/* Small cards: as many columns as fit, one on a phone. */
+.wa-desk__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
+  gap: var(--wa-space-3);
+}
+
+.wa-desk__card {
+  gap: var(--wa-space-2);
+  padding-bottom: var(--wa-space-2);
+}
+
+.wa-desk__card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-2);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+
+  & > .wa-icon {
+    --wa-size-icon: 20px;
+    color: var(--md-sys-color-primary);
+  }
+}
+
+.wa-desk__figure {
+  font: var(--wa-type-title-large);
+  letter-spacing: var(--md-sys-typescale-title-large-tracking);
+}
+
+.wa-desk__card-text {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-desk__captures {
+  display: grid;
+  gap: var(--wa-space-1);
+}
+
+.wa-desk__capture {
+  overflow: hidden;
+  padding-inline-start: var(--wa-space-3);
+  border-inline-start: 2px solid var(--md-sys-color-outline-variant);
+  font-family: var(--wa-font-prose);
+  font-style: italic;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wa-desk__card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  margin-inline-end: calc(var(--wa-space-2) * -1);
+}
+
+.wa-desk__card--conflicts .wa-desk__card-title > .wa-icon {
+  color: var(--md-sys-color-error);
+}
+
+/* Recent pages and the closing ritual. */
+.wa-desk__heading {
+  margin-bottom: var(--wa-space-2);
+  padding-inline: var(--wa-space-1);
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.wa-desk__recent > .wa-list {
+  padding: var(--wa-space-1);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.wa-desk__page .wa-list-item__supporting {
+  -webkit-line-clamp: 1;
+}
+
+.wa-desk__end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wa-space-3);
+  padding: var(--wa-space-4);
+  border: 1px dashed var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+}
+
+.wa-desk__end-text {
+  flex: 1 1 14rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}

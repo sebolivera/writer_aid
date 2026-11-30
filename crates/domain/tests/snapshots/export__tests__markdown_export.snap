@@ -1,0 +1,212 @@
+---
+source: crates/domain/tests/export.rs
+expression: rendered
+---
+==> Characters/Bram Hollis.md <==
+---
+title: "Bram Hollis"
+kind: "character"
+tags:
+  - "crew"
+  - "old guard"
+aliases:
+  - "the captain"
+role: "Supporting"
+age: 52
+home: "[[Port Haven]]"
+groups:
+  - "[[The Salt Guild]]"
+  - "Old Bram"
+want: "One more \"last\" run\\home"
+field-title: "Captain"
+---
+Sails with [[Mira Vos]].
+
+## Secrets
+
+%% He sold the map. %%
+
+==> Characters/Mira Vos.md <==
+---
+title: "Mira Vos"
+kind: "character"
+role: "Protagonist"
+---
+
+==> Inbox/Overheard.md <==
+---
+title: "Overheard"
+kind: "capture"
+---
+"Salt keeps."
+
+==> Lore/The Salt Guild.md <==
+---
+title: "The Salt Guild"
+kind: "lore"
+category: "Culture"
+---
+
+==> Manuscript/01 The Salt Road/01 Part One/01 Arrival/01 Arrival (2).md <==
+---
+title: "Arrival"
+kind: "scene"
+status: "revised"
+---
+Mira reached [[Port Haven]] %%which gate?%% at dusk.
+She asked [[Bram Hollis|the captain]], TK.
+
+==> Manuscript/01 The Salt Road/01 Part One/01 Arrival/01 Arrival.md <==
+---
+title: "Arrival"
+kind: "chapter"
+---
+%% Open on the gate. %%
+
+==> Manuscript/01 The Salt Road/01 Part One/01 Arrival/02 The Inn.md <==
+---
+title: "The Inn"
+kind: "scene"
+---
+It smelled of [[Smoke|smoke]] and old maps.
+
+==> Manuscript/01 The Salt Road/01 Part One/01 Arrival/03 Empty.md <==
+---
+title: "Empty"
+kind: "scene"
+---
+
+==> Manuscript/01 The Salt Road/01 Part One/01 Part One.md <==
+---
+title: "Part One"
+kind: "part"
+status: "draft"
+---
+
+==> Manuscript/01 The Salt Road/01 Part One/02 Night Watch/01 Watch.md <==
+---
+title: "Watch"
+kind: "scene"
+---
+No one slept.  was gone.
+
+==> Manuscript/01 The Salt Road/01 Part One/02 Night Watch/02 Night Watch.md <==
+---
+title: "Night: Watch?"
+kind: "chapter"
+---
+
+==> Manuscript/01 The Salt Road/01 The Salt Road.md <==
+---
+title: "The Salt Road"
+kind: "book"
+synopsis: "A courier crosses."
+---
+
+==> Manuscript/01 The Salt Road/02 Part Two.md <==
+---
+title: "Part Two"
+kind: "part"
+---
+
+==> Notes/A very long working title that keeps going A very long working title that keeps.md <==
+---
+title: "A very long working title that keeps going A very long working title that keeps going A very long working title that keeps going "
+kind: "note"
+synopsis: "Line one\nline \"two\""
+---
+
+==> Notes/Mira Vos (2).md <==
+---
+title: "Mira Vos"
+kind: "note"
+---
+Ideas for [[Mira Vos]].
+
+==> Places/Port Haven.md <==
+---
+title: "Port Haven"
+kind: "place"
+aliases:
+  - "the Haven"
+region: "South coast"
+people:
+  - "[[Bram Hollis]]"
+  - "[[Mira Vos]]"
+---
+
+==> Templates/Books.md <==
+---
+title: "Books"
+kind: "template"
+---
+
+==> Templates/Chapters.md <==
+---
+title: "Chapters"
+kind: "template"
+---
+
+==> Templates/Characters.md <==
+---
+title: "Characters"
+kind: "template"
+---
+## Appearance
+
+## Voice
+
+## Arc
+
+## Secrets
+
+==> Templates/Inbox.md <==
+---
+title: "Inbox"
+kind: "template"
+---
+
+==> Templates/Lore.md <==
+---
+title: "Lore"
+kind: "template"
+---
+## Summary
+
+## Rules
+
+## Open questions
+
+==> Templates/Notes.md <==
+---
+title: "Notes"
+kind: "template"
+---
+
+==> Templates/Parts.md <==
+---
+title: "Parts"
+kind: "template"
+---
+
+==> Templates/Places.md <==
+---
+title: "Places"
+kind: "template"
+---
+## Senses
+
+## History
+
+==> Templates/Scenes.md <==
+---
+title: "Scenes"
+kind: "template"
+---
+
+==> dragon/Old Smoky.md <==
+---
+title: "Old Smoky"
+kind: "dragon"
+---
+Guards [[The Salt Guild|the  guild]].

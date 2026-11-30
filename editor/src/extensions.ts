@@ -1,0 +1,61 @@
+import { history, historyKeymap, standardKeymap } from "@codemirror/commands";
+import { markdownKeymap, markdownLanguage } from "@codemirror/lang-markdown";
+import { LanguageSupport } from "@codemirror/language";
+import { search, searchKeymap } from "@codemirror/search";
+import type { Extension } from "@codemirror/state";
+import { EditorView, keymap, placeholder, type ViewUpdate } from "@codemirror/view";
+import { formatKeys } from "./commands";
+import { linkCompletion } from "./complete";
+import type { Config } from "./config";
+import { focusMode, typewriter } from "./focus";
+import { markdownHighlighting } from "./highlight";
+import { markers } from "./marks";
+import { pills } from "./pills";
+import { smartTypography } from "./smart";
+import { type Emit, emitFacet } from "./state";
+import { appearance, editorTheme } from "./theme";
+
+const markdown = new LanguageSupport(markdownLanguage);
+
+const prose = EditorView.contentAttributes.of({
+  spellcheck: "true",
+  autocorrect: "on",
+  autocapitalize: "sentences",
+  "aria-label": "Page text",
+});
+
+/** Extensions every editor has; `onUpdate` sees every view update. */
+export function baseExtensions(emit: Emit, onUpdate: (update: ViewUpdate) => void): Extension {
+  return [
+    emitFacet.of(emit),
+    markdown,
+    markdownHighlighting,
+    history(),
+    EditorView.lineWrapping,
+    prose,
+    editorTheme,
+    pills,
+    markers,
+    linkCompletion,
+    search({ top: true }),
+    keymap.of([
+      ...formatKeys,
+      ...markdownKeymap,
+      ...historyKeymap,
+      ...searchKeymap,
+      ...standardKeymap,
+    ]),
+    EditorView.updateListener.of(onUpdate),
+  ];
+}
+
+/** Extensions that follow the app's settings. */
+export function configExtensions(config: Config): Extension {
+  return [
+    appearance(config),
+    config.placeholder === "" ? [] : placeholder(config.placeholder),
+    config.focusMode ? focusMode : [],
+    config.typewriter ? typewriter : [],
+    config.typography === "en" ? smartTypography : [],
+  ];
+}

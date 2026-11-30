@@ -1,0 +1,384 @@
+# Screens captured by `cargo xtask shots` (demo build; `?theme=` is appended to the route).
+# `/unlock?locked` starts the demo vault locked, `/unlock?novault` with no vault.
+# `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`.
+
+[[shot]]
+name = "home-light-desktop"
+route = "/"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "home-dark-desktop"
+route = "/"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "home-light-phone"
+route = "/"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "home-dark-phone"
+route = "/"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "binder-light-desktop"
+route = "/binder"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "binder-light-phone"
+route = "/binder"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "binder-dark-desktop"
+route = "/binder"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "binder-dark-phone"
+route = "/binder"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "page-light-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "page-light-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "page-dark-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "page-dark-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "wiki-light-desktop"
+route = "/wiki"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "wiki-light-phone"
+route = "/wiki"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "wiki-dark-desktop"
+route = "/wiki"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "wiki-dark-phone"
+route = "/wiki"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "search-light-desktop"
+route = "/search"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "search-light-phone"
+route = "/search"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "search-dark-desktop"
+route = "/search"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "search-dark-phone"
+route = "/search"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "settings-light-desktop"
+route = "/settings"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "settings-light-phone"
+route = "/settings"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "settings-dark-desktop"
+route = "/settings"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "settings-dark-phone"
+route = "/settings"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "unlock-light-desktop"
+route = "/unlock?locked"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "unlock-light-phone"
+route = "/unlock?locked"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "unlock-dark-desktop"
+route = "/unlock?locked"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "unlock-dark-phone"
+route = "/unlock?locked"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "welcome-light-desktop"
+route = "/unlock?novault"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "welcome-dark-phone"
+route = "/unlock?novault"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "gallery-light-desktop"
+route = "/gallery"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "gallery-dark-desktop"
+route = "/gallery"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "gallery-light-phone"
+route = "/gallery"
+theme = "light"
+viewport = "phone"
+
+# Tool screens (desk, search, loose ends, inbox, capture, sync): `?q=` fills the search
+# field, `?tab=text|loose` picks a tab, `/?sync` opens the sync panel on the desk.
+
+[[shot]]
+name = "desk-light-desktop"
+route = "/"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "desk-light-phone"
+route = "/"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "desk-dark-desktop"
+route = "/"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "desk-dark-phone"
+route = "/"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "search-query-light-desktop"
+route = "/search?q=tide"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "search-query-light-phone"
+route = "/search?q=tide"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "search-query-dark-desktop"
+route = "/search?q=tide"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "search-query-dark-phone"
+route = "/search?q=tide"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "loose-light-desktop"
+route = "/search?tab=loose"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "loose-light-phone"
+route = "/search?tab=loose"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "loose-dark-desktop"
+route = "/search?tab=loose"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "loose-dark-phone"
+route = "/search?tab=loose"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "inbox-light-desktop"
+route = "/inbox"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "inbox-light-phone"
+route = "/inbox"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "inbox-dark-desktop"
+route = "/inbox"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "inbox-dark-phone"
+route = "/inbox"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "capture-light-desktop"
+route = "/capture"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "capture-light-phone"
+route = "/capture"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "capture-dark-desktop"
+route = "/capture"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "capture-dark-phone"
+route = "/capture"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "search-text-light-desktop"
+route = "/search?tab=text&q=tide"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "sync-light-desktop"
+route = "/?sync"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "sync-dark-phone"
+route = "/?sync"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "sheet-light-desktop"
+route = "/page/demo:iris"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "sheet-light-phone"
+route = "/page/demo:iris"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "sheet-dark-desktop"
+route = "/page/demo:iris"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "sheet-dark-phone"
+route = "/page/demo:iris"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "page-thumbs-light-phone"
+route = "/page/demo:s_arrival?at=40"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "sync-light-phone"
+route = "/sync"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "sync-dark-desktop"
+route = "/sync"
+theme = "dark"
+viewport = "desktop"

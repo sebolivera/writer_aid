@@ -1,0 +1,121 @@
+//! The contract between the Writer Aid UI and its backend.
+//!
+//! Every feature is a [`Call`]: a serializable request struct with a stable
+//! [`Call::NAME`] and a typed [`Call::Reply`]. The UI sends a [`Request`];
+//! the backend answers `Result<serde_json::Value, ApiError>`.
+//! Adding a feature = add a call here, handle it in `wa-workspace` (or `wa-app`
+//! for vault/sync/settings), call it from `wa-ui`.
+
+mod export;
+mod find;
+mod history;
+mod inbox;
+mod organize;
+mod pages;
+mod progress;
+mod session;
+mod settings;
+mod sync;
+
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+
+pub use export::{CompileManuscript, ExportMarkdown, ExportToFolder, ExportedFiles};
+pub use find::{LooseEndRow, LooseEnds, SearchText, SearchTitles, TextHit, TitleHit};
+pub use history::{FreezeDraft, ListSnapshots, RestoreSnapshot, SnapshotInfo, TakeSnapshot};
+pub use inbox::{Capture, FileCapture, FileMode, ListInbox};
+pub use organize::{AllTitles, MovePage, PurgePage, RestorePage, TitleEntry, TrashPage};
+pub use pages::{
+    Backlink, Binder, CreatePage, Crumb, EditableMeta, GetPage, KindGroup, PageSummary, PageView,
+    SaveBody, SaveBodySince, SaveMeta, Saved, TreeNode, Wiki,
+};
+pub use progress::{GetBridge, SetBridge, SetLastOpen, WeekStats};
+pub use session::{
+    CreateVault, CreatedVault, GetSession, LockVault, RecoverVault, SessionState, SessionStatus,
+    UnlockVault,
+};
+pub use settings::{EditorFont, EditorPrefs, GetSettings, SetSettings, Settings, Theme};
+pub use sync::{
+    ConnectFolder, DisconnectRemote, DropboxBegin, DropboxFinish, DropboxStart, RemoteKind,
+    SyncNow, SyncPhase, SyncStatus,
+};
+
+/// A typed request from the UI to the backend.
+pub trait Call: Serialize + DeserializeOwned {
+    /// Stable wire name, such as `page.get`. Never reused for another call.
+    const NAME: &'static str;
+    /// What the backend answers.
+    type Reply: Serialize + DeserializeOwned;
+}
+
+/// A call on the wire: its name and its arguments as JSON.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Request {
+    /// [`Call::NAME`] of the call.
+    pub name: String,
+    /// The call struct, serialized.
+    pub args: serde_json::Value,
+}
+
+impl Request {
+    /// Packs a typed call.
+    ///
+    /// # Errors
+    /// Returns [`ApiError::Invalid`] if the call cannot be serialized.
+    pub fn new<C: Call>(call: &C) -> Result<Self, ApiError> {
+        let args = serde_json::to_value(call).map_err(|err| ApiError::Invalid(err.to_string()))?;
+        Ok(Self {
+            name: C::NAME.to_owned(),
+            args,
+        })
+    }
+}
+
+/// Why a call failed. Messages never contain the writer's text.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, thiserror::Error)]
+#[serde(tag = "error", content = "detail", rename_all = "snake_case")]
+pub enum ApiError {
+    /// The vault is locked; unlock first.
+    #[error("the vault is locked")]
+    Locked,
+    /// No vault exists on this device yet.
+    #[error("no vault on this device")]
+    NoVault,
+    /// The passphrase or recovery phrase is wrong.
+    #[error("wrong passphrase or recovery phrase")]
+    BadSecret,
+    /// The page, snapshot or other item does not exist.
+    #[error("not found")]
+    NotFound,
+    /// The request is malformed or breaks a rule.
+    #[error("invalid request: {0}")]
+    Invalid(String),
+    /// No handler knows this call name.
+    #[error("unknown call: {0}")]
+    UnknownCall(String),
+    /// Reading or writing the local vault failed.
+    #[error("storage error: {0}")]
+    Storage(String),
+    /// Talking to the sync remote failed.
+    #[error("sync error: {0}")]
+    Sync(String),
+    /// This build or platform cannot do that.
+    #[error("not supported here: {0}")]
+    Unsupported(String),
+}
+
+/// Decodes the arguments of a request into the call type `C`.
+///
+/// # Errors
+/// Returns [`ApiError::Invalid`] if the arguments do not match `C`.
+pub fn decode_args<C: Call>(request: &Request) -> Result<C, ApiError> {
+    serde_json::from_value(request.args.clone()).map_err(|err| ApiError::Invalid(err.to_string()))
+}
+
+/// Encodes a reply for the wire.
+///
+/// # Errors
+/// Returns [`ApiError::Invalid`] if the reply cannot be serialized.
+pub fn encode_reply<C: Call>(reply: &C::Reply) -> Result<serde_json::Value, ApiError> {
+    serde_json::to_value(reply).map_err(|err| ApiError::Invalid(err.to_string()))
+}

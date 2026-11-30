@@ -1,0 +1,16 @@
+/target
+/.idea/
+node_modules/
+/editor/dist/
+/crates/ui/dist/
+/crates/ui/vendor/
+/crates/app/gen/android/app/build/
+/crates/app/gen/android/.gradle/
+/crates/app/gen/android/buildSrc/build/
+/crates/app/gen/android/build/
+*.apk
+*.aab
+*.keystore
+*.jks
+.env
+.claude/settings.local.json

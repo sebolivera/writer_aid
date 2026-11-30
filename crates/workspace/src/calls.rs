@@ -1,0 +1,8 @@
+//! Call handlers, one module per family of `wa-api` calls.
+
+pub(crate) mod find;
+pub(crate) mod history;
+pub(crate) mod inbox;
+pub(crate) mod organize;
+pub(crate) mod pages;
+pub(crate) mod progress;

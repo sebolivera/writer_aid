@@ -1,0 +1,13 @@
+# Allowlist for `cargo xtask dep-age`, which fails when a locked crate version
+# was published to crates.io less than 14 days ago. Every entry counts against
+# `[dep_age] allowlist` in quality/budget.toml. Prefer waiting over allowing.
+#
+# Schema (one table per exception):
+#
+#   [[allow]]
+#   name = "crate-name"
+#   version = "1.2.3"           # exact locked version
+#   reason = "why waiting is not an option (e.g. RUSTSEC id with fix)"
+#   expires = "2026-12-31"      # ISO date; the entry stops working after it
+#
+# No entries at present.

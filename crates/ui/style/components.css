@@ -1,0 +1,233 @@
+/* Shared primitives (icon, state layer, touch target), buttons, icon buttons, FAB, segmented. */
+
+.wa-icon {
+  width: var(--wa-size-icon);
+  height: var(--wa-size-icon);
+  flex: none;
+  fill: currentColor;
+}
+
+/* State layer: a currentColor wash whose opacity follows the M3 interaction states. */
+:where(.wa-btn, .wa-icon-btn, .wa-fab, .wa-chip, .wa-segmented__btn, .wa-tabs__tab,
+  .wa-menu__item, .wa-thumbbar__btn, .wa-snackbar__action, a.wa-list-item, button.wa-list-item) {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard);
+  }
+
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: var(--md-sys-state-hover-state-layer-opacity);
+    }
+  }
+
+  &:focus-visible::before {
+    opacity: var(--md-sys-state-focus-state-layer-opacity);
+  }
+
+  &:active::before {
+    opacity: var(--md-sys-state-pressed-state-layer-opacity);
+  }
+
+  &:is(:disabled, [aria-disabled="true"]) {
+    pointer-events: none;
+  }
+}
+
+/* Touch target: at least --wa-size-target square, centered, even when the control is smaller. */
+:where(.wa-btn, .wa-icon-btn, .wa-chip, .wa-segmented__btn, .wa-switch)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--wa-size-target));
+  height: max(100%, var(--wa-size-target));
+  translate: -50% -50%;
+}
+
+.wa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wa-space-2);
+  height: var(--wa-size-control);
+  padding-inline: 1.25rem;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  white-space: nowrap;
+  text-decoration: none;
+  user-select: none;
+  transition: box-shadow var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+
+  & > .wa-icon {
+    --wa-size-icon: 18px;
+    margin-inline-start: -0.25rem;
+  }
+}
+
+.wa-btn--filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.wa-btn--tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.wa-btn--outlined {
+  border: 1px solid var(--md-sys-color-outline);
+  color: var(--md-sys-color-primary);
+}
+
+.wa-btn--text {
+  padding-inline: 0.75rem;
+  color: var(--md-sys-color-primary);
+}
+
+@media (hover: hover) {
+  :is(.wa-btn--filled, .wa-btn--tonal):hover {
+    box-shadow: var(--md-sys-elevation-level1);
+  }
+}
+
+:is(.wa-btn, .wa-icon-btn, .wa-chip):is(:disabled, [aria-disabled="true"]) {
+  --wa-disabled: color-mix(in srgb, var(--md-sys-color-on-surface)
+    calc(var(--md-sys-state-disabled-container-opacity) * 100%), transparent);
+  border-color: var(--wa-disabled);
+  color: color-mix(in srgb, var(--md-sys-color-on-surface)
+    calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
+  box-shadow: none;
+}
+
+:is(.wa-btn--filled, .wa-btn--tonal, .wa-icon-btn--filled, .wa-icon-btn--tonal):is(:disabled,
+  [aria-disabled="true"]) {
+  background: var(--wa-disabled);
+}
+
+.wa-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--wa-size-control);
+  height: var(--wa-size-control);
+  flex: none;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.wa-icon-btn[aria-pressed="true"] {
+  color: var(--md-sys-color-primary);
+}
+
+.wa-icon-btn--filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.wa-icon-btn--tonal {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.wa-icon-btn--outlined {
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.wa-icon-btn--outlined[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+}
+
+/* FAB: primary container by default; --ink is the deep-ink variant for the one key action. */
+.wa-fab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wa-space-3);
+  min-width: 56px;
+  height: 56px;
+  padding-inline: var(--wa-space-4);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: var(--md-sys-elevation-level3);
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  transition: box-shadow var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+}
+
+.wa-fab--extended {
+  padding-inline: var(--wa-space-4) var(--wa-space-5);
+}
+
+.wa-fab--ink {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+@media (hover: hover) {
+  .wa-fab:hover {
+    box-shadow: var(--md-sys-elevation-level4);
+  }
+}
+
+.wa-segmented {
+  display: inline-flex;
+  max-width: 100%;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.wa-segmented__btn {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wa-space-2);
+  min-width: 48px;
+  height: calc(var(--wa-size-control) - 2px);
+  padding-inline: var(--wa-space-3);
+  border: 0;
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  white-space: nowrap;
+
+  & + & {
+    border-inline-start: 1px solid var(--md-sys-color-outline);
+  }
+
+  &:first-child {
+    border-start-start-radius: calc(var(--md-sys-shape-corner-medium) - 1px);
+    border-end-start-radius: calc(var(--md-sys-shape-corner-medium) - 1px);
+  }
+
+  &:last-child {
+    border-start-end-radius: calc(var(--md-sys-shape-corner-medium) - 1px);
+    border-end-end-radius: calc(var(--md-sys-shape-corner-medium) - 1px);
+  }
+
+  & > .wa-icon {
+    --wa-size-icon: 18px;
+  }
+
+  &:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+}

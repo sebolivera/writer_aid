@@ -1,0 +1,88 @@
+//! The root: state, theme and platform glue, the router, the session guard, the snackbar.
+
+use leptos::prelude::{Effect, Get, IntoView, Set, With, component, provide_context, view};
+use leptos_router::components::{ParentRoute, Route, Router, Routes};
+use leptos_router::hooks::{use_location, use_navigate};
+use leptos_router::{NavigateOptions, path};
+use wa_api::SessionState;
+
+use crate::components::Snackbars;
+use crate::layout::AppShell;
+use crate::screens::NotFound;
+use crate::screens::binder::BinderScreen;
+use crate::screens::capture::CaptureScreen;
+use crate::screens::desk::Desk;
+use crate::screens::desk::sync::SyncScreen;
+use crate::screens::gallery::Gallery;
+use crate::screens::inbox::Inbox;
+use crate::screens::page::{PageScreen, saver};
+use crate::screens::search::Search;
+use crate::screens::settings::SettingsScreen;
+use crate::screens::unlock::Unlock;
+use crate::screens::wiki::WikiScreen;
+use crate::state::{AppState, use_app};
+use crate::{platform, start, theme};
+
+/// The whole app.
+#[component]
+pub fn App() -> impl IntoView {
+    let app = AppState::new(start::theme(&start::search()));
+    provide_context(app);
+    theme::follow(app);
+    platform::start(app);
+    app.refresh_session();
+    app.load_settings();
+    view! {
+        <Router>
+            <SessionGuard />
+            <Routes fallback=|| view! { <NotFound /> }>
+                <Route path=path!("/unlock") view=Unlock />
+                <ParentRoute path=path!("") view=AppShell>
+                    <Route path=path!("") view=Desk />
+                    <Route path=path!("binder") view=BinderScreen />
+                    <Route path=path!("wiki") view=WikiScreen />
+                    <Route path=path!("page/:id") view=PageScreen />
+                    <Route path=path!("search") view=Search />
+                    <Route path=path!("inbox") view=Inbox />
+                    <Route path=path!("capture") view=CaptureScreen />
+                    <Route path=path!("settings") view=SettingsScreen />
+                    <Route path=path!("sync") view=SyncScreen />
+                    <Route path=path!("gallery") view=Gallery />
+                </ParentRoute>
+            </Routes>
+            <Snackbars />
+        </Router>
+    }
+}
+
+/// Sends the writer to `/unlock` whenever the vault is not open, remembering where they were;
+/// once it opens again, sends the saves that waited for it.
+#[component]
+fn SessionGuard() -> impl IntoView {
+    let app = use_app();
+    let navigate = use_navigate();
+    let location = use_location();
+    Effect::new(move |was: Option<bool>| {
+        let unlocked = app.unlocked();
+        if unlocked && was == Some(false) {
+            saver::retry(app);
+        }
+        unlocked
+    });
+    Effect::new(move |_| {
+        let Some(state) = app.session.with(|s| s.as_ref().map(|s| s.state)) else {
+            return;
+        };
+        let path = location.pathname.get();
+        if state != SessionState::Unlocked && path != "/unlock" {
+            app.return_to.set(Some(path));
+            navigate(
+                "/unlock",
+                NavigateOptions {
+                    replace: true,
+                    ..NavigateOptions::default()
+                },
+            );
+        }
+    });
+}

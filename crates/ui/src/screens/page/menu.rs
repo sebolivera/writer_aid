@@ -1,0 +1,135 @@
+//! The page's overflow menu: snapshot now, freeze the draft, focus mode, typewriter scrolling,
+//! stop for today, move to trash.
+
+pub mod freeze;
+pub mod stop;
+
+use leptos::prelude::{
+    AddAnyAttr, Callback, ClassAttribute, Get, GetUntracked, IntoView, LocalStorage, Memo,
+    RwSignal, Set, Show, StoredValue, With, WithValue, component, view,
+};
+use leptos::task::spawn_local;
+use leptos_router::NavigateOptions;
+use leptos_router::hooks::use_navigate;
+use wa_api::{RestorePage, TrashPage};
+use wa_domain::{Behavior, PageId};
+
+use self::freeze::FreezeDialog;
+use self::stop::StopDialog;
+use super::details::snapshots;
+use super::editor::EditorRef;
+use super::session::PageState;
+use super::text::behavior;
+use super::{changes, saver};
+use crate::components::{Menu, MenuItem};
+use crate::layout::use_shell;
+use crate::state::{AppState, use_app};
+
+/// Goes to an address; kept in the component so menu items stay `Copy`.
+type Leave = StoredValue<Box<dyn Fn(&str)>, LocalStorage>;
+
+/// The menu and the dialogs it opens.
+#[component]
+pub fn PageMenu(
+    /// The page on screen.
+    state: PageState,
+    /// Its editor.
+    editor: EditorRef,
+) -> impl IntoView {
+    let app = use_app();
+    let freezing = RwSignal::new(false);
+    let stopping = RwSignal::new(false);
+    let navigate = use_navigate();
+    let leave: Leave = StoredValue::new_local(Box::new(move |path: &str| {
+        navigate(path, NavigateOptions::default());
+    }));
+    let manuscript = Memo::new(move |_| {
+        state.view.with(|view| {
+            view.as_ref()
+                .is_some_and(|v| behavior(v) == Behavior::Manuscript)
+        })
+    });
+    view! {
+        <Menu label="More">
+            <MenuItem icon="history" label="Snapshot now" on:click=move |_| snapshots::take(app, state, editor) />
+            <Show when=move || manuscript.get()>
+                <MenuItem icon="bookmark" label="Freeze draft…" on:click=move |_| freezing.set(true) />
+            </Show>
+            <ModeItems />
+            <hr class="wa-menu__divider" />
+            <MenuItem icon="dark_mode" label="Stop for today…" on:click=move |_| stopping.set(true) />
+            <MenuItem
+                icon="delete"
+                label="Move to trash"
+                danger=true
+                on:click=move |_| trash(app, state, editor, leave, manuscript.get_untracked())
+            />
+        </Menu>
+        <FreezeDialog open=freezing state=state editor=editor />
+        <StopDialog open=stopping state=state editor=editor />
+    }
+}
+
+/// Focus mode (only the text, dimmed around the current paragraph) and typewriter scrolling.
+#[component]
+fn ModeItems() -> impl IntoView {
+    let app = use_app();
+    let shell = use_shell();
+    let focus = move || {
+        let on = shell.focus.get();
+        view! {
+            <MenuItem
+                icon=if on { "visibility" } else { "visibility_off" }
+                label=if on { "Leave focus mode" } else { "Focus mode" }
+                on:click=move |_| shell.focus.set(!on)
+            />
+        }
+    };
+    let typewriter = move || {
+        let on = app.settings.with(|settings| settings.editor.typewriter);
+        view! {
+            <MenuItem
+                icon=if on { "check" } else { "text_fields" }
+                label="Typewriter scrolling"
+                on:click=move |_| app.edit_settings(|settings| settings.editor.typewriter = !on)
+            />
+        }
+    };
+    view! { {focus} {typewriter} }
+}
+
+/// Saves, moves the page to the trash (with Undo), and goes back to its list.
+fn trash(app: AppState, state: PageState, editor: EditorRef, leave: Leave, manuscript: bool) {
+    let Some(id) = state.id.get_untracked() else {
+        return;
+    };
+    let list = if manuscript { "/binder" } else { "/wiki" };
+    state.flush(app, editor);
+    spawn_local(async move {
+        saver::settled().await;
+        match app.call(&TrashPage { id }).await {
+            Ok(()) => {
+                changes::bump();
+                app.refresh_titles();
+                let undo = Callback::new(move |()| restore(app, id));
+                app.toasts.with_action("Moved to trash", "Undo", undo);
+                leave.try_with_value(|go| go(list));
+            },
+            Err(error) => app.toasts.error(&error),
+        }
+    });
+}
+
+/// Takes a page back out of the trash (the snackbar's Undo).
+fn restore(app: AppState, id: PageId) {
+    spawn_local(async move {
+        match app.call(&RestorePage { id }).await {
+            Ok(()) => {
+                changes::bump();
+                app.refresh_titles();
+                app.toasts.show("Back where it was");
+            },
+            Err(error) => app.toasts.error(&error),
+        }
+    });
+}

@@ -1,0 +1,147 @@
+# Ink: Writer Aid's theme on a Material Design 3 base.
+# Edit, then run `cargo xtask tokens` to regenerate crates/ui/style/tokens.css.
+
+[color]
+seed = "#2F50A8"       # royal fountain-pen ink; every palette starts from it
+variant = "tonal-spot" # M3 scheme variant that maps palettes to color roles
+contrast = 0.0         # -1 low, 0 standard, 1 high
+
+# Palette overrides in HCT (hue 0-360, chroma 0-120); a missing key keeps the variant's value.
+[color.palette]
+primary = { chroma = 48 }                   # deeper ink than tonal-spot's 36
+secondary = { hue = 255, chroma = 14 }      # slate
+tertiary = { hue = 192, chroma = 24 }       # viridian, the second ink
+neutral = { hue = 250, chroma = 4 }         # cool paper, not cream
+neutral-variant = { hue = 250, chroma = 8 }
+
+# Extra families (M3 custom colors): seed hue and chroma, tone in light and dark.
+# Okabe-Ito hues; tones are staggered so pairs stay apart under color-vision deficiency.
+[color.extended]
+idea = { seed = "#E69F00", light = 55, dark = 85 }
+draft = { seed = "#56B4E9", light = 50, dark = 80 }
+revised = { seed = "#CC79A7", light = 40, dark = 70 }
+final = { seed = "#009E73", light = 35, dark = 65 }
+
+# Everything below becomes one CSS custom property per key, nested names joined by "-".
+# [tokens] lands in :root; [light] and [dark] land in the matching theme blocks.
+
+[tokens.wa.font]
+prose = "'Literata', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif"
+ui = "'Atkinson Hyperlegible Next', system-ui, sans-serif"
+mono = "'Atkinson Hyperlegible Mono', ui-monospace, 'DejaVu Sans Mono', monospace"
+
+[tokens.wa.prose]
+size = "1.1875rem"
+line-height = "1.65"
+measure = "34em"
+paragraph-gap = "0.9em"
+
+[tokens.wa.space]
+1 = "0.25rem"
+2 = "0.5rem"
+3 = "0.75rem"
+4 = "1rem"
+5 = "1.5rem"
+6 = "2rem"
+7 = "3rem"
+8 = "4rem"
+
+[tokens.wa]
+keyboard-inset = "0px" # the app sets this while the Android keyboard is open
+
+[tokens.wa.size]
+target = "48px"
+control = "40px"
+row = "56px"
+icon = "24px"
+thumbbar = "56px"
+rail = "80px"
+navbar = "64px"
+topbar = "64px"
+list-pane = "320px"
+inspector = "300px"
+
+[tokens.wa.z]
+nav = 10
+sheet = 30
+snackbar = 40
+menu = 50
+dialog = 60
+
+# M3 type scale: sizes and line heights are M3's; faces, weights and tracking are Ink's.
+[tokens.md.sys.typescale]
+display-large = { font = "var(--wa-font-prose)", weight = 380, size = "3.5625rem", line-height = "4rem", tracking = "-0.02em" }
+display-medium = { font = "var(--wa-font-prose)", weight = 380, size = "2.8125rem", line-height = "3.25rem", tracking = "-0.015em" }
+display-small = { font = "var(--wa-font-prose)", weight = 400, size = "2.25rem", line-height = "2.75rem", tracking = "-0.01em" }
+headline-large = { font = "var(--wa-font-prose)", weight = 420, size = "2rem", line-height = "2.5rem", tracking = "-0.005em" }
+headline-medium = { font = "var(--wa-font-prose)", weight = 440, size = "1.75rem", line-height = "2.25rem", tracking = "0" }
+headline-small = { font = "var(--wa-font-prose)", weight = 460, size = "1.5rem", line-height = "2rem", tracking = "0" }
+title-large = { font = "var(--wa-font-prose)", weight = 520, size = "1.375rem", line-height = "1.75rem", tracking = "0" }
+title-medium = { font = "var(--wa-font-ui)", weight = 600, size = "1rem", line-height = "1.5rem", tracking = "0.005em" }
+title-small = { font = "var(--wa-font-ui)", weight = 600, size = "0.875rem", line-height = "1.25rem", tracking = "0.01em" }
+body-large = { font = "var(--wa-font-ui)", weight = 400, size = "1rem", line-height = "1.5rem", tracking = "0.005em" }
+body-medium = { font = "var(--wa-font-ui)", weight = 400, size = "0.875rem", line-height = "1.25rem", tracking = "0.01em" }
+body-small = { font = "var(--wa-font-ui)", weight = 400, size = "0.75rem", line-height = "1rem", tracking = "0.02em" }
+label-large = { font = "var(--wa-font-ui)", weight = 600, size = "0.875rem", line-height = "1.25rem", tracking = "0.01em" }
+label-medium = { font = "var(--wa-font-ui)", weight = 600, size = "0.75rem", line-height = "1rem", tracking = "0.03em" }
+label-small = { font = "var(--wa-font-ui)", weight = 600, size = "0.6875rem", line-height = "1rem", tracking = "0.03em" }
+
+# Crisper than M3's defaults (4/8/12/16/28): ink on paper, not pebbles.
+[tokens.md.sys.shape.corner]
+none = "0"
+extra-small = "4px"
+small = "6px"
+medium = "10px"
+large = "14px"
+extra-large = "22px"
+full = "9999px"
+
+[tokens.md.sys.state]
+hover = { state-layer-opacity = 0.08 }
+focus = { state-layer-opacity = 0.1 }
+pressed = { state-layer-opacity = 0.1 }
+dragged = { state-layer-opacity = 0.16 }
+disabled = { content-opacity = 0.38, container-opacity = 0.12 }
+
+# M3 easing; Ink keeps every duration at or under 400 ms and never overshoots.
+[tokens.md.sys.motion.easing]
+standard = "cubic-bezier(0.2, 0, 0, 1)"
+standard-accelerate = "cubic-bezier(0.3, 0, 1, 1)"
+standard-decelerate = "cubic-bezier(0, 0, 0, 1)"
+emphasized = "cubic-bezier(0.2, 0, 0, 1)"
+emphasized-accelerate = "cubic-bezier(0.3, 0, 0.8, 0.15)"
+emphasized-decelerate = "cubic-bezier(0.05, 0.7, 0.1, 1)"
+
+[tokens.md.sys.motion.duration]
+short1 = "50ms"
+short2 = "100ms"
+short3 = "150ms"
+short4 = "200ms"
+medium1 = "250ms"
+medium2 = "300ms"
+medium3 = "350ms"
+medium4 = "400ms"
+
+# Shadows are tinted with ink in light mode; dark mode leans on tonal surfaces instead.
+[light.md.sys.elevation]
+level0 = "none"
+level1 = "0 1px 2px rgb(20 30 60 / 0.14), 0 1px 3px 1px rgb(20 30 60 / 0.07)"
+level2 = "0 1px 2px rgb(20 30 60 / 0.14), 0 2px 6px 2px rgb(20 30 60 / 0.08)"
+level3 = "0 1px 3px rgb(20 30 60 / 0.14), 0 4px 8px 3px rgb(20 30 60 / 0.09)"
+level4 = "0 2px 3px rgb(20 30 60 / 0.14), 0 6px 10px 4px rgb(20 30 60 / 0.1)"
+level5 = "0 4px 4px rgb(20 30 60 / 0.14), 0 8px 12px 6px rgb(20 30 60 / 0.1)"
+
+[dark.md.sys.elevation]
+level0 = "none"
+level1 = "0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px 1px rgb(0 0 0 / 0.2)"
+level2 = "0 1px 2px rgb(0 0 0 / 0.4), 0 2px 6px 2px rgb(0 0 0 / 0.22)"
+level3 = "0 1px 3px rgb(0 0 0 / 0.4), 0 4px 8px 3px rgb(0 0 0 / 0.24)"
+level4 = "0 2px 3px rgb(0 0 0 / 0.4), 0 6px 10px 4px rgb(0 0 0 / 0.26)"
+level5 = "0 4px 4px rgb(0 0 0 / 0.4), 0 8px 12px 6px rgb(0 0 0 / 0.28)"
+
+# Light text on a dark ground looks heavier, so prose loses a little weight.
+[light.wa.prose]
+weight = 400
+
+[dark.wa.prose]
+weight = 370

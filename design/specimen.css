@@ -1,0 +1,248 @@
+/* Specimen page only: page grid, panels, swatches, static stand-ins for overlays. */
+
+body.spec-page {
+  --spec-gap: 20px;
+  margin: 0;
+  padding: 28px 24px 40px;
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.spec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 32px;
+  margin-bottom: 20px;
+}
+
+.spec-head h1 {
+  font: var(--wa-type-display-small);
+  letter-spacing: var(--md-sys-typescale-display-small-tracking);
+}
+
+.spec-head h1 em {
+  color: var(--md-sys-color-primary);
+}
+
+.spec-head p {
+  max-width: 46rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+}
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 412px;
+  align-items: start;
+  gap: var(--spec-gap);
+}
+
+.spec-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+}
+
+/* The side-by-side panels show desktop density, as `pointer: fine` would; phones show touch. */
+.spec-grid > .spec-panel {
+  --wa-size-target: 32px;
+  --wa-size-control: 36px;
+  --wa-size-row: 40px;
+}
+
+.spec-panel > h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--wa-type-headline-small);
+}
+
+.spec-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.spec-block > h3 {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.spec-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.spec-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.spec-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.spec-swatch {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font: var(--wa-type-label-small);
+}
+
+.spec-swatch i {
+  height: 24px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  border-radius: 6px;
+  background: var(--c);
+}
+
+.spec-swatch b,
+.spec-swatch code {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.spec-swatch code {
+  color: var(--md-sys-color-on-surface-variant);
+  font: 400 0.6875rem var(--wa-font-mono);
+}
+
+.spec-type {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.spec-type > span:nth-child(odd) {
+  color: var(--md-sys-color-on-surface-variant);
+  font: 400 0.6875rem/1.2 var(--wa-font-mono);
+}
+
+.spec-type > span:nth-child(even) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.spec-frame {
+  overflow: hidden;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 14px;
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+.spec-nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.spec-nav__phone {
+  display: grid;
+  align-content: end;
+  gap: 12px;
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.spec-nav__phone > .wa-fab {
+  justify-self: end;
+  margin-right: 12px;
+}
+
+.spec-nav__phone > .wa-snackbar {
+  margin-inline: 12px;
+}
+
+.spec-panel :is(.wa-dialog, .wa-sheet, .wa-thumbbar, .wa-snackbar, .wa-menu) {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  animation: none;
+}
+
+.spec-panel :is(.wa-dialog, .wa-menu) {
+  width: auto;
+  min-width: 0;
+}
+
+.spec-panel .wa-empty {
+  gap: 6px;
+  padding: 16px;
+}
+
+.spec-panel .wa-sheet {
+  max-width: none;
+  padding-bottom: 12px;
+  box-shadow: none;
+}
+
+.spec-panel .wa-rail {
+  height: 100%;
+  padding-block: 8px;
+}
+
+.spec-phones {
+  display: grid;
+  gap: var(--spec-gap);
+}
+
+.spec-phones iframe {
+  display: block;
+  width: 412px;
+  height: 740px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--md-sys-color-surface);
+  box-shadow: var(--md-sys-elevation-level2);
+}
+
+@media (max-width: 1100px) {
+  .spec-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .spec-phones {
+    order: -1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 500px) {
+  body.spec-page {
+    padding: 16px 0 32px;
+  }
+
+  .spec-head {
+    padding-inline: 16px;
+  }
+
+  .spec-panel {
+    border-radius: 0;
+    padding-inline: 16px;
+  }
+
+  .spec-phones iframe {
+    width: 100vw;
+    border-radius: 0;
+  }
+
+  .spec-two,
+  .spec-swatches {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

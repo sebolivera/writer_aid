@@ -1,0 +1,105 @@
+/* Writing surfaces: thumb bar above the phone keyboard, prose, TK marks. */
+
+/* Sits on the keyboard: the app sets --wa-keyboard-inset (0 when the WebView resizes itself). */
+.wa-thumbbar {
+  position: fixed;
+  inset: auto 0 var(--wa-keyboard-inset);
+  z-index: var(--wa-z-nav);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--wa-size-thumbbar);
+  padding-inline: max(var(--wa-space-1), var(--wa-inset-left))
+    max(var(--wa-space-1), var(--wa-inset-right));
+  overflow-x: auto;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container);
+  scrollbar-width: none;
+}
+
+.wa-thumbbar__btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 48px;
+  height: 48px;
+  padding-inline: var(--wa-space-2);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  color: var(--md-sys-color-on-surface-variant);
+  font: 500 1.25rem/1 var(--wa-font-prose);
+}
+
+.wa-thumbbar__btn--text {
+  font: var(--wa-type-label-large);
+  font-family: var(--wa-font-mono);
+}
+
+.wa-thumbbar__btn[aria-pressed="true"] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.wa-thumbbar__sep {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  margin-inline: var(--wa-space-1);
+  background: var(--md-sys-color-outline-variant);
+}
+
+.wa-thumbbar__end {
+  margin-inline-start: auto;
+}
+
+/* Long-form text: Literata at a book measure; optical sizing follows the font size. */
+.wa-prose {
+  max-width: var(--wa-prose-measure);
+  margin-inline: auto;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--wa-font-prose);
+  font-size: var(--wa-prose-size);
+  font-weight: var(--wa-prose-weight);
+  line-height: var(--wa-prose-line-height);
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  hyphens: auto;
+
+  & p + p {
+    margin-top: var(--wa-prose-paragraph-gap);
+  }
+
+  & :is(h1, h2) {
+    margin-bottom: var(--wa-space-5);
+    font: var(--wa-type-headline-medium);
+    letter-spacing: var(--md-sys-typescale-headline-medium-tracking);
+  }
+
+  & strong {
+    font-weight: 650;
+  }
+}
+
+/* Manuscript style: indented paragraphs, no gap. */
+.wa-prose--indented p + p {
+  margin-top: 0;
+  text-indent: 1.5em;
+}
+
+.wa-prose__scene-break {
+  margin-block: var(--wa-space-5);
+  color: var(--md-sys-color-outline);
+  text-align: center;
+  letter-spacing: 0.6em;
+}
+
+/* TK ("to come"): a loose end, marked like a highlighter stroke in the idea hue. */
+.wa-tk {
+  padding-inline: 0.2em;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--wa-color-idea) 22%, transparent);
+  font-family: var(--wa-font-mono);
+  font-size: 0.82em;
+  font-weight: 600;
+}

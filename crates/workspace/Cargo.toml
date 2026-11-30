@@ -1,0 +1,26 @@
+[package]
+name = "wa-workspace"
+description = "Writer Aid service layer: in-memory workspace that answers every API call."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+demo = []
+
+[dependencies]
+wa-domain.workspace = true
+wa-search.workspace = true
+wa-api.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+insta.workspace = true
+
+[lints]
+workspace = true

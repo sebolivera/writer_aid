@@ -1,0 +1,75 @@
+[graph]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-linux-android",
+    "x86_64-linux-android",
+    "wasm32-unknown-unknown",
+]
+all-features = true
+
+[advisories]
+yanked = "deny"
+ignore = [
+    { id = "RUSTSEC-2024-0436", reason = "paste, via leptos macros; compile-time only; revisit with Leptos 0.9" },
+    { id = "RUSTSEC-2024-0370", reason = "proc-macro-error, via gtk-rs 0.18 (Tauri on Linux); compile-time only" },
+    { id = "RUSTSEC-2026-0370", reason = "zbus_names, via tauri-plugin-opener on Linux (xdg portal); no fixed release yet" },
+    { id = "RUSTSEC-2026-0371", reason = "zvariant, via tauri-plugin-opener on Linux (xdg portal); no fixed release yet" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive, via tauri-plugin-opener on Linux; no fixed release yet" },
+    { id = "RUSTSEC-2026-0592", reason = "url fix 2.5.9 is younger than 14 days; bump on 2026-12-04 (WA-F1)" },
+    { id = "RUSTSEC-2026-0594", reason = "cookie fix 0.18.3 is younger than 14 days; bump on 2026-12-07 (WA-F2)" },
+]
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "MPL-2.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "BSL-1.0",
+]
+confidence-threshold = 0.93
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+    { crate = "openssl", reason = "use rustls" },
+    { crate = "openssl-sys", reason = "use rustls" },
+    { crate = "native-tls", reason = "use rustls" },
+]
+
+[bans.build]
+executables = "deny"
+include-dependencies = true
+allow-build-scripts = [
+    "rayon-core",
+    "crossbeam-epoch",
+    "crossbeam-deque",
+    "ahash", "anyhow", "async-io", "atk-sys", "borsh", "cairo-sys-rs", "camino", "cookie",
+    "crc32fast", "crossbeam-utils", "erased-serde", "field-offset", "gdk-pixbuf-sys", "gdk-sys",
+    "gdkx11-sys", "generic-array", "getrandom", "gio", "gio-sys", "glib-sys", "gobject-sys",
+    "gtk", "gtk-sys", "httparse", "icu_normalizer_data", "icu_properties_data", "indexmap",
+    "javascriptcore-rs-sys", "jni-sys", "leptos", "leptos_macro", "leptos_router", "libc",
+    "libdbus-sys", "memoffset", "muda", "num-traits", "pango-sys", "parking_lot_core", "paste",
+    "prettyplease", "proc-macro-error", "proc-macro-error-attr", "proc-macro2",
+    "proc-macro2-diagnostics", "quote", "reactive_graph", "ref-cast", "rfd", "ring", "rstml",
+    "rustix", "rustls", "rustversion", "schemars", "selectors", "serde", "serde_core",
+    "serde_json", "server_fn", "server_fn_macro", "slotmap", "soup3-sys", "syn", "tachys",
+    "target-lexicon", "tauri", "tauri-plugin-dialog", "tauri-plugin-fs", "tauri-plugin-log",
+    "tauri-plugin-opener", "tauri-runtime", "tauri-runtime-wry", "tauri-utils", "thiserror",
+    "tray-icon", "typeid", "wasm-bindgen", "wasm-bindgen-shared", "web_atoms", "webkit2gtk-sys",
+    "wry", "x11", "x11-dl", "zerocopy", "zmij",
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+

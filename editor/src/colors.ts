@@ -1,0 +1,32 @@
+import type { Config } from "./config";
+
+/*
+ * Design tokens from the app. Each falls back to a CSS system color, which follows the
+ * `color-scheme` the editor sets, so the editor stays readable without the tokens.
+ */
+
+/** Page background. */
+export const surface = "var(--md-sys-color-surface, Canvas)";
+/** Body text. */
+export const onSurface = "var(--md-sys-color-on-surface, CanvasText)";
+/** Secondary text: markup, comments, details. */
+export const onSurfaceVariant = "var(--md-sys-color-on-surface-variant, GrayText)";
+/** Accent: caret, links. */
+export const primary = "var(--md-sys-color-primary, LinkText)";
+/** Pills, selection, chosen suggestion. */
+export const primaryContainer = "var(--md-sys-color-primary-container, Highlight)";
+/** Text on {@link primaryContainer}. */
+export const onPrimaryContainer = "var(--md-sys-color-on-primary-container, HighlightText)";
+/** TK placeholders, search matches. */
+export const tertiaryContainer = "var(--md-sys-color-tertiary-container, Mark)";
+/** Links to missing pages. */
+export const error = "var(--md-sys-color-error, ActiveText)";
+/** Hairlines around tooltips and panels. */
+export const outlineVariant = "var(--md-sys-color-outline-variant, GrayText)";
+
+/** Font stacks for the `font` setting; the design tokens win when defined. */
+export const FONTS: Readonly<Record<Config["font"], string>> = {
+  serif: 'var(--wa-font-prose, "Literata", Georgia, serif)',
+  sans: 'var(--wa-font-ui, "Atkinson Hyperlegible Next", system-ui, sans-serif)',
+  mono: 'var(--wa-font-mono, "Atkinson Hyperlegible Mono", ui-monospace, monospace)',
+};

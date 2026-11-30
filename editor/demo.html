@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor demo</title>
+<style>
+  :root {
+    --md-sys-color-surface: #fcf9f4;
+    --md-sys-color-on-surface: #1f1b16;
+    --md-sys-color-on-surface-variant: #6d6458;
+    --md-sys-color-primary: #8a4f1d;
+    --md-sys-color-primary-container: #ffdcc2;
+    --md-sys-color-on-primary-container: #2f1500;
+    --md-sys-color-tertiary-container: #dbe8b4;
+    --md-sys-color-error: #ba1a1a;
+    --md-sys-color-outline-variant: #d6c9bb;
+    --wa-font-prose: "Literata", Georgia, serif;
+    --wa-font-ui: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+    --wa-font-mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --md-sys-color-surface: #17130f;
+    --md-sys-color-on-surface: #ebe1d8;
+    --md-sys-color-on-surface-variant: #b7ab9e;
+    --md-sys-color-primary: #ffb77c;
+    --md-sys-color-primary-container: #6c3a07;
+    --md-sys-color-on-primary-container: #ffdcc2;
+    --md-sys-color-tertiary-container: #3e4d1d;
+    --md-sys-color-error: #ffb4ab;
+    --md-sys-color-outline-variant: #4f453a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    flex-direction: column;
+    background: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font: 15px/1.4 var(--wa-font-ui);
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .bar label { display: inline-flex; gap: 4px; align-items: center; min-height: 32px; }
+  #editor { flex: 1; min-height: 0; }
+  .thumbs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 6px 16px;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .thumbs button {
+    flex: 0 0 auto;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font: 600 16px var(--wa-font-ui);
+  }
+  #log {
+    margin: 0;
+    padding: 4px 16px 8px;
+    min-height: 2.8em;
+    color: var(--md-sys-color-on-surface-variant);
+    font: 12px var(--wa-font-mono);
+    white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Writer Aid editor</strong>
+  <label><input type="checkbox" id="dark"> Dark</label>
+  <label>Font
+    <select id="font"><option>serif</option><option>sans</option><option>mono</option></select>
+  </label>
+  <label>Size <input type="number" id="size" min="12" max="32" value="19"></label>
+  <label><input type="checkbox" id="focusMode"> Focus</label>
+  <label><input type="checkbox" id="typewriter"> Typewriter</label>
+  <label><input type="checkbox" id="smart" checked> Smart quotes</label>
+</div>
+<div id="editor"></div>
+<div class="thumbs" aria-label="Formatting">
+  <button data-cmd="undo" aria-label="Undo">↶</button>
+  <button data-cmd="redo" aria-label="Redo">↷</button>
+  <button data-cmd="emDash" aria-label="Em dash">—</button>
+  <button data-cmd="quotes" aria-label="Quotes">“ ”</button>
+  <button data-cmd="italic" aria-label="Italic"><em>I</em></button>
+  <button data-cmd="bold" aria-label="Bold">B</button>
+  <button data-cmd="tk" aria-label="TK">TK</button>
+  <button data-cmd="link" aria-label="Link">[[ ]]</button>
+  <button data-cmd="heading" aria-label="Heading">H</button>
+  <button data-cmd="sceneBreak" aria-label="Scene break">* * *</button>
+</div>
+<pre id="log" aria-live="polite"></pre>
+<script src="dist/wa-editor.js"></script>
+<script>
+  const ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz";
+  const newId = () =>
+    "0" + Array.from({ length: 25 }, () => ALPHABET[Math.floor(Math.random() * 32)]).join("");
+  const ids = { mara: "01j9z3k7m2q4r8s6t0v5w1x3yb", road: "01j9z3k7m2q4r8s6t0v5w1x3yc" };
+  const titles = [
+    { id: ids.mara, title: "Mara Quill", kind: "character", aliases: ["The Captain"] },
+    { id: ids.road, title: "The Salt Road", kind: "place", aliases: [] },
+    { id: "01j9z3k7m2q4r8s6t0v5w1x3yd", title: "Lantern Guild", kind: "lore", aliases: ["Lanterns"] },
+    { id: "01j9z3k7m2q4r8s6t0v5w1x3ye", title: "Chapter 2 notes", kind: "note", aliases: [] },
+  ];
+  const doc = [
+    "# Chapter One",
+    "",
+    `The rain had not stopped for three days when [[@${ids.mara}]] reached the gate. “You’re late,” said the keeper, and *nobody* argued.`,
+    "",
+    `She took [[@${ids.road}|the old road]] past the inn, where the **Lantern** men waited for TK. %%check the inn’s name against the map%%`,
+    "",
+    "> Every road ends at the sea.",
+    "",
+    "A torn letter named [[@01j9z3k7m2q4r8s6t0v5w1x3yz]] and [[Lanterns]], nothing more.",
+    "",
+  ].join("\n");
+
+  const log = document.getElementById("log");
+  const lines = [];
+  const note = (text) => {
+    lines.unshift(text);
+    log.textContent = lines.slice(0, 3).join("\n");
+  };
+  const nameOf = (id) => titles.find((page) => page.id === id)?.title ?? "missing page";
+
+  const handle = WaEditor.mount(
+    document.getElementById("editor"),
+    JSON.stringify({ theme: "light", placeholder: "Start writing…" }),
+    (type, data) => {
+      if (type === "change") note(`change · ${data.length} characters`);
+      else if (type === "cursor") note(`cursor · byte ${data}`);
+      else if (type === "open-link") note(`open-link · ${nameOf(data)}`);
+      else if (type === "create-link") {
+        titles.push({ id: newId(), title: data, kind: "note", aliases: [] });
+        WaEditor.setTitles(handle, JSON.stringify(titles));
+        note(`create-link · new page (${data.length} characters)`);
+      }
+    },
+  );
+  WaEditor.setTitles(handle, JSON.stringify(titles));
+  WaEditor.setDoc(handle, doc);
+
+  const setting = (id, read) =>
+    document.getElementById(id).addEventListener("change", (event) => {
+      WaEditor.setConfig(handle, JSON.stringify(read(event.target)));
+    });
+  setting("dark", (box) => {
+    const theme = box.checked ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    return { theme };
+  });
+  setting("font", (select) => ({ font: select.value }));
+  setting("size", (input) => ({ fontSize: Number(input.value) }));
+  setting("focusMode", (box) => ({ focusMode: box.checked }));
+  setting("typewriter", (box) => ({ typewriter: box.checked }));
+  setting("smart", (box) => ({ typography: box.checked ? "en" : "none" }));
+
+  for (const button of document.querySelectorAll("[data-cmd]")) {
+    button.addEventListener("pointerdown", (event) => event.preventDefault());
+    button.addEventListener("click", () => WaEditor.exec(handle, button.dataset.cmd));
+  }
+</script>
+</body>
+</html>

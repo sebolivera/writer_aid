@@ -1,0 +1,22 @@
+# Size limits, enforced by `cargo xtask sizes`. Function length is enforced by clippy (50 lines).
+
+[lines]
+code = 250
+docs = 150
+
+[exclude]
+paths = [
+    "Cargo.lock",
+    "editor/pnpm-lock.yaml",
+    "crates/vault/src/recovery/english.txt",
+    "crates/ui/style/tokens.css",
+    "deny.toml",
+    "supply-chain/",
+    "design/fonts/",
+    "design/icons/",
+    "docs/research/",
+]
+
+[coverage]
+lines = 85
+crates = ["wa-domain", "wa-vault", "wa-sync", "wa-search", "wa-workspace"]

@@ -1,0 +1,4 @@
+# pinact configuration: pin every action to a full commit SHA, never to a
+# release younger than 14 days. Run: pinact run --check --verify-min-age
+version: 3
+min_age: 14

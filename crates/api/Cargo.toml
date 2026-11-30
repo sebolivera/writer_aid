@@ -1,0 +1,17 @@
+[package]
+name = "wa-api"
+description = "Typed calls and data shapes shared by the Writer Aid backend and UI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+wa-domain.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

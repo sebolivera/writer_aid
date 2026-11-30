@@ -1,0 +1,149 @@
+//! Vault lifecycle calls: create, unlock, recover, lock.
+//!
+//! Key derivation runs before taking the session lock; reading the vault and installing the
+//! workspace happen under it, so a sync round never writes files the new workspace misses.
+
+use std::sync::Arc;
+
+use secrecy::SecretString;
+use wa_api::{CreateVault, CreatedVault, RecoverVault, UnlockVault};
+use wa_vault::{RecoveryPhrase, Vault, VaultError};
+use wa_workspace::Workspace;
+use zeroize::Zeroizing;
+
+use super::{Inner, Session, SessionManager, Unlocked, emit_session};
+use crate::error::AppError;
+use crate::fence::Fence;
+use crate::store::VaultStore;
+use crate::sync;
+
+/// `vault.create`: a new vault, seeded with the demo world (debug) or the starter pages.
+///
+/// One create at a time; `vault.json` is created exclusively too, so the recovery words
+/// shown always belong to the vault on disk.
+pub(crate) fn create(
+    manager: &SessionManager,
+    call: CreateVault,
+) -> Result<CreatedVault, AppError> {
+    let passphrase = strong(call.passphrase)?;
+    let _creating = manager.creating();
+    let dir = manager.paths.vault();
+    if Vault::exists(&dir) {
+        return Err(AppError::invalid("a vault already exists on this device"));
+    }
+    let kdf = manager.fence.kdf()?;
+    let (vault, phrase) = Vault::create(&dir, &passphrase, manager.fence.profile(), kdf)?;
+    let recovery_phrase = phrase.words().split(' ').map(str::to_owned).collect();
+    let vault = Arc::new(vault);
+    let seeded = seed(manager, &vault)?;
+    open(manager, vault, seeded)?;
+    log::info!("vault created");
+    Ok(CreatedVault { recovery_phrase })
+}
+
+/// `vault.unlock`: opens the vault with its passphrase. Already unlocked is fine.
+pub(crate) fn unlock(manager: &SessionManager, call: UnlockVault) -> Result<(), AppError> {
+    if manager.lock().session.unlocked_mut().is_some() {
+        return Ok(());
+    }
+    let dir = manager.paths.vault();
+    manager.fence.check(Vault::read_header(&dir)?.profile())?;
+    let vault = Vault::unlock(&dir, &SecretString::from(call.passphrase))?;
+    open(manager, Arc::new(vault), 0)
+}
+
+/// `vault.recover`: opens the vault with the 24 words and sets a new passphrase.
+pub(crate) fn recover(manager: &SessionManager, call: RecoverVault) -> Result<(), AppError> {
+    let passphrase = strong(call.new_passphrase)?;
+    let list = Zeroizing::new(call.phrase);
+    let words = Zeroizing::new(list.join(" "));
+    let phrase = RecoveryPhrase::parse(&words)?;
+    let dir = manager.paths.vault();
+    match Vault::read_header(&dir) {
+        Ok(header) if manager.fence == Fence::Dev && !header.looks_synthetic() => {
+            return Err(AppError::unsupported(
+                "development builds only recover vaults made by a development build",
+            ));
+        },
+        Ok(header) => manager.fence.check(header.profile())?,
+        Err(VaultError::NotFound | VaultError::BadHeader) if manager.fence == Fence::Dev => {
+            return Err(AppError::unsupported(
+                "development builds only recover synthetic vaults with a readable header",
+            ));
+        },
+        Err(VaultError::NotFound | VaultError::BadHeader) => {},
+        Err(other) => return Err(other.into()),
+    }
+    let vault = Vault::recover(&dir, &phrase, &passphrase, manager.fence.kdf()?)?;
+    log::info!("vault recovered with the recovery phrase");
+    open(manager, Arc::new(vault), 0)
+}
+
+/// `vault.lock`, auto-lock and app exit: drops the keys and tells the UI.
+pub(crate) fn lock_now(manager: &SessionManager) {
+    let locked = lock_inner(&mut manager.lock());
+    if locked {
+        emit_session(manager);
+    }
+}
+
+/// Drops the open vault, wiping its keys; true if it was open.
+pub(crate) fn lock_inner(inner: &mut Inner) -> bool {
+    let Session::Unlocked(unlocked) = &inner.session else {
+        return false;
+    };
+    inner.sync.pending_locked = unlocked.workspace.store().pending();
+    inner.session = Session::Locked;
+    if inner.token_sealed {
+        inner.token = None;
+    }
+    inner.login = None;
+    inner.background = None;
+    inner.locks = inner.locks.wrapping_add(1);
+    log::info!("vault locked");
+    true
+}
+
+/// Writes the first pages of a new vault; returns how many files that wrote.
+fn seed(manager: &SessionManager, vault: &Arc<Vault>) -> Result<u32, AppError> {
+    let store = VaultStore::new(Arc::clone(vault), 0);
+    let now = manager.clock.now();
+    let seeded = if manager.fence.seeds_demo() {
+        Workspace::demo(store, now)?
+    } else {
+        let device = manager.lock().device.clone();
+        Workspace::create_new(device.id, device.name, store, now)?
+    };
+    Ok(seeded.store().pending())
+}
+
+/// Reads `vault` and makes it the session; `extra` counts writes not synced yet.
+fn open(manager: &SessionManager, vault: Arc<Vault>, extra: u32) -> Result<(), AppError> {
+    manager.fence.check(vault.profile())?;
+    {
+        let mut guard = manager.lock();
+        let inner = &mut *guard;
+        let pending = inner.sync.pending_locked.saturating_add(extra);
+        let unlocked = Unlocked::load(vault, &inner.device, pending)?;
+        inner.session = Session::Unlocked(Box::new(unlocked));
+        inner.activity = manager.clock.now();
+        inner.background = None;
+        sync::attach_token(manager, inner);
+    }
+    log::info!("vault unlocked");
+    emit_session(manager);
+    Ok(())
+}
+
+/// The passphrase as a secret, if it has at least 4 words or 16 characters.
+fn strong(passphrase: String) -> Result<SecretString, AppError> {
+    let enough = passphrase.split_whitespace().count() >= 4 || passphrase.chars().count() >= 16;
+    let secret = SecretString::from(passphrase);
+    if enough {
+        Ok(secret)
+    } else {
+        Err(AppError::invalid(
+            "a passphrase needs at least 4 words or 16 characters",
+        ))
+    }
+}

@@ -1,0 +1,108 @@
+/* Writing screens: the outline of the book on wide windows (/binder): parts and chapters
+   as headings, scenes as cards. Imported by app-writing.css. */
+
+.wa-outline {
+  padding: var(--wa-space-2) var(--wa-space-5) var(--wa-space-7);
+}
+
+.wa-outline__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--wa-space-1) var(--wa-space-3);
+  margin: var(--wa-space-5) 0 var(--wa-space-3);
+}
+
+.wa-outline__heading--top {
+  margin-top: var(--wa-space-6);
+  padding-bottom: var(--wa-space-2);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.wa-outline__heading:first-child {
+  margin-top: var(--wa-space-2);
+}
+
+.wa-outline__title {
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-title-large);
+  letter-spacing: var(--md-sys-typescale-title-large-tracking);
+  text-decoration: none;
+}
+
+.wa-outline__heading--top .wa-outline__title {
+  font: var(--wa-type-headline-small);
+  letter-spacing: var(--md-sys-typescale-headline-small-tracking);
+}
+
+@media (hover: hover) {
+  .wa-outline__title:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+}
+
+.wa-outline__count {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+.wa-outline__synopsis {
+  flex-basis: 100%;
+  max-width: 60ch;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-outline__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--wa-space-3);
+}
+
+.wa-outline__card {
+  gap: var(--wa-space-2);
+  min-height: 9rem;
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+  transition: box-shadow var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+}
+
+@media (hover: hover) {
+  .wa-outline__card:hover {
+    border-color: var(--md-sys-color-outline);
+    box-shadow: var(--md-sys-elevation-level1);
+  }
+}
+
+.wa-outline__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wa-space-2);
+}
+
+.wa-outline__words {
+  margin-inline-start: auto;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-outline__name {
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.wa-outline__text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}

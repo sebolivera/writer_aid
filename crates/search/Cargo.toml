@@ -1,0 +1,19 @@
+[package]
+name = "wa-search"
+description = "In-memory search for Writer Aid: fuzzy titles and full text, never persisted."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+wa-domain.workspace = true
+unicode-segmentation.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

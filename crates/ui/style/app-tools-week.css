@@ -1,0 +1,66 @@
+/* Desk week card: today in a ring, Monday to Sunday as bars; days ahead are a hairline. */
+
+.wa-desk__today {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-3);
+}
+
+.wa-desk__ring {
+  --wa-progress-size: 60px;
+  font: var(--wa-type-label-large);
+}
+
+.wa-desk__today-words {
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.wa-desk__today-days {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-desk__bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--wa-space-2);
+  height: 5.5rem;
+  margin-block: var(--wa-space-1) var(--wa-space-2);
+}
+
+.wa-desk__day {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: var(--wa-space-1);
+  min-height: 0;
+}
+
+.wa-desk__bar {
+  align-self: end;
+  width: min(100%, 1.75rem);
+  height: max(4px, calc(var(--wa-bar, 0) * 100%));
+  border-radius: 4px 4px 2px 2px;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 38%, var(--md-sys-color-surface-container-low));
+}
+
+.wa-desk__day--today .wa-desk__bar {
+  background: var(--md-sys-color-primary);
+}
+
+.wa-desk__day--ahead .wa-desk__bar {
+  height: 4px;
+  background: var(--md-sys-color-outline-variant);
+}
+
+.wa-desk__initial {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+}
+
+.wa-desk__day--today .wa-desk__initial {
+  color: var(--md-sys-color-primary);
+  font-weight: 800;
+}

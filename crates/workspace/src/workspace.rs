@@ -1,0 +1,145 @@
+//! The workspace: decrypted pages in memory, answering calls and persisting each change.
+
+use core::fmt;
+
+use serde_json::Value;
+use wa_api::{ApiError, Request};
+use wa_domain::{DeviceId, DeviceState, Page, PageId, PageRecord, Snapshot, Timestamp, Tombstone};
+
+use crate::ctx::Ctx;
+use crate::state::State;
+use crate::store::Store;
+use crate::{dispatch, hooks, seed};
+
+/// Everything read from the vault at unlock, already decrypted.
+#[derive(Clone, Default)]
+pub struct Loaded {
+    /// Pages, trashed ones included.
+    pub pages: Vec<Page>,
+    /// Markers of purged pages; a page that has one is dropped.
+    pub tombstones: Vec<Tombstone>,
+    /// Every snapshot.
+    pub snapshots: Vec<Snapshot>,
+    /// Every device's state.
+    pub devices: Vec<DeviceState>,
+}
+
+/// The decrypted vault in memory: answers calls and writes every change to its [`Store`].
+///
+/// It never reads a clock or touches the disk: callers pass `now`, the store persists.
+pub struct Workspace<S> {
+    pub(crate) state: State,
+    pub(crate) store: S,
+}
+
+impl<S: Store> Workspace<S> {
+    /// Opens what the vault held at unlock, for the device `me` called `device_name`.
+    pub fn open(loaded: Loaded, me: DeviceId, device_name: String, store: S) -> Self {
+        Self {
+            state: State::load(loaded, me, device_name),
+            store,
+        }
+    }
+
+    /// Starts a new vault: starter templates and "My Book" › "Chapter 1" › "Scene 1".
+    ///
+    /// # Errors
+    /// Fails if the store refuses a write or no randomness is available for ids.
+    pub fn create_new(
+        me: DeviceId,
+        device_name: String,
+        store: S,
+        now: Timestamp,
+    ) -> Result<Self, ApiError> {
+        let mut workspace = Self::open(Loaded::default(), me, device_name, store);
+        seed::starter(&mut workspace.cx(now))?;
+        Ok(workspace)
+    }
+
+    /// The synthetic demo world, with stable ids (see [`crate::demo_page_id`]).
+    ///
+    /// Every page and both devices' states are written through `store`.
+    ///
+    /// # Errors
+    /// Fails if the store refuses a write or no randomness is available.
+    #[cfg(feature = "demo")]
+    pub fn demo(store: S, now: Timestamp) -> Result<Self, ApiError> {
+        let demo = crate::demo::build(now)?;
+        let mut workspace = Self::open(Loaded::default(), demo.me, demo.name, store);
+        crate::demo::write(&mut workspace.cx(now), demo.pages, demo.devices)?;
+        Ok(workspace)
+    }
+
+    /// Answers one call by its name; see `crates/api` for the shapes.
+    ///
+    /// # Errors
+    /// [`ApiError::UnknownCall`] for calls the app answers itself, [`ApiError::NotFound`]
+    /// or [`ApiError::Invalid`] for bad requests, [`ApiError::Storage`] when a write fails.
+    pub fn handle(&mut self, request: &Request, now: Timestamp) -> Result<Value, ApiError> {
+        dispatch::handle(&mut self.cx(now), request)
+    }
+
+    /// Keeps the other side of a sync conflict as a new page right after the original.
+    ///
+    /// The copy gets a new id, the title "… (conflict copy)" and the tag `conflict`.
+    ///
+    /// # Errors
+    /// Fails if the store refuses the write or no randomness is available.
+    pub fn add_conflict_copy(&mut self, theirs: Page, now: Timestamp) -> Result<PageId, ApiError> {
+        hooks::conflict_copy(&mut self.cx(now), theirs)
+    }
+
+    /// Takes in a page version or deletion that sync already stored; writes nothing.
+    pub fn apply_page(&mut self, record: PageRecord) {
+        self.state.apply(record);
+    }
+
+    /// Takes in a snapshot that sync already stored; writes nothing.
+    pub fn apply_snapshot(&mut self, snapshot: Snapshot) {
+        self.state.snapshots.insert(snapshot.id, snapshot);
+    }
+
+    /// Takes in a device's state that sync already stored; writes nothing.
+    pub fn apply_device(&mut self, device: DeviceState) {
+        self.state.devices.insert(device.device, device);
+    }
+
+    /// The store, for the app to inspect (pending uploads, for example).
+    pub const fn store(&self) -> &S {
+        &self.store
+    }
+
+    /// The store, mutably.
+    pub const fn store_mut(&mut self) -> &mut S {
+        &mut self.store
+    }
+
+    fn cx(&mut self, now: Timestamp) -> Ctx<'_> {
+        Ctx {
+            state: &mut self.state,
+            store: &mut self.store,
+            now,
+        }
+    }
+}
+
+impl fmt::Debug for Loaded {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Loaded")
+            .field("pages", &self.pages.len())
+            .field("tombstones", &self.tombstones.len())
+            .field("snapshots", &self.snapshots.len())
+            .field("devices", &self.devices.len())
+            .finish()
+    }
+}
+
+impl<S> fmt::Debug for Workspace<S> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Workspace")
+            .field("pages", &self.state.pages.len())
+            .field("snapshots", &self.state.snapshots.len())
+            .field("devices", &self.state.devices.len())
+            .finish_non_exhaustive()
+    }
+}

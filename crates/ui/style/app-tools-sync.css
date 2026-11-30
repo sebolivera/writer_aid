@@ -1,0 +1,119 @@
+/* Sync panel (a dialog from the desk, or a /sync screen): status, Sync now, conflict copies. */
+
+.wa-dialog:has(.wa-syncpanel) {
+  width: min(36rem, calc(100vw - 2rem));
+}
+
+.wa-syncpanel {
+  display: grid;
+  gap: var(--wa-space-3);
+}
+
+.wa-syncpanel-page {
+  width: min(100%, 40rem);
+  margin-inline: auto;
+  padding: var(--wa-space-2) var(--wa-space-4) var(--wa-space-6);
+}
+
+.wa-syncpanel__status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wa-space-3);
+  padding: var(--wa-space-3);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.wa-syncpanel__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.wa-syncpanel__status--syncing .wa-syncpanel__icon,
+.wa-syncpanel__status--pending .wa-syncpanel__icon {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.wa-syncpanel__status--offline .wa-syncpanel__icon {
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.wa-syncpanel__status--problem .wa-syncpanel__icon {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.wa-syncpanel__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wa-syncpanel__title {
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.wa-syncpanel__detail,
+.wa-syncpanel__note {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-syncpanel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-2);
+}
+
+.wa-syncpanel__heading {
+  margin-top: var(--wa-space-2);
+  color: var(--md-sys-color-primary);
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+}
+
+.wa-syncpanel__copies {
+  display: grid;
+  gap: var(--wa-space-2);
+}
+
+.wa-syncpanel__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-1) var(--wa-space-3);
+  padding: var(--wa-space-2) var(--wa-space-2) var(--wa-space-2) var(--wa-space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.wa-syncpanel__copy-mark {
+  display: grid;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.wa-syncpanel__copy-title {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wa-syncpanel__copy-actions {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.wa-syncpanel__delete {
+  color: var(--md-sys-color-error);
+}

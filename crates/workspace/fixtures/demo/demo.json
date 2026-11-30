@@ -1,0 +1,608 @@
+{
+  "pages": [
+    {
+      "key": "book",
+      "kind": "book",
+      "title": "The Saltglass Archive",
+      "parent": null,
+      "status": null,
+      "synopsis": "A junior archivist at a tide-battered coastal archive discovers that the glass she catalogues has begun to remember things that have not happened yet.",
+      "tags": [
+        "fantasy",
+        "mystery"
+      ],
+      "aliases": [],
+      "fields": {},
+      "body": "A quiet mystery on a fog-bound coast, where a rare glass remembers everything it has ever reflected."
+    },
+    {
+      "key": "part1",
+      "kind": "part",
+      "title": "Part One: Low Water",
+      "parent": "book",
+      "status": null,
+      "synopsis": "Iris arrives, learns the rules of the archive, and finds a pane that shows the wrong morning.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": ""
+    },
+    {
+      "key": "ch1",
+      "kind": "chapter",
+      "title": "The Lamp Room",
+      "parent": "part1",
+      "status": null,
+      "synopsis": "Arrival at Gullmere and first night in the archive.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": ""
+    },
+    {
+      "key": "s_arrival",
+      "kind": "scene",
+      "title": "Arrival by Tide",
+      "parent": "ch1",
+      "status": "final",
+      "synopsis": "Iris reaches the archive across the causeway minutes before the sea closes it.",
+      "tags": [
+        "opening"
+      ],
+      "aliases": [],
+      "fields": {},
+      "body": "The causeway to Gullmere was only a road for four hours a day, and Iris Vantongeren had spent three of them arguing with a carter about the price of crossing it.\n\nNow the sea was coming back. She could hear it before she saw it: a long, patient hiss over the flats, like someone drawing a sheet across a bed. Ahead, the archive stood on its black rock with every window lit, and every window, she noticed, was a slightly different colour. Amber, bottle-green, a bruised violet. It looked less like a building than a lantern someone had dropped and forgotten to put out.\n\n\"Faster,\" said the carter, who had stopped arguing the moment the water touched the wheels.\n\nShe did not run. Her mother had taught her that running toward a place makes it a stranger, and walking makes it a neighbour. So she walked the last hundred yards with her trunk bumping behind her and her shoes full of cold, and the sea closed the road at her heels with a sound like a held breath let go.\n\nThe door opened before she knocked. A woman in a grey cardigan stood there holding a ledger against her chest, as if the book were the one who had come to meet her.\n\n\"Iris Vantongeren,\" the woman said. It was not a question. \"You are eleven minutes late by the old clock and nine minutes early by the new one. The Archive prefers the new one, so you are welcome.\"\n\n\"I was told there would be a lamp,\" Iris said.\n\n\"There is. The TK-coloured one, in the Lamp Room. You will hate it by Thursday.\" The woman stepped aside. Behind her the hall breathed out warm air that smelled of beeswax, wet stone and something faintly metallic, like the inside of a coin purse. \"I am Maren Oyelaran. Keeper of the Lower Stacks. Do not touch the glass unless it has been handed to you, and do not look into any pane for longer than a slow count of five.\"\n\n\"What happens at six?\"\n\nMaren considered this with the seriousness of a person who had been asked it before and had not liked the answer. \"It starts to look back,\" she said. \"Come in. The tide will not wait for either of us.\"\n\n%%Keep this opening. Maybe cut the carter's line about the price, but I like the wheels.%%"
+    },
+    {
+      "key": "s_lamp",
+      "kind": "scene",
+      "title": "The TK Lamp",
+      "parent": "ch1",
+      "status": "revised",
+      "synopsis": "Iris is shown her room and discovers the lamp is made of saltglass.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "Her room was a wedge of space under the eaves, with a bed, a washstand, and a lamp that Maren set down on the sill as though it might bite.\n\n\"Saltglass,\" said Maren. \"Cheap grade. Poured from the dregs of a batch that failed. It remembers a little, so it will tell you what the room looked like before you came. You might find that comforting. Most people do for about a week.\"\n\nWhen the keeper had gone, Iris sat on the bed and watched the lamp. It was the colour of weak tea held up to a window. In its curve she could see the room doubled, tilted, politely waiting. Then, for no more than a breath, the room changed: a different quilt, a man's coat on the hook, a candle burning down in a saucer. A figure sat where she sat now, shoulders bent, writing in a small hand.\n\nShe counted to five. At four the figure looked up.\n\nIris put her cardigan over the lamp and lay awake until the sea sounds stopped being sea sounds and became footsteps, and then stopped being footsteps again.\n\n%%Who is the man in the coat? Decide before Part Two.%%"
+    },
+    {
+      "key": "s_supper",
+      "kind": "scene",
+      "title": "Supper in the Stacks",
+      "parent": "ch1",
+      "status": "draft",
+      "synopsis": "Her first meal with the staff: a hint that someone is missing from the table.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "Supper was served on the long table in the Lower Stacks, between shelves of crated glass that hummed faintly when the wind turned.\n\nThere were five chairs and four people. Maren carved a loaf with a bone-handled knife. A thin young man named Corvin Ashdown poured the tea, and he spilled a little, and he apologised to the table rather than to anyone. Two older archivists nodded at Iris and went back to a quarrel about whether fog was a weather or a mood.\n\nThe fifth chair had a cup set before it. Nobody looked at it. Iris looked at it so carefully that Corvin cleared his throat.\n\n\"That's the Registrar's,\" he said. \"She is, ah. On leave.\"\n\n\"For how long?\"\n\n\"Since the autumn tide.\" Corvin glanced at Maren, who did not glance back. \"Eat. The bread is good. The bread is the one honest thing in this building.\"\n\nIris ate. The bread was good. She counted the windows over the table, six of them, each a different colour, and wondered why the one on the left, the green one, was already showing a morning she had not yet lived through. She said nothing. She was learning.\n\nShe paid TK coins for the carter's trouble, she thought absently, and then could not remember why she thought it."
+    },
+    {
+      "key": "ch2",
+      "kind": "chapter",
+      "title": "Cataloguing",
+      "parent": "part1",
+      "status": null,
+      "synopsis": "Work begins; the rules of the glass; the first anomaly.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": ""
+    },
+    {
+      "key": "s_rules",
+      "kind": "scene",
+      "title": "The Five Rules",
+      "parent": "ch2",
+      "status": "revised",
+      "synopsis": "Maren teaches the rules of handling saltglass.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "\"The first rule,\" said Maren, \"is that the glass is not a witness. It does not tell the truth. It tells what was in front of it.\"\n\nThey stood in the Cataloguing Room, a long space of north light and tin trays. Iris wore the white gloves she had been issued and held a pane the size of a playing card, which seemed to hold its breath as she did.\n\n\"Second: never ask it a question aloud. Third: always return it to its own tray, in its own slot. Glass that is moved will remember being moved, and it will tell you about it for a week.\" Maren tapped the ledger. \"Fourth: record, never interpret. We write what it shows. We do not write what we think it means.\"\n\n\"And the fifth?\"\n\nMaren was quiet. Somewhere below them the sea leaned on the foundations with a sound like a large animal settling.\n\n\"The fifth is not written down,\" she said. \"You will be told it on the day you need it. That is the only kind of rule that works.\"\n\nIris wrote the first four in her notebook, in a clean hand, and left a gap beneath them the width of a finger."
+    },
+    {
+      "key": "s_pane",
+      "kind": "scene",
+      "title": "The Wrong Morning",
+      "parent": "ch2",
+      "status": "draft",
+      "synopsis": "Iris catalogues a pane that shows tomorrow's weather, and a face she has not met.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "Pane 4417 was the colour of a pond in October. Iris had been logging it for an hour: *fishing boats at anchor, grey light, a gull on a mooring post.* Dull. Correct. She dipped her pen.\n\nThen the gull took off, and the light behind it was wrong. Too gold. The boats had gone. In their place stood a tall pale lighthouse she had never seen from any window of the archive, and on its gallery, small as a seed, a woman was waving a lantern in a slow, deliberate arc.\n\n*Record, never interpret.* She wrote it down. *Lighthouse. Woman. Lantern.* She wrote the time of the entry, because the rules said to, and her hand shook on the last digit.\n\nCorvin leaned over her shoulder. \"Odd. That's the Tidewrack light. It has been dark for forty years.\"\n\n\"The glass shows it lit.\"\n\n\"The glass shows what was in front of it.\" He said it the way you say a prayer you no longer entirely believe. \"Perhaps someone lit it once.\"\n\n\"Perhaps,\" Iris said. But she turned the pane over and found, scratched into the rim in tiny letters, a date. It was next Tuesday.\n\n%%Is the date scratched by a person, or does the glass write? Leave ambiguous for now.%%"
+    },
+    {
+      "key": "ch3",
+      "kind": "chapter",
+      "title": "The Registrar's Chair",
+      "parent": "part1",
+      "status": null,
+      "synopsis": "The missing Registrar, and the first real danger.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": ""
+    },
+    {
+      "key": "s_ledger",
+      "kind": "scene",
+      "title": "A Ledger with a Missing Page",
+      "parent": "ch3",
+      "status": "final",
+      "synopsis": "Iris finds the Registrar's last entry and the page torn out after it.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "The Registrar's office smelled of cold tea and lavender. Iris was not supposed to be there. She told herself that she was only returning a tray.\n\nThe desk had been left as though its owner had stepped out to answer a bell: a pen with the cap off, a spectacles case, a ledger open to the last entry. The hand was neat and slightly slanted. *Pane 3002 reflects the harbour at dusk. Unchanged. Nothing to report.* Underneath, in the same ink but written much faster, was a single line.\n\n*They are learning to answer back.*\n\nAfter it, a ragged stub where a page had been cut away with a very sharp knife.\n\nIris stood very still. The glass in the window above the desk, a clear, ordinary pane, showed the courtyard behind her. In it she saw herself standing there, and, behind her shoulder, a door she was sure had been closed, now standing slightly open.\n\nShe did not turn. She counted to five instead, and the door in the glass closed itself, gently, with no sound at all."
+    },
+    {
+      "key": "s_harbor",
+      "kind": "scene",
+      "title": "Fog Market",
+      "parent": "ch3",
+      "status": "draft",
+      "synopsis": "Iris goes to Saltwick harbour and learns the town fears the archive.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "Saltwick harbour on market day was a crowd of oilskins and shouting, and over it all the fog lay like a lid. Iris bought a paper twist of smoked fish and a spool of thread, and she paid TK coins that she was sure she did not owe.\n\n\"You're from the Archive,\" said the fishwife, not unkindly. \"You have the look. Everyone from up there looks like they're listening for something.\"\n\n\"Is that a bad thing?\"\n\n\"Depends what it hears.\" The fishwife wrapped the fish twice. \"My grandfather sold a mirror to that place once. Never saw the sea the same afterward. Said it was like the water had started keeping count.\"\n\nIris laughed, politely, and stopped. In the window of the chandler's shop behind the fishwife, a dull and ordinary window, she saw the harbour drained of its fog, bright and empty, every boat gone, and a single lantern burning far out on the rocks.\n\nShe put the thread in her pocket and walked back along the quay, quickly, without looking at any glass at all."
+    },
+    {
+      "key": "s_tide",
+      "kind": "scene",
+      "title": "The Tithe Tide",
+      "parent": "ch3",
+      "status": "idea",
+      "synopsis": "Corvin confesses what the archive takes in return for what it shows.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "Corvin, drunk on one cup of cider, explains the Tithe: every year the glass is fed a memory by someone who lives within sight of the coast. He has not decided which memory he gave. %%Needs a gut punch ending.%%"
+    },
+    {
+      "key": "part2",
+      "kind": "part",
+      "title": "Part Two: The Turning Tide",
+      "parent": "book",
+      "status": null,
+      "synopsis": "Iris follows the glass out to the unlit lighthouse and learns what the Registrar saw.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": ""
+    },
+    {
+      "key": "ch4",
+      "kind": "chapter",
+      "title": "The Tidewrack Light",
+      "parent": "part2",
+      "status": null,
+      "synopsis": "Crossing the flats to the dark lighthouse.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": ""
+    },
+    {
+      "key": "s_flats",
+      "kind": "scene",
+      "title": "Across the Flats",
+      "parent": "ch4",
+      "status": "idea",
+      "synopsis": "Iris and Corvin cross the sands at low water, racing the tide to the date on the pane.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "They go at dawn, on the Tuesday. The sands are mirrored, and every footprint holds a small slice of sky. Corvin keeps looking behind them."
+    },
+    {
+      "key": "s_light",
+      "kind": "scene",
+      "title": "The Lit Lantern",
+      "parent": "ch4",
+      "status": "idea",
+      "synopsis": "The lighthouse is lit, and the woman on the gallery is the missing Registrar.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "The woman with the lantern turns. She is older than the ledger's handwriting suggested, and she is not surprised. \"You counted to five,\" she says. \"Good. Now stop.\""
+    },
+    {
+      "key": "ch5",
+      "kind": "chapter",
+      "title": "What the Glass Wants",
+      "parent": "part2",
+      "status": null,
+      "synopsis": "Consequences, and a choice.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": ""
+    },
+    {
+      "key": "s_answer",
+      "kind": "scene",
+      "title": "It Answers Back",
+      "parent": "ch5",
+      "status": "idea",
+      "synopsis": "The glass speaks for the first time, in Iris's mother's voice.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "In the lantern room the great lens clears and a voice she knows says her name. Is it a memory, or has the glass learned to borrow?"
+    },
+    {
+      "key": "s_fifth",
+      "kind": "scene",
+      "title": "The Fifth Rule",
+      "parent": "ch5",
+      "status": "idea",
+      "synopsis": "Maren finally tells Iris the fifth rule, and it costs her something.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "Back at the archive, Maren says the fifth rule aloud. It must be short, and it must hurt. %%Candidate: \"Break one pane a year, so it never holds you.\"%%"
+    },
+    {
+      "key": "iris",
+      "kind": "character",
+      "title": "Iris Vantongeren",
+      "parent": "book",
+      "status": null,
+      "synopsis": "Junior archivist; patient, observant, afraid of being a stranger.",
+      "tags": [
+        "pov"
+      ],
+      "aliases": [
+        "Iris",
+        "the new girl"
+      ],
+      "fields": {
+        "role": {
+          "type": "choice",
+          "value": "Protagonist"
+        },
+        "age": {
+          "type": "number",
+          "value": 24
+        },
+        "home": {
+          "type": "link",
+          "value": "#archive"
+        },
+        "groups": {
+          "type": "links",
+          "value": [
+            "#maren",
+            "#corvin"
+          ]
+        },
+        "want": {
+          "type": "text",
+          "value": "To find the pane her mother left and learn what it recorded."
+        },
+        "fear": {
+          "type": "text",
+          "value": "Being the one who looks too long."
+        }
+      },
+      "body": "## Appearance\nSmall and weathered for her age, with ink-stained cuffs and a habit of tucking her hair behind one ear when she counts.\n\n## Voice\nDry, careful, understated. She asks short questions and lets the silence do the rest.\n\n## Arc\nFrom an outsider who watches to someone who chooses what to record, and what to leave unwritten. Her bond with [[#maren|Maren]] is the spine of the book.\n\n## Secrets\nShe came to [[#archive|the Archive]] looking for the pane her mother left behind. She has told no one."
+    },
+    {
+      "key": "maren",
+      "kind": "character",
+      "title": "Maren Oyelaran",
+      "parent": "book",
+      "status": null,
+      "synopsis": "Keeper of the Lower Stacks; exact, tired, secretly tender.",
+      "tags": [],
+      "aliases": [
+        "Keeper"
+      ],
+      "fields": {
+        "role": {
+          "type": "choice",
+          "value": "Supporting"
+        },
+        "age": {
+          "type": "number",
+          "value": 61
+        },
+        "home": {
+          "type": "link",
+          "value": "#archive"
+        },
+        "groups": {
+          "type": "links",
+          "value": [
+            "#iris",
+            "#corvin"
+          ]
+        },
+        "want": {
+          "type": "text",
+          "value": "To keep the glass quiet until she retires."
+        },
+        "fear": {
+          "type": "text",
+          "value": "That the sea is keeping count of her mistakes."
+        }
+      },
+      "body": "## Appearance\nTall, grey cardigan, ledger always against her chest. Glasses pushed up into silver hair.\n\n## Voice\nFormal and precise, with a dry humour she thinks no one notices. Never wastes a word.\n\n## Arc\nGuards the fifth rule and the cost of it; slowly admits that the rules were written to protect the keepers, not the glass.\n\n## Secrets\nShe tore the page from the Registrar's ledger. She knows what is on the [[#tidewrack|Tidewrack]] gallery."
+    },
+    {
+      "key": "corvin",
+      "kind": "character",
+      "title": "Corvin Ashdown",
+      "parent": "book",
+      "status": null,
+      "synopsis": "Nervous junior cataloguer; funny when he forgets to be afraid.",
+      "tags": [],
+      "aliases": [],
+      "fields": {
+        "role": {
+          "type": "choice",
+          "value": "Supporting"
+        },
+        "age": {
+          "type": "number",
+          "value": 27
+        },
+        "home": {
+          "type": "link",
+          "value": "#harbor"
+        },
+        "groups": {
+          "type": "links",
+          "value": [
+            "#iris"
+          ]
+        },
+        "want": {
+          "type": "text",
+          "value": "To remember who he gave away."
+        },
+        "fear": {
+          "type": "text",
+          "value": "That nothing he owns is really his."
+        }
+      },
+      "body": "## Appearance\nThin, tall, sleeves too short. Spills tea.\n\n## Voice\nApologetic, self-interrupting, then suddenly blunt when it matters.\n\n## Arc\nMoves from fearing the glass to defying the [[#tithe|Tithe]] that has already taken something from him.\n\n## Secrets\nHe cannot remember his sister's face and believes that is the memory he gave."
+    },
+    {
+      "key": "thessaly",
+      "kind": "character",
+      "title": "Thessaly Brandt",
+      "parent": "book",
+      "status": null,
+      "synopsis": "The missing Registrar; she lit the lantern.",
+      "tags": [],
+      "aliases": [
+        "the Registrar"
+      ],
+      "fields": {
+        "role": {
+          "type": "choice",
+          "value": "Antagonist"
+        },
+        "age": {
+          "type": "number",
+          "value": 68
+        },
+        "home": {
+          "type": "link",
+          "value": "#tidewrack"
+        },
+        "groups": {
+          "type": "links",
+          "value": [
+            "#maren"
+          ]
+        },
+        "want": {
+          "type": "text",
+          "value": "To end the archive's silence about the glass."
+        },
+        "fear": {
+          "type": "text",
+          "value": "Being proven right too late."
+        }
+      },
+      "body": "## Appearance\nSpare, ink-grey hair in a tight knot; a face that has stopped being surprised.\n\n## Voice\nSlanted, patient, a lecturer's cadence. Speaks as if recording.\n\n## Arc\nRevealed in Part Two to have crossed to the [[#tidewrack|Tidewrack]] by choice, to answer the glass before it answers someone worse.\n\n## Secrets\nShe knows who first wrote the fifth rule, and she wrote it down. Someone cut out the page."
+    },
+    {
+      "key": "archive",
+      "kind": "place",
+      "title": "Gullmere Archive",
+      "parent": "book",
+      "status": null,
+      "synopsis": "A tide-locked building of coloured windows on a black rock.",
+      "tags": [],
+      "aliases": [],
+      "fields": {
+        "region": {
+          "type": "text",
+          "value": "Gullmere Rock, northern coast"
+        },
+        "people": {
+          "type": "links",
+          "value": [
+            "#iris",
+            "#maren",
+            "#corvin"
+          ]
+        }
+      },
+      "body": "## Senses\nBeeswax, wet stone, a coin-purse tang. Low hum of crated glass. Windows of amber, green and violet that throw rainbows across the stacks at dusk.\n\n## History\nFounded after the Great Silt by glassmakers who wanted a place the sea could not reach, and so built where it reaches twice a day. Cut off by the causeway for twenty hours of every day. Home to the [[#saltglass|saltglass]] collection."
+    },
+    {
+      "key": "harbor",
+      "kind": "place",
+      "title": "Saltwick Harbour",
+      "parent": "book",
+      "status": null,
+      "synopsis": "Market town across the flats, wary of the archive.",
+      "tags": [],
+      "aliases": [],
+      "fields": {
+        "region": {
+          "type": "text",
+          "value": "Saltwick Bay"
+        },
+        "people": {
+          "type": "links",
+          "value": [
+            "#corvin"
+          ]
+        }
+      },
+      "body": "## Senses\nSmoked fish, tar, fog on the tongue. Gulls arguing over pilchard. Oilskins and shouting.\n\n## History\nOlder than the archive and resentful of it. The town pays the [[#tithe|Tithe]] each autumn and does not discuss it."
+    },
+    {
+      "key": "tidewrack",
+      "kind": "place",
+      "title": "The Tidewrack Light",
+      "parent": "book",
+      "status": null,
+      "synopsis": "A dark lighthouse on the far rocks; lit in the glass, dark in the world.",
+      "tags": [],
+      "aliases": [],
+      "fields": {
+        "region": {
+          "type": "text",
+          "value": "The Teeth, outer reef"
+        },
+        "people": {
+          "type": "links",
+          "value": [
+            "#thessaly"
+          ]
+        }
+      },
+      "body": "## Senses\nCold iron and kelp. A wind that sounds like someone counting under their breath. At low water, the whole causeway glitters like the lens above it.\n\n## History\nDark for forty years. Built to warn ships off the Teeth. It went out the same night the first [[#saltglass|saltglass]] pane was poured."
+    },
+    {
+      "key": "saltglass",
+      "kind": "lore",
+      "title": "Saltglass",
+      "parent": "book",
+      "status": null,
+      "synopsis": "Glass that remembers what stood before it.",
+      "tags": [],
+      "aliases": [],
+      "fields": {
+        "category": {
+          "type": "choice",
+          "value": "Object"
+        }
+      },
+      "body": "## Summary\nPoured from sand and sea-ash on the spring tide. It records what is in front of it and replays it when looked into.\n\n## Rules\nNever ask it a question aloud. Never look longer than a count of five. Return glass to its own slot. See the [[#tithe|Tithe]].\n\n## Open questions\nWhy has it begun to show events that have not happened? Who scratched the dates?"
+    },
+    {
+      "key": "tithe",
+      "kind": "lore",
+      "title": "The Tithe",
+      "parent": "book",
+      "status": null,
+      "synopsis": "An autumn offering of memory to the glass.",
+      "tags": [],
+      "aliases": [],
+      "fields": {
+        "category": {
+          "type": "choice",
+          "value": "Culture"
+        }
+      },
+      "body": "## Summary\nEvery autumn tide a coastal resident gives one memory to the glass in exchange for the sea's mercy.\n\n## Rules\nFreely given, never taken. The memory is gone, not copied. Recorded in no ledger, so no one knows who paid.\n\n## Open questions\nWho chooses? Did [[#corvin|Corvin]] truly give a memory, or was it taken?"
+    },
+    {
+      "key": "bellwater",
+      "kind": "lore",
+      "title": "The Great Silt",
+      "parent": "book",
+      "status": null,
+      "synopsis": "The old flood that founded the archive.",
+      "tags": [],
+      "aliases": [],
+      "fields": {
+        "category": {
+          "type": "choice",
+          "value": "History"
+        }
+      },
+      "body": "## Summary\nA century-old storm surge that buried the lowlands in sand and made the glassmakers' craft possible.\n\n## Rules\nLocal history says the sea was paid for its trespass. Not a rule, a promise.\n\n## Open questions\nDid anyone survive the first pour? Is [[#archive|Gullmere]] built on a grave?"
+    },
+    {
+      "key": "themes",
+      "kind": "note",
+      "title": "Themes",
+      "parent": "book",
+      "status": null,
+      "synopsis": "What the book is about.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "- Memory as both inheritance and debt.\n- Watching versus acting.\n- Institutions that protect themselves by calling it protection of others.\n\nEcho the count of five throughout. See [[#saltglass]] and [[#tithe]]."
+    },
+    {
+      "key": "names",
+      "kind": "note",
+      "title": "Names to use",
+      "parent": "book",
+      "status": null,
+      "synopsis": "Spare names for minor characters.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "- Odalys Pell, chandler\n- Wick Harrowgate, carter\n- Bram Teasel, fishmonger\n- Sister Lune, the lamplighter\n\n%%Check that none of these sound like a real person I know.%%"
+    }
+  ],
+  "stats": [
+    {
+      "device": "Desktop",
+      "days_ago": 6,
+      "words": 520
+    },
+    {
+      "device": "Phone",
+      "days_ago": 5,
+      "words": 140
+    },
+    {
+      "device": "Desktop",
+      "days_ago": 4,
+      "words": 0
+    },
+    {
+      "device": "Desktop",
+      "days_ago": 3,
+      "words": 890
+    },
+    {
+      "device": "Phone",
+      "days_ago": 2,
+      "words": 210
+    },
+    {
+      "device": "Desktop",
+      "days_ago": 1,
+      "words": 610
+    },
+    {
+      "device": "Desktop",
+      "days_ago": 0,
+      "words": 380
+    }
+  ],
+  "bridge": {
+    "text": "Iris and Corvin must reach the Tidewrack Light before the tide covers the flats. What is Maren afraid they will find there? Start with the footprints in the sand.",
+    "page": "s_flats"
+  },
+  "inbox": [
+    "fog as a form of memory loss?",
+    "a glass that remembers rain it hasn't seen yet",
+    "Maren hums when she lies. use it."
+  ]
+}

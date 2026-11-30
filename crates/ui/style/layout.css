@@ -1,0 +1,150 @@
+/* Adaptive app shell on M3 window classes:
+   compact < 600px    one pane + navigation bar (.wa-app--detail shows the detail pane)
+   medium 600-1023px  navigation rail + list + detail
+   expanded >= 1024px rail + binder + editor, plus the inspector with .wa-app--inspector
+   The app sets --wa-keyboard-inset and .wa-app--keyboard while the Android keyboard is open.
+   Safe areas: Android's InsetBridge pushes --wa-safe-* (its WebView misreports the gesture bar);
+   elsewhere env(safe-area-inset-*) applies. Use the --wa-inset-* aliases below. */
+
+:root {
+  --wa-inset-top: var(--wa-safe-top, env(safe-area-inset-top));
+  --wa-inset-bottom: var(--wa-safe-bottom, env(safe-area-inset-bottom));
+  --wa-inset-left: var(--wa-safe-left, env(safe-area-inset-left));
+  --wa-inset-right: var(--wa-safe-right, env(safe-area-inset-right));
+}
+
+.wa-app {
+  display: grid;
+  grid-template: "pane" minmax(0, 1fr) "nav" auto / minmax(0, 1fr);
+  height: 100dvh;
+  padding-top: var(--wa-inset-top);
+  padding-inline: var(--wa-inset-left) var(--wa-inset-right);
+  overflow: hidden;
+  background: var(--md-sys-color-surface);
+}
+
+.wa-app :is(.wa-app__rail, .wa-app__inspector) {
+  display: none;
+}
+
+.wa-app__list,
+.wa-app__main {
+  grid-area: pane;
+}
+
+.wa-app__nav {
+  grid-area: nav;
+}
+
+.wa-app__list {
+  --wa-pane-bg: var(--md-sys-color-surface-container-low);
+}
+
+.wa-app__main {
+  --wa-pane-bg: var(--md-sys-color-surface-container-lowest);
+}
+
+.wa-app__inspector {
+  --wa-pane-bg: var(--md-sys-color-surface-container-low);
+}
+
+/* A pane: optional top app bar, then a scrolling body. */
+.wa-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--wa-pane-bg, var(--md-sys-color-surface));
+}
+
+.wa-pane__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: var(--wa-space-4);
+}
+
+@media (max-width: 599px) {
+  .wa-app--detail .wa-app__list,
+  .wa-app:not(.wa-app--detail) .wa-app__main {
+    display: none;
+  }
+
+  .wa-app--keyboard :is(.wa-app__nav, .wa-app__fab) {
+    display: none;
+  }
+
+  .wa-app--keyboard .wa-pane__body {
+    padding-bottom: calc(var(--wa-keyboard-inset) + var(--wa-size-thumbbar) + var(--wa-space-4));
+  }
+
+  .wa-app:has(> .wa-app__fab) .wa-pane__body {
+    padding-bottom: calc(56px + var(--wa-space-7));
+  }
+
+  .wa-app__fab {
+    position: fixed;
+    right: max(var(--wa-space-4), var(--wa-inset-right));
+    bottom: calc(var(--wa-size-navbar) + var(--wa-inset-bottom) + var(--wa-space-4));
+    z-index: var(--wa-z-nav);
+  }
+}
+
+@media (min-width: 600px) {
+  .wa-app {
+    grid-template:
+      "rail list main" minmax(0, 1fr)
+      / var(--wa-size-rail) minmax(15rem, var(--wa-size-list-pane)) minmax(0, 1fr);
+  }
+
+  .wa-app .wa-app__rail {
+    display: flex;
+    grid-area: rail;
+  }
+
+  .wa-app__list {
+    grid-area: list;
+    border-inline-end: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .wa-app__main {
+    grid-area: main;
+  }
+
+  .wa-app :is(.wa-app__nav, .wa-app__fab) {
+    display: none;
+  }
+
+  .wa-pane__body {
+    padding-bottom: calc(var(--wa-space-4) + var(--wa-inset-bottom));
+  }
+}
+
+@media (min-width: 1024px) {
+  .wa-app--inspector {
+    grid-template:
+      "rail list main inspector" minmax(0, 1fr)
+      / var(--wa-size-rail) var(--wa-size-list-pane) minmax(0, 1fr) var(--wa-size-inspector);
+  }
+
+  .wa-app--inspector .wa-app__inspector {
+    display: flex;
+    grid-area: inspector;
+    border-inline-start: 1px solid var(--md-sys-color-outline-variant);
+  }
+}
+
+/* Focus writing: only the editor, at any width. */
+.wa-app--focus {
+  grid-template: "main" minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.wa-app.wa-app--focus .wa-app__main {
+  display: flex;
+  grid-area: main;
+}
+
+.wa-app.wa-app--focus :is(.wa-app__rail, .wa-app__list, .wa-app__inspector, .wa-app__nav, .wa-app__fab) {
+  display: none;
+}

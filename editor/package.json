@@ -1,0 +1,33 @@
+{
+  "name": "wa-editor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Writer Aid editor island: CodeMirror 6 bundled as an IIFE exposing globalThis.WaEditor.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.6.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --minify --format=iife --target=es2020,chrome105,safari16 --legal-comments=none --outfile=dist/wa-editor.js",
+    "check": "biome ci . && tsc --noEmit",
+    "test": "esbuild test/*.test.ts --bundle --platform=node --format=esm --target=node22 --outdir=dist/test --out-extension:.js=.mjs && node --test dist/test/*.test.mjs"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/lang-markdown": "6.5.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.2",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.15",
+    "@lezer/highlight": "1.2.5",
+    "@lezer/markdown": "1.8.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}

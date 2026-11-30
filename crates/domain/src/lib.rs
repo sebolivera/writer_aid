@@ -1,0 +1,37 @@
+//! Pure data model for Writer Aid.
+//!
+//! Plain data plus pure functions: no files, no network, no clock (callers pass
+//! "now" in). Other crates encrypt, persist, index and sync these types.
+//! Read `AGENTS.md` next to this crate before changing anything.
+
+mod device;
+mod export;
+mod ids;
+mod kind;
+mod links;
+mod markers;
+mod page;
+mod rank;
+mod slug;
+mod snapshot;
+mod starter;
+mod stats;
+mod time;
+mod words;
+
+pub use device::{BridgeNote, DeviceState, LastOpen, WeekSummary, latest_bridge, week_summary};
+pub use export::{ExportFile, compile_manuscript, export_markdown};
+pub use ids::{
+    DeviceId, DeviceTag, ID_TEXT_LEN, Id, IdError, PageId, PageTag, SnapshotId, SnapshotTag,
+    VaultId, VaultTag,
+};
+pub use kind::{Behavior, FieldDef, FieldType, TemplateSpec, builtin, template_for};
+pub use links::{Link, LinkTarget, find_links, link_markup};
+pub use markers::{LooseEnd, LooseEndKind, loose_ends, strip_comments};
+pub use page::{FieldValue, Page, PageMeta, PageRecord, Status, Tombstone};
+pub use rank::{Rank, RankError};
+pub use slug::{FieldKey, KEY_MAX_LEN, KeyError, KindKey};
+pub use snapshot::Snapshot;
+pub use starter::starter_templates;
+pub use time::{DayKey, Timestamp};
+pub use words::count_words;

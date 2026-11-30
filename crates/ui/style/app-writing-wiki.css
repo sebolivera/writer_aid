@@ -1,0 +1,190 @@
+/* Writing screens: the wiki list (pane), its cards (wide windows) and the search box.
+   Imported by app-writing.css. */
+
+.wa-wiki__search,
+.wa-wiki-board__search {
+  padding: var(--wa-space-1) var(--wa-space-4) var(--wa-space-2);
+}
+
+.wa-wiki-board__search {
+  max-width: 32rem;
+  padding-inline: 0;
+}
+
+.wa-wiki-search {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-3);
+  height: 48px;
+  padding-inline: var(--wa-space-4);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: text;
+}
+
+.wa-wiki-search:focus-within {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.wa-wiki-search__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-body-large);
+}
+
+.wa-wiki-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wa-space-2);
+  padding: var(--wa-space-3) var(--wa-space-2) 0 var(--wa-space-2);
+}
+
+.wa-wiki-group__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-2);
+  min-width: 0;
+  min-height: var(--wa-size-control);
+  padding-inline: var(--wa-space-2);
+  border-radius: var(--md-sys-shape-corner-small);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.wa-wiki-group__toggle > .wa-icon {
+  --wa-size-icon: 20px;
+  color: var(--md-sys-color-primary);
+}
+
+.wa-wiki-group__toggle[aria-expanded="false"] {
+  opacity: 0.85;
+}
+
+.wa-wiki-group__title {
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+}
+
+.wa-wiki-group__count {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-wiki__avatar,
+.wa-wiki__icon {
+  flex: none;
+}
+
+.wa-wiki__avatar {
+  width: 36px;
+  height: 36px;
+  font: var(--wa-type-label-large);
+  font-family: var(--wa-font-prose);
+}
+
+.wa-wiki__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.wa-wiki__icon > .wa-icon {
+  --wa-size-icon: 20px;
+}
+
+.wa-wiki .wa-list-item__supporting {
+  -webkit-line-clamp: 1;
+}
+
+/* Cards on wide windows. */
+.wa-wiki-board {
+  padding: var(--wa-space-2) var(--wa-space-5) var(--wa-space-7);
+}
+
+.wa-wiki-board__group {
+  margin-top: var(--wa-space-4);
+}
+
+.wa-wiki-board__group > .wa-wiki-group__head {
+  padding-inline: 0;
+  margin-bottom: var(--wa-space-3);
+}
+
+.wa-wiki-board__group > .wa-wiki-group__head .wa-wiki-group__title {
+  font: var(--wa-type-title-large);
+  letter-spacing: var(--md-sys-typescale-title-large-tracking);
+}
+
+.wa-wiki-board__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--wa-space-3);
+}
+
+.wa-wiki-card {
+  gap: var(--wa-space-3);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+  transition: box-shadow var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+}
+
+@media (hover: hover) {
+  .wa-wiki-card:hover {
+    border-color: var(--md-sys-color-outline);
+    box-shadow: var(--md-sys-elevation-level1);
+  }
+}
+
+.wa-wiki-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-3);
+  min-width: 0;
+}
+
+.wa-wiki-card__head > .wa-avatar,
+.wa-wiki-card__head > .wa-wiki__icon {
+  width: 44px;
+  height: 44px;
+}
+
+.wa-wiki-card__names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wa-wiki-card__title {
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.wa-wiki-card__facts {
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wa-wiki-card__text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}

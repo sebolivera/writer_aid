@@ -1,0 +1,18 @@
+# Backlog v0.2 — next
+
+| ID | Item | Value |
+|---|---|---|
+| WB-01 | Biometric unlock (Android Keystore key behind BiometricPrompt) | Unlock in one touch; then shorter auto-lock |
+| WB-02 | Sealed inbox: captures encrypted to the vault's public key | Capture while locked; a thief gets write-only access |
+| WB-03 | Share-to-app (Android share sheet) + launcher shortcut | Collect quotes and links from any app into the inbox |
+| WB-04 | Darlings jar: cuts > 40 words kept in device-owned monthly logs, 90-day prune | Cut boldly |
+| WB-05 | Paragraph three-way merge for conflicts | Fewer conflict copies |
+| WB-06 | Corkboard of synopsis cards; split/merge scenes at cursor | Structural revision |
+| WB-07 | Peek sheet on `[[links]]`; list views by kind; filter chips | Facts without leaving the scene |
+| WB-08 | Ask the keyboard not to learn (IME no-personalized-learning, via wry) | Gboard never learns the manuscript |
+| WB-09 | WebDAV remote (Koofr, Nextcloud) and S3 (Backblaze B2) | Free alternatives to Dropbox |
+| WB-10 | Import old Markdown/Obsidian drafts; EPUB reader copy | Bring past work in; reread on an e-reader |
+| WB-11 | Secure copy (no clipboard history), keyboard check, lock on suspend | Fewer leak paths |
+| WB-12 | Syncthing folder on Android (all-files access, opt-in) | Cloud-free sync |
+| WB-13 | French typography: « », non-breaking spaces before ; : ! ? | Writing in French some days |
+| WB-14 | Purging a page also deletes its snapshots (needs a `Store` delete for snapshots) | No leftovers after a purge |

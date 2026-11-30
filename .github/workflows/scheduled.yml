@@ -1,0 +1,141 @@
+name: Scheduled
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+    - cron: "43 3 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: scheduled-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_WARNINGS: deny
+  FUZZ_NIGHTLY: nightly-2026-11-10
+
+jobs:
+  advisories:
+    name: Advisories (daily)
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 4 * * *'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain
+        run: rustup toolchain install
+      - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+        with:
+          tool: cargo-deny@0.20.2
+          fallback: none
+      - run: cargo deny --locked check advisories
+
+  zizmor-online:
+    name: zizmor online audits (daily)
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 4 * * *'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+        with:
+          tool: zizmor@1.32.0
+          fallback: none
+      - name: Audit workflows with online checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --persona pedantic .github/
+
+  osv-scanner:
+    name: osv-scanner (daily)
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 4 * * *'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+        with:
+          tool: osv-scanner@2.7.1
+          fallback: none
+      - run: osv-scanner scan source -L Cargo.lock -L editor/pnpm-lock.yaml
+
+  mutants:
+    name: Mutants shard ${{ matrix.shard }}/8 (weekly)
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '43 3 * * 0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain
+        run: rustup toolchain install
+      - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+        with:
+          tool: cargo-mutants@27.1.0,cargo-nextest@0.9.152
+          fallback: none
+      - name: Run mutants
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          cargo mutants --test-tool nextest --cap-lints=true \
+            --package wa-domain --package wa-vault --package wa-sync \
+            --package wa-search --package wa-workspace \
+            --shard "${SHARD}/8"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: mutants-${{ matrix.shard }}
+          path: mutants.out
+          if-no-files-found: ignore
+          retention-days: 14
+
+  fuzz-smoke:
+    name: Fuzz smoke (weekly)
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '43 3 * * 0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install dated nightly and cargo-fuzz
+        run: |
+          rustup toolchain install "$FUZZ_NIGHTLY" --profile minimal
+          cargo install --locked --version 0.13.2 cargo-fuzz
+      - name: Fuzz every target for a minute
+        working-directory: crates/vault
+        run: |
+          for target in $(cargo "+$FUZZ_NIGHTLY" fuzz list); do
+            cargo "+$FUZZ_NIGHTLY" fuzz run "$target" -- -max_total_time=60
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz-artifacts
+          path: crates/vault/fuzz/artifacts
+          if-no-files-found: ignore
+          retention-days: 14

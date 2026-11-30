@@ -1,0 +1,66 @@
+# wa-domain — pure data model
+
+Plain types and pure functions shared by every other crate. No files, no network,
+no clock: callers pass `now` / `today` in. The only outside call is the OS random
+source behind `Id::random` (and so `starter_templates`). Read the
+[data model](../../docs/architecture/data-model.md) first.
+
+## Map
+
+| File | What lives there |
+|---|---|
+| `ids.rs` | `Id<K>`: random 128-bit ids, 26 lowercase Crockford base32 characters |
+| `time.rs` | `Timestamp` (ms, UTC) and `DayKey` (local day, Monday-based weeks) |
+| `slug.rs` | `KindKey`, `FieldKey`: validated, never-renamed keys |
+| `kind.rs` | `TemplateSpec`, `FieldDef`, `FieldType`, `Behavior`, `builtin` keys, `template_for` |
+| `page.rs` | `Page`, `PageMeta` (unknown keys kept in `extra`), `FieldValue`, `Status`, `PageRecord`, `Tombstone` |
+| `rank.rs` | Fractional `Rank` (tests in `rank/tests.rs`) |
+| `links.rs` | `find_links`, `link_markup` |
+| `markers.rs` | `loose_ends` (TK, `%%comments%%`), `strip_comments` |
+| `words.rs` | `count_words` |
+| `device.rs`, `stats.rs` | `DeviceState`, `latest_bridge`, `week_summary` |
+| `snapshot.rs` | `Snapshot` |
+| `starter.rs` | `starter_templates`: the nine built-in template pages (tests in `starter/tests.rs`) |
+| `export.rs`, `export/` | `export_markdown` (`tree`, `paths`, `front`) and `compile_manuscript` |
+
+## Contracts other crates rely on
+
+- `Rank::between(low, high)`: strictly between; `None` = open end; equal or reversed
+  bounds give a rank after `low` (so the workspace unties equal sibling ranks before inserting
+  among them). Appends and prepends grow one character per ~30 inserts.
+- `find_links`: single-line `[[…]]` without `[`/`]` inside; byte offsets; malformed
+  brackets are plain text. `link_markup` drops `[`, `]`, `|` and line breaks from labels.
+- `loose_ends`: whole-word uppercase `TK` (text = trimmed line) and `%%…%%` comments
+  (multi-line, an unclosed one runs to the end). A TK inside a comment is not listed twice.
+- `count_words`: Unicode word bounds holding a letter or digit; comments skipped; id
+  links count their label only, title links their label or title.
+- `template_for(pages, kind)` returns the template **page** (title = plural label,
+  body = skeleton for new pages, `meta.template` = spec); live beats trashed.
+- `week_summary`: all devices summed, Monday to `today`; later days are ignored.
+- `export_markdown`: layout is documented at the top of `export.rs`; links point at
+  file names, which are unique across the export. `compile_manuscript`: book `#`,
+  part `##`, chapter `###`, `* * *` between scenes, comments dropped, links as text.
+
+## Rules for editing
+
+- On-disk names are forever: serde field names, enum tags, `builtin` keys and field
+  keys of the starter templates. Add fields with `#[serde(default)]`; never remove one.
+- `PageMeta::extra` must keep round-tripping unknown keys (test in `page.rs`).
+- Nothing derived (backlinks, counts, loose ends, indexes) gets stored on a page.
+- Text positions are UTF-8 byte offsets; read with `str::get`, never slice.
+- Icons are Material Symbols names; the design agent ships exactly the nine in `starter.rs`.
+
+## Recipe: add a built-in kind
+
+1. Add its key to `kind::builtin`.
+2. Add a row to `STARTERS` in `starter.rs` (plural title, behavior, icon, skeleton body)
+   and its sheet fields in `fields`.
+3. Extend `starter/tests.rs` and the kinds table in the data model doc.
+4. Existing vaults do not get it: templates are ordinary pages created at vault creation.
+
+## Tests
+
+- Unit tests next to the code; proptest for ranks, links and markers.
+- Export snapshots: `tests/export.rs` on a synthetic vault, snapshots in `tests/snapshots/`.
+  After an intended change run `INSTA_UPDATE=always cargo test -p wa-domain --test export`
+  and review the snapshot diff before committing.

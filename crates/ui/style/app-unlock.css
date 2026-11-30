@@ -1,0 +1,131 @@
+/* The unlock screen: brand, steps, recovery words. Owned by the UI core (screens/unlock). */
+
+/* Unlock: one calm column; on wider windows a tonal panel in the middle of the page. */
+.wa-unlock {
+  --wa-field-bg: var(--md-sys-color-surface);
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: calc(var(--wa-inset-top) + var(--wa-space-6)) var(--wa-space-4)
+    calc(var(--wa-inset-bottom) + var(--wa-space-6));
+  background: var(--md-sys-color-surface);
+}
+
+.wa-unlock__panel {
+  display: grid;
+  gap: var(--wa-space-6);
+  width: min(100%, 28rem);
+}
+
+@media (min-width: 600px) {
+  .wa-unlock__panel {
+    --wa-field-bg: var(--md-sys-color-surface-container-low);
+    padding: var(--wa-space-7) var(--wa-space-6);
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background: var(--md-sys-color-surface-container-low);
+  }
+}
+
+.wa-unlock__brand {
+  display: grid;
+  justify-items: center;
+  gap: var(--wa-space-2);
+  text-align: center;
+}
+
+.wa-unlock__mark {
+  --wa-size-icon: 32px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--wa-space-2);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.wa-unlock__name {
+  font: var(--wa-type-display-small);
+  letter-spacing: var(--md-sys-typescale-display-small-tracking);
+}
+
+.wa-unlock__promise,
+.wa-unlock__text {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.wa-unlock__promise {
+  font: var(--wa-type-body-large);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+.wa-unlock__step {
+  display: grid;
+  gap: var(--wa-space-4);
+}
+
+.wa-unlock__title {
+  font: var(--wa-type-title-large);
+  letter-spacing: var(--md-sys-typescale-title-large-tracking);
+}
+
+.wa-unlock__text,
+.wa-unlock__error {
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-unlock__error {
+  color: var(--md-sys-color-error);
+}
+
+.wa-unlock__actions {
+  display: grid;
+  gap: var(--wa-space-2);
+  margin-top: var(--wa-space-2);
+}
+
+.wa-unlock__demo {
+  justify-self: center;
+  padding: var(--wa-space-1) var(--wa-space-3);
+  border: 1px dashed var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-small);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+/* The recovery words: numbered, in order, two or three columns. */
+.wa-words {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wa-space-2) var(--wa-space-4);
+  padding: var(--wa-space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+@media (min-width: 600px) {
+  .wa-words {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.wa-words__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wa-space-2);
+}
+
+.wa-words__number {
+  min-width: 1.5em;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.wa-words__word {
+  font-family: var(--wa-font-mono);
+}

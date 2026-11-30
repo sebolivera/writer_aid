@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writer Aid tour</title>
+<style>
+:root{--ink:#3f5aa9;--paper:#f9f9fc;--text:#1a1b20;--muted:#5a5f70}
+@media (prefers-color-scheme:dark){:root{--ink:#b4c5ff;--paper:#121316;--text:#e3e2e8;--muted:#a9adbb}}
+body{margin:0;background:var(--paper);color:var(--text);font:18px/1.5 system-ui,sans-serif}
+.slide{display:none;height:100vh;box-sizing:border-box;padding:3vh 4vw;gap:3vw;align-items:center}
+.slide.on{display:flex}
+.txt{flex:0 0 28%} h2{font:600 2.2rem Georgia,serif;color:var(--ink);margin:0 0 1rem}
+p,li{color:var(--muted)} code{font-size:.9em}
+.pics{flex:1;display:flex;gap:2vw;justify-content:center;align-items:center;height:90vh}
+.pics img{max-height:88vh;max-width:100%;border-radius:12px;box-shadow:0 4px 24px #0003;object-fit:contain}
+.pics img.phone{max-width:22vw}
+nav{position:fixed;bottom:12px;right:18px;color:var(--muted);font-size:14px}
+@media (max-width:700px){.slide.on{flex-direction:column;height:auto} .txt{flex:none} .pics{height:auto;flex-wrap:wrap} .pics img.phone{max-width:45vw}}
+</style></head><body>
+<section class="slide" id="s0"><div class="txt"><h2>Writer Aid v0.1</h2><p>A private writing desk for desktop and Android. Rust everywhere, one small CodeMirror module. Every screenshot shows the synthetic demo world <em>The Saltglass Archive</em>, never real writing.</p></div><div class="pics"><img src="img/desk-light-desktop.png" alt="desk-light-desktop" class="wide"></div></section>
+<section class="slide" id="s1"><div class="txt"><h2>Your words stay yours</h2><p>Each page is its own encrypted file (XChaCha20-Poly1305, key from your passphrase via Argon2id) with a random name and padding. A 24-word recovery phrase is the key itself. Dropbox, AI scanners or coding agents only ever see ciphertext.</p></div><div class="pics"><img src="img/unlock-light-desktop.png" alt="unlock-light-desktop" class="wide"></div></section>
+<section class="slide" id="s2"><div class="txt"><h2>The desk: a gentle return</h2><p>“What happens next?” is asked when you stop and shown when you come back, on any device. Words today and days this week, never a streak to break. Real Android emulator on the right.</p></div><div class="pics"><img src="img/desk-light-desktop.png" alt="desk-light-desktop" class="wide"><img src="img/android-09-back-to-desk.png" alt="android-09-back-to-desk" class="phone"></div></section>
+<section class="slide" id="s3"><div class="txt"><h2>Writing</h2><p>Binder, a CodeMirror editor and details side by side: status dots, synopsis, tags, snapshots and “Saved” state.</p></div><div class="pics"><img src="img/page-light-desktop.png" alt="page-light-desktop" class="wide"></div></section>
+<section class="slide" id="s4"><div class="txt"><h2>Night ink</h2><p>The same screen in the dark theme: royal-ink palette on cool paper, Literata for prose. Material 3 structure, nothing like Claude's cream and terracotta.</p></div><div class="pics"><img src="img/page-dark-desktop.png" alt="page-dark-desktop" class="wide"></div></section>
+<section class="slide" id="s5"><div class="txt"><h2>Writing on the phone</h2><p>The thumb bar sits above the keyboard: undo, em dash, quotes, italics, TK, link. Right: the real APK on the emulator, keyboard up, text visible.</p></div><div class="pics"><img src="img/page-thumbs-light-phone.png" alt="page-thumbs-light-phone" class="phone"><img src="img/android-05-editor-keyboard.png" alt="android-05-editor-keyboard" class="phone"><img src="img/android-07-editor-landscape.png" alt="android-07-editor-landscape" class="phone"></div></section>
+<section class="slide" id="s6"><div class="txt"><h2>Character sheets and the wiki</h2><p>Templates define kinds: Character, Place, Lore, Note. Sheets have typed fields and link pickers, and pages link with <code>[[…]]</code> links that survive renames, plus backlinks.</p></div><div class="pics"><img src="img/sheet-light-desktop.png" alt="sheet-light-desktop" class="wide"><img src="img/sheet-light-phone.png" alt="sheet-light-phone" class="phone"></div></section>
+<section class="slide" id="s7"><div class="txt"><h2>Wiki</h2><p>Every kind grouped, searchable, one tap to create.</p></div><div class="pics"><img src="img/wiki-light-desktop.png" alt="wiki-light-desktop" class="wide"></div></section>
+<section class="slide" id="s8"><div class="txt"><h2>Find everything</h2><p>A fuzzy quick switcher (Ctrl+K) with create-on-miss, full-text search, and a “Loose ends” list of every TK and comment.</p></div><div class="pics"><img src="img/search-query-light-desktop.png" alt="search-query-light-desktop" class="wide"><img src="img/loose-light-desktop.png" alt="loose-light-desktop" class="wide"></div></section>
+<section class="slide" id="s9"><div class="txt"><h2>Capture, binder, dark phone</h2><p>Capture in two taps and file it later. The binder is a manuscript tree with status rings.</p></div><div class="pics"><img src="img/capture-light-phone.png" alt="capture-light-phone" class="phone"><img src="img/binder-light-phone.png" alt="binder-light-phone" class="phone"><img src="img/desk-dark-phone.png" alt="desk-dark-phone" class="phone"></div></section>
+<section class="slide" id="s10"><div class="txt"><h2>Sync and settings</h2><p>Dropbox (App folder only) or any folder (Syncthing…), conflict copies instead of lost text, auto-lock, privacy shield, plain-Markdown export.</p></div><div class="pics"><img src="img/sync-light-desktop.png" alt="sync-light-desktop" class="wide"><img src="img/settings-light-desktop.png" alt="settings-light-desktop" class="wide"></div></section>
+<section class="slide" id="s11"><div class="txt"><h2>Built to strict standards</h2><p><ul><li>Full <code>cargo xtask ci</code> green: 16 gates, 94 % line coverage on core crates</li><li>Maximal lints; budgeted suppressions: 2 <code>#[expect]</code>, 0 <code>#[allow]</code>, 0 <code>unsafe</code></li><li>Every dependency ≥ 14 days old (Cargo cooldown + lockfile gate), cargo-deny, cargo-vet</li><li>Fuzzed vault parser, property-tested sync (no data loss), canary test: no plaintext on disk</li><li>AGENTS.md per crate, ADRs, diagrams, plan and backlog in <code>docs/plan/</code></li></ul></p></div><div class="pics"></div></section>
+<section class="slide" id="s12"><div class="txt"><h2>Next (v0.2)</h2><p><ul><li>Fingerprint unlock, capture while locked, share-to-app</li><li>WebDAV/Koofr and S3 remotes (one-file recipe)</li><li>Darlings jar, corkboard, peek sheet, import old drafts, EPUB</li><li>Your calls: security fixes vs 14-day rule, agent shell fence</li></ul></p></div><div class="pics"></div></section>
+<nav>← → or tap · <span id="n"></span></nav>
+<script>
+const s=[...document.querySelectorAll('.slide')];let i=0;
+function go(k){i=(k+s.length)%s.length;s.forEach((e,j)=>e.classList.toggle('on',j===i));document.getElementById('n').textContent=(i+1)+' / '+s.length}
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')go(i+1);if(e.key==='ArrowLeft')go(i-1)});
+addEventListener('click',e=>go(e.clientX>innerWidth/2?i+1:i-1));go(0);
+</script></body></html>

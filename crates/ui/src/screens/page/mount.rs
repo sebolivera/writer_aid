@@ -1,0 +1,113 @@
+//! The editor's life on the page screen: mounted once its node is in the page, kept in step
+//! with the settings and the link titles, flushed when the app hides or locks, destroyed
+//! with the screen.
+
+use std::rc::Rc;
+
+use leptos::html;
+use leptos::prelude::{
+    Effect, Get, GetUntracked, LocalStorage, NodeRef, RwSignal, Set, SetValue, StoredValue,
+    UpdateValue, With, document, on_cleanup,
+};
+use wasm_bindgen::closure::Closure;
+use wasm_bindgen::{JsCast as _, JsValue};
+
+use super::editor::{self, EditorConfig, EditorRef};
+use super::events::{self, Go};
+use super::session::PageState;
+use super::{changes, lastopen, saver};
+use crate::backend::LocalFuture;
+use crate::layout::Shell;
+use crate::state::AppState;
+
+/// Mounts the editor into `node`, wires it to the page, and tears it down on unmount.
+pub fn wire(
+    app: AppState,
+    shell: Shell,
+    state: PageState,
+    node: NodeRef<html::Div>,
+    go: Go,
+) -> EditorRef {
+    let editor = EditorRef::new();
+    let ready = RwSignal::new(false);
+    node.on_load(move |el| {
+        let config = settings(app, shell);
+        let mounted = editor::mount(&el, &config, move |event| {
+            events::handle(app, state, &go, event);
+        });
+        if let Some(mounted) = mounted {
+            editor.attach(mounted);
+            state.reveal(editor);
+            ready.set(true);
+        }
+    });
+    Effect::new(move |_| {
+        let config = settings(app, shell);
+        if ready.get() {
+            editor.configure(&config);
+        }
+    });
+    Effect::new(move |_| {
+        let json = app.titles.with(|titles| serde_json::to_string(titles).ok());
+        if let (true, Some(json)) = (ready.get(), json) {
+            editor.titles(&json);
+        }
+    });
+    Effect::new(move |_| {
+        if let Some((id, saved)) = saver::last()
+            && state.id.get_untracked() == Some(id)
+        {
+            state.words.set(saved.words);
+        }
+    });
+    Effect::new(move |_| {
+        if let Some((id, status)) = changes::take_status()
+            && state.id.get_untracked() == Some(id)
+        {
+            state.edit(app, false, |meta| meta.status = Some(status));
+        }
+    });
+    guard(app, state, editor);
+    editor
+}
+
+/// The editor settings for the current preferences, theme and focus mode (tracked).
+fn settings(app: AppState, shell: Shell) -> EditorConfig {
+    let dark = app.dark();
+    let focus = shell.focus.get();
+    app.settings
+        .with(|settings| EditorConfig::new(&settings.editor, dark).focused(focus))
+}
+
+/// Saves before locking and when the app hides; cleans up when the screen goes.
+fn guard(app: AppState, state: PageState, editor: EditorRef) {
+    let flush: Rc<dyn Fn() -> LocalFuture<()>> = Rc::new(move || {
+        state.flush(app, editor);
+        lastopen::flush(app);
+        saver::settled()
+    });
+    app.before_lock.set_value(Some(flush));
+    let hidden = Closure::<dyn FnMut()>::new(move || {
+        if document().hidden() {
+            state.flush(app, editor);
+            lastopen::flush(app);
+        }
+    });
+    let added: Result<(), JsValue> = document()
+        .add_event_listener_with_callback("visibilitychange", hidden.as_ref().unchecked_ref());
+    let listener: StoredValue<_, LocalStorage> =
+        StoredValue::new_local(added.ok().map(|()| hidden));
+    on_cleanup(move || {
+        state.flush(app, editor);
+        lastopen::flush(app);
+        editor.destroy();
+        app.before_lock.set_value(None);
+        app.current_page.set(None);
+        if let Some(callback) = listener.try_update_value(Option::take).flatten() {
+            let _removed: Result<(), JsValue> = document().remove_event_listener_with_callback(
+                "visibilitychange",
+                callback.as_ref().unchecked_ref(),
+            );
+        }
+    });
+}

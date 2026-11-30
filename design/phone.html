@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ink phone mock</title>
+  <link rel="stylesheet" href="../crates/ui/style/main.css">
+  <script src="specimen.js" defer></script>
+  <style>
+    /* Each screen is its own phone: fixed parts (FAB, thumb bar) stick to the screen. */
+    .phone { contain: layout; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); }
+    .phone-strip { display: flex; align-items: center; gap: 12px; margin: 4px 16px 12px; padding: 12px;
+      border-radius: var(--md-sys-shape-corner-large); background: var(--md-sys-color-surface-container); }
+    .phone-strip p { flex: 1; color: var(--md-sys-color-on-surface-variant); font: var(--wa-type-body-small); }
+    .phone-strip b { display: block; color: var(--md-sys-color-on-surface); font: var(--wa-type-title-small); }
+    .phone-pad { display: grid; align-content: start; gap: 12px; padding: 4px 16px; }
+    .phone .wa-chip-set { padding-inline: 16px; }
+    .phone .wa-prose { padding: 8px 20px 0; }
+    .phone-keyboard { position: fixed; inset: auto 0 0; display: grid; align-content: center; gap: 10px;
+      height: var(--wa-keyboard-inset); padding: 8px 4px; background: #202124; font: 1.25rem system-ui; }
+    .phone-keyboard div { display: flex; justify-content: center; gap: 6px; }
+    .phone-keyboard span { display: grid; place-items: center; width: 34px; height: 46px; border-radius: 6px;
+      background: #3c4043; color: #e8eaed; }
+    .phone-keyboard .wide { flex: 1 1 auto; max-width: 64px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <section class="phone" id="binder" data-theme="light">
+    <div class="wa-app">
+      <div class="wa-app__list wa-pane">
+        <header class="wa-topbar">
+          <h1 class="wa-topbar__title"><span class="wa-topbar__overline">Novel · Draft 2</span>The Lighthouse Keeper</h1>
+          <div class="wa-topbar__actions">
+            <button class="wa-icon-btn" aria-label="Find"><i data-icon="search"></i></button>
+            <button class="wa-icon-btn" aria-label="More"><i data-icon="more_vert"></i></button>
+          </div>
+        </header>
+        <div class="wa-pane__body">
+          <div class="phone-strip">
+            <span class="wa-progress" style="--wa-progress: 0.62">412</span>
+            <p><b>412 of 660 words today</b>3 days this week · next: the ferry scene</p>
+            <span class="wa-sync wa-sync--synced"><i data-icon="cloud_done"></i>Synced</span>
+          </div>
+          <div class="wa-chip-set">
+            <button class="wa-chip wa-chip--filter" aria-pressed="true"><i data-icon="check"></i>All</button>
+            <button class="wa-chip wa-chip--filter" aria-pressed="false">In progress</button>
+            <button class="wa-chip wa-chip--filter" aria-pressed="false">Loose ends · 2</button>
+          </div>
+          <div class="wa-list wa-list--inset" role="tree">
+            <a class="wa-list-item" href="#" aria-expanded="true"><i data-icon="expand_more" class="wa-list-item__twisty"></i><span class="wa-list-item__text wa-type-title-small">Part One · Arrival</span><span class="wa-list-item__trailing">8,080</span></a>
+            <a class="wa-list-item" href="#" aria-expanded="true" style="--wa-depth: 1"><i data-icon="expand_more" class="wa-list-item__twisty"></i><span class="wa-list-item__text">Chapter 1 · The crossing</span><span class="wa-list-item__trailing">4,210</span></a>
+            <a class="wa-list-item" href="#" style="--wa-depth: 2"><span class="wa-status wa-status--final" title="Final"></span><span class="wa-list-item__text">Fog on the ferry</span><span class="wa-list-item__trailing">1,904</span></a>
+            <a class="wa-list-item" href="#" style="--wa-depth: 2"><span class="wa-status wa-status--revised" title="Revised"></span><span class="wa-list-item__text"><span class="wa-list-item__headline">The keeper’s letter</span><span class="wa-list-item__supporting">Maren finds the letter her father never sent.</span></span><span class="wa-list-item__trailing">1,322</span></a>
+            <a class="wa-list-item" href="#" style="--wa-depth: 2"><span class="wa-status wa-status--draft" title="Draft"></span><span class="wa-list-item__text">Night watch</span><span class="wa-list-item__trailing">984</span></a>
+            <a class="wa-list-item" href="#" style="--wa-depth: 2"><span class="wa-status wa-status--idea" title="Idea"></span><span class="wa-list-item__text">What the tide brought</span><span class="wa-list-item__trailing">—</span></a>
+            <a class="wa-list-item" href="#" aria-expanded="false"><i data-icon="expand_more" class="wa-list-item__twisty"></i><span class="wa-list-item__text wa-type-title-small">Part Two · Winter</span><span class="wa-list-item__trailing">2,115</span></a>
+          </div>
+        </div>
+      </div>
+      <nav class="wa-app__nav wa-navbar" aria-label="Main">
+        <a class="wa-navbar__item" href="#" aria-current="page"><span class="wa-navbar__indicator"><i data-icon="menu_book"></i></span>Binder</a>
+        <a class="wa-navbar__item" href="#"><span class="wa-navbar__indicator"><i data-icon="auto_stories"></i></span>Wiki</a>
+        <a class="wa-navbar__item" href="#"><span class="wa-navbar__indicator"><i data-icon="inbox"></i><span class="wa-badge wa-badge--count">3</span></span>Inbox</a>
+        <a class="wa-navbar__item" href="#"><span class="wa-navbar__indicator"><i data-icon="settings"></i></span>Settings</a>
+      </nav>
+      <button class="wa-app__fab wa-fab wa-fab--extended wa-fab--ink"><i data-icon="edit_note"></i>Capture</button>
+    </div>
+  </section>
+
+  <section class="phone" id="editor" data-theme="dark" style="--wa-keyboard-inset: 236px">
+    <div class="wa-app wa-app--detail wa-app--keyboard">
+      <div class="wa-app__main wa-pane">
+        <header class="wa-topbar">
+          <button class="wa-icon-btn" aria-label="Back"><i data-icon="arrow_back"></i></button>
+          <h1 class="wa-topbar__title"><span class="wa-topbar__overline">Chapter 1 · Scene 2 · 1,322 words</span>The keeper’s letter</h1>
+          <div class="wa-topbar__actions"><button class="wa-icon-btn" aria-label="More"><i data-icon="more_vert"></i></button></div>
+        </header>
+        <div class="wa-pane__body">
+          <article class="wa-prose">
+            <p>The letter had been folded so often that the creases had gone soft, like cloth. Maren smoothed it flat and read the first line again: <em>“If the light fails, keep the log anyway.”</em></p>
+            <p>Outside, the fog came in from the sound and settled on the rocks, patient and grey. Her father’s pen lay where he had left it, uncapped, the nib dried to a crust of blue — «&#8239;Tu reviendras&#8239;?&#8239;» he had asked. <span class="wa-tk">TK ferry’s name</span></p>
+          </article>
+        </div>
+      </div>
+      <div class="wa-thumbbar" role="toolbar" aria-label="Writing tools">
+        <button class="wa-thumbbar__btn" aria-label="Undo"><i data-icon="undo"></i></button>
+        <span class="wa-thumbbar__sep"></span>
+        <button class="wa-thumbbar__btn" aria-label="Em dash">—</button>
+        <button class="wa-thumbbar__btn" aria-label="Quotes">“ ”</button>
+        <button class="wa-thumbbar__btn" aria-label="Italic" aria-pressed="true"><i data-icon="format_italic"></i></button>
+        <button class="wa-thumbbar__btn wa-thumbbar__btn--text" aria-label="Mark TK">TK</button>
+        <button class="wa-thumbbar__btn" aria-label="Link"><i data-icon="link"></i></button>
+        <button class="wa-thumbbar__btn wa-thumbbar__end" aria-label="Hide keyboard"><i data-icon="keyboard_hide"></i></button>
+      </div>
+      <div class="phone-keyboard" data-keyboard aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="phone" id="sheet" data-theme="light">
+    <div class="wa-app wa-app--detail">
+      <div class="wa-app__main wa-pane">
+        <header class="wa-topbar">
+          <button class="wa-icon-btn" aria-label="Back"><i data-icon="arrow_back"></i></button>
+          <h1 class="wa-topbar__title"><span class="wa-topbar__overline">Wiki · Characters</span>Maren Holt</h1>
+          <div class="wa-topbar__actions">
+            <button class="wa-icon-btn" aria-label="Edit"><i data-icon="edit"></i></button>
+            <button class="wa-icon-btn" aria-label="More"><i data-icon="more_vert"></i></button>
+          </div>
+        </header>
+        <div class="wa-pane__body phone-pad">
+          <article class="wa-card wa-card--outlined">
+            <div class="wa-card__header"><span class="wa-avatar wa-avatar--lg">MH</span><div><h2 class="wa-card__title">Maren Holt</h2><p class="wa-card__subtitle">Protagonist · the keeper’s daughter</p></div></div>
+            <div class="wa-chip-set" style="padding: 0">
+              <a class="wa-chip wa-chip--assist" href="#"><i data-icon="location_on"></i>North Light</a>
+              <a class="wa-chip wa-chip--assist" href="#"><i data-icon="person"></i>Tom Holt</a>
+            </div>
+            <dl class="wa-card__fields">
+              <div><dt>Age</dt><dd>34</dd></div>
+              <div><dt>First seen</dt><dd>Ch. 1, Fog on the ferry</dd></div>
+              <div><dt>Wants</dt><dd>To keep the light burning</dd></div>
+              <div><dt>Fears</dt><dd>The sound at night</dd></div>
+            </dl>
+            <div class="wa-card__actions"><button class="wa-btn wa-btn--tonal"><i data-icon="add_link"></i>Link a scene</button></div>
+          </article>
+          <h3 class="wa-list__heading" style="padding: 8px 4px 0">Mentioned in · 4 scenes</h3>
+          <div class="wa-list wa-list--inset" style="padding: 0">
+            <a class="wa-list-item" href="#"><span class="wa-status wa-status--final" title="Final"></span><span class="wa-list-item__text">Fog on the ferry</span><span class="wa-list-item__trailing">Ch. 1</span></a>
+            <a class="wa-list-item" href="#"><span class="wa-status wa-status--revised" title="Revised"></span><span class="wa-list-item__text">The keeper’s letter</span><span class="wa-list-item__trailing">Ch. 1</span></a>
+            <a class="wa-list-item" href="#"><span class="wa-status wa-status--draft" title="Draft"></span><span class="wa-list-item__text">Harbour lights</span><span class="wa-list-item__trailing">Ch. 2</span></a>
+          </div>
+        </div>
+      </div>
+      <nav class="wa-app__nav wa-navbar" aria-label="Main">
+        <a class="wa-navbar__item" href="#"><span class="wa-navbar__indicator"><i data-icon="menu_book"></i></span>Binder</a>
+        <a class="wa-navbar__item" href="#" aria-current="page"><span class="wa-navbar__indicator"><i data-icon="auto_stories"></i></span>Wiki</a>
+        <a class="wa-navbar__item" href="#"><span class="wa-navbar__indicator"><i data-icon="inbox"></i><span class="wa-badge wa-badge--count">3</span></span>Inbox</a>
+        <a class="wa-navbar__item" href="#"><span class="wa-navbar__indicator"><i data-icon="settings"></i></span>Settings</a>
+      </nav>
+    </div>
+  </section>
+</body>
+</html>

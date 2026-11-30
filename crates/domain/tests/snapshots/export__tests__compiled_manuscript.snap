@@ -1,0 +1,22 @@
+---
+source: crates/domain/tests/export.rs
+expression: "compile_manuscript(id(10), &fixture())"
+---
+# The Salt Road
+
+## Part One
+
+### Arrival
+
+Mira reached Port Haven  at dusk.
+She asked the captain, TK.
+
+* * *
+
+It smelled of smoke and old maps.
+
+### Night: Watch?
+
+No one slept.  was gone.
+
+## Part Two

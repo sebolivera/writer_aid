@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.local/share/writer-aid/**)",
+      "Read(~/.local/share/dev.writeraid.app/**)",
+      "Read(~/Dropbox/Apps/**)",
+      "Read(~/.config/writer-aid/**)"
+    ]
+  }
+}

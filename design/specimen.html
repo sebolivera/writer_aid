@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ink specimen</title>
+  <link rel="stylesheet" href="../crates/ui/style/main.css">
+  <link rel="stylesheet" href="specimen.css">
+  <script src="specimen.js" defer></script>
+</head>
+<body class="spec-page">
+  <header class="spec-head">
+    <h1><em>Ink</em> · the Writer Aid design system</h1>
+    <p>Material Design 3 structure, Ink customization: royal fountain-pen ink on cool paper, a viridian
+      second ink, Literata for prose and titles, Atkinson Hyperlegible Next for the interface.
+      Icons load from the sprite over http: <code>python3 -m http.server</code> at the repository root.</p>
+  </header>
+  <main class="spec-grid">
+    <section class="spec-panel" data-theme="light">
+      <h2><i data-icon="light_mode"></i><span>Light</span></h2>
+      <div class="spec-block"><h3>Color roles</h3><div class="spec-swatches" data-swatches></div></div>
+
+      <div class="spec-block"><h3>Buttons · icon buttons</h3>
+        <div class="spec-row">
+          <button class="wa-btn wa-btn--filled"><i data-icon="add"></i>New scene</button>
+          <button class="wa-btn wa-btn--tonal">Snapshot</button>
+          <button class="wa-btn wa-btn--outlined">Export</button>
+          <button class="wa-btn wa-btn--text">Cancel</button>
+        </div>
+        <div class="spec-row">
+          <button class="wa-btn wa-btn--filled" disabled>Disabled</button>
+          <button class="wa-icon-btn" aria-label="Find"><i data-icon="search"></i></button>
+          <button class="wa-icon-btn wa-icon-btn--filled" aria-label="Edit"><i data-icon="edit"></i></button>
+          <button class="wa-icon-btn wa-icon-btn--tonal" aria-label="History"><i data-icon="history"></i></button>
+          <button class="wa-icon-btn wa-icon-btn--outlined" aria-label="Bookmark"><i data-icon="bookmark"></i></button>
+          <button class="wa-icon-btn wa-icon-btn--outlined" aria-pressed="true" aria-label="Preview"><i data-icon="visibility"></i></button>
+        </div>
+      </div>
+
+      <div class="spec-block"><h3>Segmented button · chips</h3>
+        <div class="wa-segmented" role="group" aria-label="Binder shows">
+          <button class="wa-segmented__btn" aria-pressed="true"><i data-icon="check"></i>Scenes</button>
+          <button class="wa-segmented__btn" aria-pressed="false">Chapters</button>
+          <button class="wa-segmented__btn" aria-pressed="false">Parts</button>
+        </div>
+        <div class="wa-chip-set">
+          <button class="wa-chip wa-chip--filter" aria-pressed="true"><i data-icon="check"></i>Draft</button>
+          <button class="wa-chip wa-chip--filter" aria-pressed="false">Revised</button>
+          <button class="wa-chip wa-chip--filter" aria-pressed="false">Loose ends</button>
+          <button class="wa-chip wa-chip--assist"><i data-icon="add_link"></i>Link page</button>
+        </div>
+      </div>
+
+      <div class="spec-block"><h3>Text fields · switch</h3>
+        <div class="spec-two">
+          <div class="wa-field"><label class="wa-field__box"><input class="wa-field__input" placeholder=" "><span class="wa-field__label">Title</span></label></div>
+          <div class="wa-field"><label class="wa-field__box"><i data-icon="search"></i><input class="wa-field__input" placeholder=" " value="lighthouse"><span class="wa-field__label">Find</span></label><p class="wa-field__support">3 pages, 11 matches</p></div>
+          <div class="wa-field wa-field--error"><label class="wa-field__box"><input class="wa-field__input" placeholder=" " value="Marren"><span class="wa-field__label">Link to</span></label><p class="wa-field__support">No page by that name</p></div>
+          <div class="spec-row">
+            <input type="checkbox" role="switch" class="wa-switch" checked aria-label="Typewriter scrolling">
+            <input type="checkbox" role="switch" class="wa-switch" aria-label="Show word count">
+            <input type="checkbox" role="switch" class="wa-switch" disabled aria-label="Unavailable">
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-block"><h3>Top app bar · tabs</h3>
+        <div class="spec-frame">
+          <header class="wa-topbar">
+            <button class="wa-icon-btn" aria-label="Back"><i data-icon="arrow_back"></i></button>
+            <h4 class="wa-topbar__title"><span class="wa-topbar__overline">Chapter 1 · Scene 2</span>The keeper’s letter</h4>
+            <div class="wa-topbar__actions">
+              <button class="wa-icon-btn" aria-label="Snapshots"><i data-icon="history"></i></button>
+              <button class="wa-icon-btn" aria-label="More"><i data-icon="more_vert"></i></button>
+            </div>
+          </header>
+          <div class="wa-tabs" role="tablist">
+            <button class="wa-tabs__tab" role="tab" aria-selected="true">Text</button>
+            <button class="wa-tabs__tab" role="tab" aria-selected="false">Notes</button>
+            <button class="wa-tabs__tab" role="tab" aria-selected="false">Snapshots</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-block"><h3>Rail · FAB · snackbar · navigation bar · badges</h3>
+        <div class="spec-frame spec-nav">
+          <nav class="wa-rail" aria-label="Rail">
+            <button class="wa-fab wa-rail__fab" aria-label="Capture"><i data-icon="edit_note"></i></button>
+            <a class="wa-rail__item" href="#" aria-current="page"><span class="wa-rail__indicator"><i data-icon="menu_book"></i></span>Binder</a>
+            <a class="wa-rail__item" href="#"><span class="wa-rail__indicator"><i data-icon="auto_stories"></i></span>Wiki</a>
+            <a class="wa-rail__item" href="#"><span class="wa-rail__indicator"><i data-icon="inbox"></i><span class="wa-badge wa-badge--count">3</span></span>Inbox</a>
+          </nav>
+          <div class="spec-nav__phone">
+          <button class="wa-fab wa-fab--extended wa-fab--ink"><i data-icon="edit_note"></i>Capture</button>
+          <div class="wa-snackbar"><span class="wa-snackbar__text">Scene moved to trash</span><button class="wa-snackbar__action">Undo</button><button class="wa-icon-btn" aria-label="Dismiss"><i data-icon="close"></i></button></div>
+          <nav class="wa-navbar" aria-label="Bar">
+            <a class="wa-navbar__item" href="#" aria-current="page"><span class="wa-navbar__indicator"><i data-icon="menu_book"></i></span>Binder</a>
+            <a class="wa-navbar__item" href="#"><span class="wa-navbar__indicator"><i data-icon="auto_stories"></i></span>Wiki</a>
+            <a class="wa-navbar__item" href="#"><span class="wa-navbar__indicator"><i data-icon="inbox"></i><span class="wa-badge"></span></span>Inbox</a>
+            <a class="wa-navbar__item" href="#"><span class="wa-navbar__indicator"><i data-icon="search"></i></span>Find</a>
+          </nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-block"><h3>List items · status (shape, hue and letter)</h3>
+        <div class="spec-frame">
+          <div class="wa-list wa-list--inset" role="tree">
+            <a class="wa-list-item" href="#" aria-expanded="true"><i data-icon="expand_more" class="wa-list-item__twisty"></i><span class="wa-list-item__text wa-type-title-small">Chapter 1 · The crossing</span><span class="wa-list-item__trailing">4,210</span></a>
+            <a class="wa-list-item" href="#" style="--wa-depth: 1"><span class="wa-status wa-status--final" title="Final"></span><span class="wa-list-item__text">Fog on the ferry</span><span class="wa-list-item__trailing">1,904</span></a>
+            <a class="wa-list-item" href="#" style="--wa-depth: 1" aria-current="page"><span class="wa-status wa-status--revised" title="Revised"></span><span class="wa-list-item__text"><span class="wa-list-item__headline">The keeper’s letter</span><span class="wa-list-item__supporting">Maren finds the letter her father never sent.</span></span><span class="wa-list-item__trailing">1,322</span></a>
+            <a class="wa-list-item" href="#" style="--wa-depth: 1"><span class="wa-status wa-status--draft" title="Draft"></span><span class="wa-list-item__text">Night watch</span><span class="wa-list-item__trailing">984</span></a>
+            <a class="wa-list-item" href="#" style="--wa-depth: 1"><span class="wa-status wa-status--idea" title="Idea"></span><span class="wa-list-item__text">What the tide brought</span><span class="wa-list-item__trailing">—</span></a>
+            <a class="wa-list-item" href="#" aria-expanded="false"><i data-icon="expand_more" class="wa-list-item__twisty"></i><span class="wa-list-item__text wa-type-title-small">Chapter 2 · Harbour lights</span><span class="wa-list-item__trailing">3,870</span></a>
+          </div>
+        </div>
+        <div class="spec-row">
+          <span class="wa-status-tag"><span class="wa-status wa-status--idea"></span>I · Idea</span>
+          <span class="wa-status-tag"><span class="wa-status wa-status--draft"></span>D · Draft</span>
+          <span class="wa-status-tag"><span class="wa-status wa-status--revised"></span>R · Revised</span>
+          <span class="wa-status-tag"><span class="wa-status wa-status--final"></span>F · Final</span>
+        </div>
+      </div>
+
+      <div class="spec-block"><h3>Card · empty state</h3>
+        <div class="spec-two">
+          <article class="wa-card wa-card--outlined">
+            <div class="wa-card__header"><span class="wa-avatar">MH</span><div><h4 class="wa-card__title">Maren Holt</h4><p class="wa-card__subtitle">Character · keeper</p></div></div>
+            <dl class="wa-card__fields"><div><dt>Age</dt><dd>34</dd></div><div><dt>Lives at</dt><dd>North Light</dd></div></dl>
+            <div class="wa-card__actions"><button class="wa-btn wa-btn--text">Open</button></div>
+          </article>
+          <div class="spec-frame wa-empty">
+            <div class="wa-empty__icon"><i data-icon="inbox"></i></div>
+            <h4 class="wa-empty__title">All filed</h4>
+            <p class="wa-empty__body">Captured lines wait here until you file them.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-block"><h3>Dialog · menu</h3>
+        <div class="spec-two">
+          <dialog class="wa-dialog" open>
+            <i data-icon="restore_from_trash" class="wa-dialog__icon"></i>
+            <h4 class="wa-dialog__headline">Restore Draft 3?</h4>
+            <p class="wa-dialog__body">It replaces the current text. Today’s version is kept as a snapshot.</p>
+            <div class="wa-dialog__actions"><button class="wa-btn wa-btn--text">Cancel</button><button class="wa-btn wa-btn--text">Restore</button></div>
+          </dialog>
+          <div class="wa-menu" role="menu">
+            <button class="wa-menu__item" role="menuitem"><i data-icon="history"></i>Snapshots<span class="wa-menu__trailing">Ctrl H</span></button>
+            <button class="wa-menu__item" role="menuitem"><i data-icon="ios_share"></i>Export</button>
+            <button class="wa-menu__item" role="menuitem"><i data-icon="folder"></i>Move to…</button>
+            <hr class="wa-menu__divider">
+            <button class="wa-menu__item wa-menu__item--danger" role="menuitem"><i data-icon="delete"></i>Move to trash</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-block"><h3>Bottom sheet</h3>
+        <div class="spec-frame">
+          <section class="wa-sheet" aria-label="Scene status">
+            <button class="wa-sheet__handle" aria-label="Resize"></button>
+            <h4 class="wa-sheet__title">Status of this scene</h4>
+            <div class="wa-chip-set">
+              <button class="wa-chip wa-chip--filter" aria-pressed="false"><span class="wa-status wa-status--idea"></span>Idea</button>
+              <button class="wa-chip wa-chip--filter" aria-pressed="true"><span class="wa-status wa-status--draft"></span>Draft</button>
+              <button class="wa-chip wa-chip--filter" aria-pressed="false"><span class="wa-status wa-status--revised"></span>Revised</button>
+              <button class="wa-chip wa-chip--filter" aria-pressed="false"><span class="wa-status wa-status--final"></span>Final</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="spec-block"><h3>Progress · sync chip · thumb bar</h3>
+        <div class="spec-row">
+          <span class="wa-progress" style="--wa-progress: 0.62">412</span>
+          <span class="wa-progress wa-progress--indeterminate" role="progressbar" aria-label="Loading"></span>
+          <span class="wa-sync wa-sync--synced"><i data-icon="cloud_done"></i>Synced</span>
+          <span class="wa-sync wa-sync--syncing"><i data-icon="sync"></i>Syncing</span>
+          <span class="wa-sync wa-sync--offline"><i data-icon="cloud_off"></i>Offline</span>
+          <span class="wa-sync wa-sync--problem"><i data-icon="sync_problem"></i>Conflict</span>
+        </div>
+        <div class="spec-frame">
+          <div class="wa-thumbbar" role="toolbar" aria-label="Writing tools">
+            <button class="wa-thumbbar__btn" aria-label="Undo"><i data-icon="undo"></i></button>
+            <button class="wa-thumbbar__btn" aria-label="Redo"><i data-icon="redo"></i></button>
+            <span class="wa-thumbbar__sep"></span>
+            <button class="wa-thumbbar__btn" aria-label="Em dash">—</button>
+            <button class="wa-thumbbar__btn" aria-label="Quotes">“ ”</button>
+            <button class="wa-thumbbar__btn" aria-label="Italic" aria-pressed="true"><i data-icon="format_italic"></i></button>
+            <button class="wa-thumbbar__btn wa-thumbbar__btn--text" aria-label="Mark TK">TK</button>
+            <button class="wa-thumbbar__btn" aria-label="Link"><i data-icon="link"></i></button>
+            <button class="wa-thumbbar__btn wa-thumbbar__end" aria-label="Hide keyboard"><i data-icon="keyboard_hide"></i></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="spec-phones" aria-label="Phone, 412 px">
+      <iframe src="phone.html?screen=binder" title="Binder on a phone"></iframe>
+      <iframe src="phone.html?screen=editor" title="Editor with the thumb bar"></iframe>
+      <iframe src="phone.html?screen=sheet" title="Character sheet"></iframe>
+      <section class="spec-panel" data-theme="light">
+        <div class="spec-block"><h3>Type scale · Literata and Atkinson Hyperlegible Next</h3><div class="spec-type" data-types></div></div>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

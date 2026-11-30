@@ -1,0 +1,188 @@
+/* Writing screens: the binder tree, its row menu, and the outline of wide windows.
+   Imported by app-writing.css. */
+
+.wa-binder-bar__book {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .wa-binder-bar__book:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+}
+
+.wa-binder__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--wa-space-1) var(--wa-space-2) var(--wa-space-2);
+}
+
+/* A row: the link covers it all; the fold toggle and the menu button sit above the link. */
+.wa-binder-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-2);
+  min-height: var(--wa-size-row);
+  padding-inline-start: calc(var(--wa-space-1) + var(--wa-depth, 0) * 1.25rem);
+  border-radius: var(--md-sys-shape-corner-medium);
+  color: var(--md-sys-color-on-surface);
+}
+
+@media (hover: hover) {
+  .wa-binder-row:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, transparent);
+  }
+}
+
+.wa-binder-row:has(> [aria-current="page"]) {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.wa-binder-row__twisty,
+.wa-binder-row__lead {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.wa-binder-row__lead {
+  z-index: 0;
+}
+
+.wa-binder-row__lead > .wa-icon {
+  --wa-size-icon: 18px;
+}
+
+.wa-binder-row__twisty > .wa-icon {
+  transition: rotate var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+}
+
+.wa-binder-row__twisty[aria-expanded="false"] > .wa-icon {
+  rotate: -90deg;
+}
+
+.wa-binder-row__link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  min-width: 0;
+  padding-block: var(--wa-space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.wa-binder-row__link::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.wa-binder-row__link:focus-visible {
+  outline: none;
+}
+
+.wa-binder-row:has(> .wa-binder-row__link:focus-visible) {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -2px;
+}
+
+.wa-binder-row__title,
+.wa-binder-row__synopsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wa-binder-row__title {
+  font: var(--wa-type-body-large);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+.wa-binder-row--top .wa-binder-row__title {
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+}
+
+.wa-binder-row__synopsis {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-small);
+  letter-spacing: var(--md-sys-typescale-body-small-tracking);
+}
+
+.wa-binder-row__words {
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-small);
+  letter-spacing: var(--md-sys-typescale-label-small-tracking);
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-binder-row__more {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wa-binder-row__more {
+    opacity: 0;
+  }
+
+  .wa-binder-row:is(:hover, :focus-within) .wa-binder-row__more {
+    opacity: 1;
+  }
+}
+
+/* The row menu is pinned next to its button and scrolls when the window is short. */
+.wa-binder-menu {
+  position: fixed;
+  overflow-y: auto;
+  animation: wa-fade var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+}
+
+.wa-binder-menu__up,
+.wa-binder-menu__back {
+  rotate: 180deg;
+}
+
+.wa-binder-menu__statuses {
+  display: flex;
+  gap: var(--wa-space-1);
+  padding: var(--wa-space-1) var(--wa-space-2);
+}
+
+.wa-binder-menu__status {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border-radius: var(--md-sys-shape-corner-small);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-large);
+}
+
+.wa-binder-menu__status[aria-checked="true"] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+@media (hover: hover) {
+  .wa-binder-menu__status:hover {
+    background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  }
+}

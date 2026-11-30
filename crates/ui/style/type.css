@@ -1,0 +1,109 @@
+/* M3 type roles as `font` shorthands (--wa-type-*), and one utility class per role. */
+
+:root {
+  --wa-type-display-large: var(--md-sys-typescale-display-large-weight) var(--md-sys-typescale-display-large-size) / var(--md-sys-typescale-display-large-line-height)
+    var(--md-sys-typescale-display-large-font);
+  --wa-type-display-medium: var(--md-sys-typescale-display-medium-weight) var(--md-sys-typescale-display-medium-size) / var(--md-sys-typescale-display-medium-line-height)
+    var(--md-sys-typescale-display-medium-font);
+  --wa-type-display-small: var(--md-sys-typescale-display-small-weight) var(--md-sys-typescale-display-small-size) / var(--md-sys-typescale-display-small-line-height)
+    var(--md-sys-typescale-display-small-font);
+  --wa-type-headline-large: var(--md-sys-typescale-headline-large-weight) var(--md-sys-typescale-headline-large-size) / var(--md-sys-typescale-headline-large-line-height)
+    var(--md-sys-typescale-headline-large-font);
+  --wa-type-headline-medium: var(--md-sys-typescale-headline-medium-weight) var(--md-sys-typescale-headline-medium-size) / var(--md-sys-typescale-headline-medium-line-height)
+    var(--md-sys-typescale-headline-medium-font);
+  --wa-type-headline-small: var(--md-sys-typescale-headline-small-weight) var(--md-sys-typescale-headline-small-size) / var(--md-sys-typescale-headline-small-line-height)
+    var(--md-sys-typescale-headline-small-font);
+  --wa-type-title-large: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size) / var(--md-sys-typescale-title-large-line-height)
+    var(--md-sys-typescale-title-large-font);
+  --wa-type-title-medium: var(--md-sys-typescale-title-medium-weight) var(--md-sys-typescale-title-medium-size) / var(--md-sys-typescale-title-medium-line-height)
+    var(--md-sys-typescale-title-medium-font);
+  --wa-type-title-small: var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size) / var(--md-sys-typescale-title-small-line-height)
+    var(--md-sys-typescale-title-small-font);
+  --wa-type-body-large: var(--md-sys-typescale-body-large-weight) var(--md-sys-typescale-body-large-size) / var(--md-sys-typescale-body-large-line-height)
+    var(--md-sys-typescale-body-large-font);
+  --wa-type-body-medium: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size) / var(--md-sys-typescale-body-medium-line-height)
+    var(--md-sys-typescale-body-medium-font);
+  --wa-type-body-small: var(--md-sys-typescale-body-small-weight) var(--md-sys-typescale-body-small-size) / var(--md-sys-typescale-body-small-line-height)
+    var(--md-sys-typescale-body-small-font);
+  --wa-type-label-large: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size) / var(--md-sys-typescale-label-large-line-height)
+    var(--md-sys-typescale-label-large-font);
+  --wa-type-label-medium: var(--md-sys-typescale-label-medium-weight) var(--md-sys-typescale-label-medium-size) / var(--md-sys-typescale-label-medium-line-height)
+    var(--md-sys-typescale-label-medium-font);
+  --wa-type-label-small: var(--md-sys-typescale-label-small-weight) var(--md-sys-typescale-label-small-size) / var(--md-sys-typescale-label-small-line-height)
+    var(--md-sys-typescale-label-small-font);
+}
+
+.wa-type-display-large {
+  font: var(--wa-type-display-large);
+  letter-spacing: var(--md-sys-typescale-display-large-tracking);
+}
+
+.wa-type-display-medium {
+  font: var(--wa-type-display-medium);
+  letter-spacing: var(--md-sys-typescale-display-medium-tracking);
+}
+
+.wa-type-display-small {
+  font: var(--wa-type-display-small);
+  letter-spacing: var(--md-sys-typescale-display-small-tracking);
+}
+
+.wa-type-headline-large {
+  font: var(--wa-type-headline-large);
+  letter-spacing: var(--md-sys-typescale-headline-large-tracking);
+}
+
+.wa-type-headline-medium {
+  font: var(--wa-type-headline-medium);
+  letter-spacing: var(--md-sys-typescale-headline-medium-tracking);
+}
+
+.wa-type-headline-small {
+  font: var(--wa-type-headline-small);
+  letter-spacing: var(--md-sys-typescale-headline-small-tracking);
+}
+
+.wa-type-title-large {
+  font: var(--wa-type-title-large);
+  letter-spacing: var(--md-sys-typescale-title-large-tracking);
+}
+
+.wa-type-title-medium {
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.wa-type-title-small {
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+}
+
+.wa-type-body-large {
+  font: var(--wa-type-body-large);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+.wa-type-body-medium {
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-type-body-small {
+  font: var(--wa-type-body-small);
+  letter-spacing: var(--md-sys-typescale-body-small-tracking);
+}
+
+.wa-type-label-large {
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.wa-type-label-medium {
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+.wa-type-label-small {
+  font: var(--wa-type-label-small);
+  letter-spacing: var(--md-sys-typescale-label-small-tracking);
+}

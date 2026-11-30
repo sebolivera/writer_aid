@@ -1,0 +1,189 @@
+/* App additions to the Ink design system: shell, navigation and overlay details that the
+   components in crates/ui/src/components need. Owned by the UI core, loaded after main.css. */
+
+/* Fields cut their outline with the color of the surface they sit on. */
+.wa-app__main {
+  --wa-field-bg: var(--md-sys-color-surface-container-lowest);
+}
+
+.wa-app__list {
+  --wa-field-bg: var(--md-sys-color-surface-container-low);
+}
+
+.wa-dialog {
+  --wa-field-bg: var(--md-sys-color-surface-container-high);
+}
+
+.wa-sheet {
+  --wa-field-bg: var(--md-sys-color-surface-container-low);
+}
+
+/* Medium and expanded windows: the rail navigates, so no back arrows; the list can close. */
+@media (min-width: 600px) {
+  .wa-topbar__back,
+  .wa-compact-only {
+    display: none;
+  }
+
+  .wa-app--no-list:not(.wa-app--focus) {
+    grid-template: "rail main" minmax(0, 1fr) / var(--wa-size-rail) minmax(0, 1fr);
+  }
+
+  .wa-app--no-list .wa-app__list {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .wa-app--no-list.wa-app--inspector:not(.wa-app--focus) {
+    grid-template:
+      "rail main inspector" minmax(0, 1fr)
+      / var(--wa-size-rail) minmax(0, 1fr) var(--wa-size-inspector);
+  }
+}
+
+/* Components that can be links keep the look of buttons. */
+a:is(.wa-fab, .wa-btn, .wa-icon-btn, .wa-list-item) {
+  text-decoration: none;
+}
+
+/* The rail's bottom group: sync chip, settings, lock. */
+.wa-rail-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wa-space-3);
+  width: 100%;
+}
+
+/* The sync chip is a link to the sync settings; the rail shows only its icon. */
+a.wa-sync {
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  a.wa-sync:hover {
+    border-color: var(--md-sys-color-outline-variant);
+  }
+}
+
+.wa-sync--compact {
+  justify-content: center;
+  width: 48px;
+  padding: 0;
+}
+
+.wa-sync--compact .wa-sync__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wa-sync--pending > .wa-icon {
+  color: var(--md-sys-color-primary);
+}
+
+/* Overflow menus open below their button, over a transparent scrim that closes them. */
+.wa-menu-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.wa-menu-anchor > .wa-menu {
+  position: absolute;
+  inset-block-start: calc(100% + var(--wa-space-1));
+  inset-inline-end: 0;
+  animation: wa-fade var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+}
+
+.wa-menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--wa-z-menu) - 1);
+}
+
+a.wa-menu__item {
+  text-decoration: none;
+}
+
+/* Dialogs are native modal dialogs: base.css zeroes every margin, so center them again. */
+dialog.wa-dialog:modal {
+  margin: auto;
+}
+
+/* Bottom sheets are native modal dialogs too: undo the browser's dialog box, keep the scrim. */
+dialog.wa-sheet {
+  width: 100%;
+  margin-block: auto 0;
+  border: 0;
+}
+
+dialog.wa-sheet::backdrop {
+  background: color-mix(in srgb, var(--md-sys-color-scrim) 40%, transparent);
+}
+
+/* Snackbars: above the navigation bar and the FAB on phones, bottom-left of the content on
+   wider windows. */
+@media (max-width: 599px) {
+  .wa-app:has(> .wa-app__fab) ~ .wa-toasts .wa-snackbar--float {
+    bottom: calc(var(--wa-size-navbar) + var(--wa-inset-bottom) + 56px + var(--wa-space-6));
+  }
+}
+
+@media (min-width: 600px) {
+  .wa-snackbar--float {
+    inset-inline: calc(var(--wa-size-rail) + var(--wa-space-4)) var(--wa-space-4);
+    bottom: calc(var(--wa-space-5) + var(--wa-inset-bottom));
+    margin-inline: 0;
+  }
+}
+
+/* Empty states can carry actions; the not-found page centers one. */
+.wa-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--wa-space-2);
+  margin-top: var(--wa-space-2);
+}
+
+.wa-not-found {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  background: var(--md-sys-color-surface);
+}
+
+/* Native controls in the Ink look: checkbox and select. */
+.wa-check {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-3);
+  min-height: var(--wa-size-target);
+  font: var(--wa-type-body-large);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+  cursor: pointer;
+}
+
+.wa-check__box {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--md-sys-color-primary);
+}
+
+.wa-select {
+  min-width: 9.5rem;
+  height: var(--wa-size-control);
+  padding-inline: var(--wa-space-3) var(--wa-space-2);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background: var(--wa-field-bg, transparent);
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-body-large);
+  cursor: pointer;
+}

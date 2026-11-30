@@ -1,0 +1,28 @@
+# Suppression budget, enforced by `cargo xtask budget`.
+# A count above its number fails. When you remove suppressions, lower the number.
+# Raising a number needs a reason in the commit message.
+
+[rust]
+expect = 2
+allow = 0
+unsafe = 0
+manifest_allows = 5
+
+[deny]
+advisory_ignores = 7
+bans_skips = 0
+
+[vet]
+exemptions = 506
+trusted = 0
+
+[typos]
+ignores = 0
+
+[editor]
+biome_ignores = 0
+ts_expect_error = 0
+ts_ignore = 0
+
+[dep_age]
+allowlist = 0

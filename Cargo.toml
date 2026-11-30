@@ -1,0 +1,222 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/domain",
+    "crates/vault",
+    "crates/sync",
+    "crates/search",
+    "crates/api",
+    "crates/workspace",
+    "crates/app",
+    "crates/ui",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+wa-domain = { path = "crates/domain" }
+wa-vault = { path = "crates/vault" }
+wa-sync = { path = "crates/sync" }
+wa-search = { path = "crates/search" }
+wa-api = { path = "crates/api" }
+wa-workspace = { path = "crates/workspace" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+getrandom = "0.4"
+unicode-segmentation = "1"
+unicode-normalization = "0.1"
+
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize", "parallel"] }
+hkdf = "0.13"
+sha2 = "0.11"
+zeroize = { version = "1", features = ["derive"] }
+secrecy = "0.10"
+
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+log = "0.4"
+tauri = "2.12"
+tauri-build = "2.7"
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-log = "2"
+
+leptos = { version = "0.8", features = ["csr"] }
+leptos_router = "0.8"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = "0.3"
+console_error_panic_hook = "0.1"
+
+proptest = "1"
+insta = "1"
+tempfile = "3"
+
+toml = "1"
+material-colors = "0.5"
+
+[workspace.lints.rust]
+future_incompatible = { level = "deny", priority = -1 }
+keyword_idents = { level = "deny", priority = -1 }
+let_underscore = { level = "deny", priority = -1 }
+nonstandard_style = { level = "deny", priority = -1 }
+refining_impl_trait = { level = "deny", priority = -1 }
+rust_2018_idioms = { level = "deny", priority = -1 }
+deprecated_safe = { level = "deny", priority = -1 }
+unused = { level = "warn", priority = -1 }
+unsafe_code = "forbid"
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+unnameable_types = "warn"
+unused_qualifications = "warn"
+unused_import_braces = "warn"
+unused_lifetimes = "warn"
+unused_macro_rules = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+single_use_lifetimes = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unit_bindings = "warn"
+meta_variable_misuse = "warn"
+macro_use_extern_crate = "deny"
+non_ascii_idents = "deny"
+ambiguous_negative_literals = "warn"
+closure_returning_async_block = "warn"
+deref_into_dyn_supertrait = "warn"
+impl_trait_redundant_captures = "warn"
+variant_size_differences = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage_nightly)", "cfg(fuzzing)", "cfg(mobile)", "cfg(desktop)"] }
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+multiple_crate_versions = "allow"
+must_use_candidate = "allow"
+redundant_pub_crate = "allow"
+option_if_let_else = "allow"
+significant_drop_tightening = "allow"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "warn"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+exit = "deny"
+mem_forget = "deny"
+string_slice = "deny"
+indexing_slicing = "deny"
+as_conversions = "deny"
+as_underscore = "deny"
+as_pointer_underscore = "deny"
+fn_to_numeric_cast_any = "deny"
+lossy_float_literal = "deny"
+float_cmp_const = "deny"
+map_err_ignore = "deny"
+unwrap_in_result = "deny"
+panic_in_result_fn = "deny"
+try_err = "deny"
+unused_result_ok = "deny"
+let_underscore_must_use = "deny"
+let_underscore_untyped = "deny"
+iter_over_hash_type = "deny"
+mod_module_files = "deny"
+multiple_inherent_impl = "deny"
+same_name_method = "deny"
+tests_outside_test_module = "deny"
+cfg_not_test = "deny"
+partial_pub_fields = "deny"
+empty_structs_with_brackets = "deny"
+empty_enum_variants_with_brackets = "deny"
+empty_drop = "deny"
+rest_pat_in_fully_bound_structs = "deny"
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+unnecessary_safety_comment = "deny"
+unnecessary_safety_doc = "deny"
+clone_on_ref_ptr = "deny"
+rc_buffer = "deny"
+rc_mutex = "deny"
+mutex_atomic = "deny"
+mutex_integer = "deny"
+verbose_file_reads = "deny"
+filetype_is_file = "deny"
+get_unwrap = "deny"
+infinite_loop = "deny"
+large_include_file = "deny"
+mixed_read_write_in_expression = "deny"
+needless_raw_strings = "deny"
+deref_by_slicing = "deny"
+str_to_string = "deny"
+string_add = "deny"
+string_lit_chars_any = "deny"
+suspicious_xor_used_as_pow = "deny"
+precedence_bits = "deny"
+assertions_on_result_states = "deny"
+unnecessary_self_imports = "deny"
+cognitive_complexity = "warn"
+create_dir = "warn"
+missing_assert_message = "warn"
+missing_asserts_for_indexing = "warn"
+if_then_some_else_none = "warn"
+renamed_function_params = "warn"
+return_and_then = "warn"
+pathbuf_init_then_push = "warn"
+redundant_type_annotations = "warn"
+redundant_test_prefix = "warn"
+non_zero_suggestions = "warn"
+doc_include_without_cfg = "warn"
+rest_pattern_accessible_field = "warn"
+unnecessary_rest_pattern = "warn"
+unneeded_field_pattern = "warn"
+wildcard_enum_match_arm = "warn"
+shadow_unrelated = "warn"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "deny"
+invalid_codeblock_attributes = "deny"
+invalid_html_tags = "deny"
+invalid_rust_codeblocks = "deny"
+bare_urls = "deny"
+unescaped_backticks = "deny"
+redundant_explicit_links = "deny"
+missing_crate_level_docs = "deny"
+private_doc_tests = "warn"
+
+[workspace.lints.cargo]
+unused_dependencies = "deny"
+unused_workspace_dependencies = "deny"
+unused_workspace_package_fields = "deny"
+missing_lints_inheritance = "deny"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+
+[profile.release.package.wa-ui]
+opt-level = "z"

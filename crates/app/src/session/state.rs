@@ -1,0 +1,155 @@
+//! Status, settings, activity and auto-lock, and the calls that go to the workspace.
+
+use std::path::PathBuf;
+
+use serde_json::Value;
+use wa_api::{ApiError, ExportMarkdown, ExportedFiles, Request, SessionStatus, Settings};
+use wa_domain::Timestamp;
+use wa_vault::{Profile, Vault};
+
+use super::{Event, Inner, Session, SessionManager, vault};
+use crate::error::AppError;
+use crate::export;
+use crate::files;
+use crate::sync;
+
+const MINUTE_MS: i64 = 60_000;
+/// How long the app may stay in the background (mobile) before it locks.
+const AWAY_MS: i64 = 60_000;
+
+/// `session.status`: what the UI may show before unlocking.
+pub(crate) fn status(manager: &SessionManager) -> SessionStatus {
+    let mut inner = manager.lock();
+    status_of(manager, &mut inner)
+}
+
+/// The status, from state already locked.
+pub(crate) fn status_of(manager: &SessionManager, inner: &mut Inner) -> SessionStatus {
+    let profile = match &inner.session {
+        Session::Unlocked(unlocked) => Some(unlocked.vault().profile()),
+        Session::Locked | Session::NoVault => Vault::read_header(&manager.paths.vault())
+            .ok()
+            .map(|header| header.profile()),
+    };
+    SessionStatus {
+        state: inner.session.state(),
+        synthetic: profile.unwrap_or_else(|| manager.fence.profile()) == Profile::Synthetic,
+        device_name: inner.device.name.clone(),
+        sync: sync::sync_status_of(manager, inner),
+    }
+}
+
+/// Tells the UI the session status.
+pub(crate) fn emit_session(manager: &SessionManager) {
+    let status = status(manager);
+    manager.emit(Event::Session(status));
+}
+
+/// `settings.get`.
+pub(crate) fn settings(manager: &SessionManager) -> Settings {
+    manager.lock().settings.clone()
+}
+
+/// `settings.set`: checks and saves this device's preferences.
+pub(crate) fn set_settings(manager: &SessionManager, settings: Settings) -> Result<(), AppError> {
+    if !(10..=40).contains(&settings.editor.font_size) {
+        return Err(AppError::invalid(
+            "the editor text size must be between 10 and 40",
+        ));
+    }
+    if !(1..=60).contains(&settings.auto_lock_minutes) {
+        return Err(AppError::invalid(
+            "auto-lock waits between 1 and 60 minutes",
+        ));
+    }
+    let mut inner = manager.lock();
+    files::write_json(&manager.paths.settings(), &settings)?;
+    inner.settings = settings;
+    Ok(())
+}
+
+/// Records activity now.
+pub(crate) fn touch(manager: &SessionManager) {
+    let now = manager.clock.now();
+    manager.lock().activity = now;
+}
+
+/// Locks after `auto_lock_minutes` without calls, or a minute in the background.
+pub(crate) fn check_idle(manager: &SessionManager) {
+    let now = manager.clock.now();
+    let locked = {
+        let mut inner = manager.lock();
+        expired(&mut inner, now) && vault::lock_inner(&mut inner)
+    };
+    if locked {
+        emit_session(manager);
+    }
+}
+
+/// Every content call: answered by the workspace while unlocked.
+pub(crate) fn workspace_call(
+    manager: &SessionManager,
+    request: &Request,
+) -> Result<Value, ApiError> {
+    let now = manager.clock.now();
+    let mut guard = manager.lock();
+    let inner = &mut *guard;
+    let unlocked = match &mut inner.session {
+        Session::Unlocked(unlocked) => unlocked,
+        Session::Locked => return Err(ApiError::Locked),
+        Session::NoVault => return Err(ApiError::NoVault),
+    };
+    let before = unlocked.workspace.store().pending();
+    let reply = unlocked.workspace.handle(request, now);
+    if unlocked.workspace.store().pending() != before {
+        inner.sync.last_write = Some(now);
+    }
+    reply
+}
+
+/// `export.to_folder`: writes the Markdown export as plain files; answers the file count.
+///
+/// Never into the app's data or the sync folder, where plain text would spread.
+pub(crate) fn export_to_folder(manager: &SessionManager, path: &str) -> Result<u32, AppError> {
+    let folder = outside_path(manager, path)?;
+    let sync_folder = manager.lock().remote.folder.clone();
+    if sync_folder.is_some_and(|sync| folder.starts_with(export::resolved(&sync))) {
+        return Err(AppError::invalid("choose a folder outside the sync folder"));
+    }
+    let request = Request::new(&ExportMarkdown)?;
+    let reply = workspace_call(manager, &request)?;
+    let exported: ExportedFiles =
+        serde_json::from_value(reply).map_err(|_err| AppError::Malformed)?;
+    let written = export::write_folder(&folder, &exported.files)?;
+    log::info!("exported {written} files as plain text");
+    Ok(written)
+}
+
+/// An absolute folder outside the app's own data folder, with links and `..` resolved.
+pub(crate) fn outside_path(manager: &SessionManager, path: &str) -> Result<PathBuf, AppError> {
+    let folder = PathBuf::from(path);
+    if !folder.is_absolute() {
+        return Err(AppError::invalid("choose a folder by its absolute path"));
+    }
+    let folder = export::resolved(&folder);
+    let app = export::resolved(manager.paths.app());
+    if folder.starts_with(&app) || folder.starts_with(manager.paths.root()) {
+        return Err(AppError::invalid(
+            "choose a folder outside the app's own data",
+        ));
+    }
+    Ok(folder)
+}
+
+/// Whether the session should lock at `now`.
+fn expired(inner: &mut Inner, now: Timestamp) -> bool {
+    if now < inner.activity {
+        inner.activity = now;
+    }
+    let idle = now.millis().saturating_sub(inner.activity.millis());
+    let limit = i64::from(inner.settings.auto_lock_minutes).saturating_mul(MINUTE_MS);
+    let away = inner
+        .background
+        .is_some_and(|since| now.millis().saturating_sub(since.millis()) > AWAY_MS);
+    (limit > 0 && idle >= limit) || away
+}

@@ -1,0 +1,121 @@
+/* Writing screens: the page's details (inspector on wide windows, a bottom sheet on phones):
+   synopsis, tags and aliases, mentions, snapshots, kind. Imported by app-writing.css. */
+
+.wa-details {
+  display: grid;
+  gap: var(--wa-space-5);
+  padding: var(--wa-space-1) var(--wa-space-4) var(--wa-space-5);
+}
+
+.wa-sheet .wa-details {
+  padding-inline: 0;
+}
+
+.wa-details__section {
+  display: grid;
+  align-content: start;
+  gap: var(--wa-space-2);
+  min-width: 0;
+}
+
+.wa-details__words {
+  gap: var(--wa-space-4);
+}
+
+.wa-details__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wa-space-2);
+  min-height: var(--wa-size-control);
+}
+
+.wa-details__title {
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+}
+
+.wa-details__empty {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+/* Rows run edge to edge; their own padding lines the text up with the sections. */
+.wa-details .wa-list {
+  margin-inline: calc(-1 * var(--wa-space-4));
+  padding-block: 0;
+}
+
+.wa-sheet .wa-details .wa-list {
+  margin-inline: calc(-1 * var(--wa-space-2));
+}
+
+.wa-details .wa-list-item {
+  min-height: 0;
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-details .wa-list-item__headline {
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+}
+
+.wa-details__mentions .wa-list-item {
+  align-items: flex-start;
+}
+
+.wa-details__mentions .wa-list-item__leading {
+  min-height: 1.25rem;
+}
+
+.wa-details__mentions .wa-list-item__leading > .wa-icon {
+  --wa-size-icon: 18px;
+}
+
+.wa-details__mentions .wa-list-item__supporting {
+  -webkit-line-clamp: 3;
+}
+
+.wa-details__snapshot {
+  padding-inline-end: var(--wa-space-2);
+}
+
+.wa-details__fact {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-3);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-details__fact > .wa-icon {
+  --wa-size-icon: 18px;
+}
+
+/* The box that adds a tag or an alias, at the end of its chips. */
+.wa-details__add {
+  flex: 1 1 7rem;
+  min-width: 6rem;
+  height: 32px;
+  padding-inline: var(--wa-space-2);
+  border: 1px dashed var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.wa-details__add::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.wa-details__add:focus {
+  border-style: solid;
+  border-color: var(--md-sys-color-primary);
+  outline: none;
+}

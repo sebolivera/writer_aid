@@ -1,0 +1,9 @@
+# Supply-chain policy for the editor island. See AGENTS.md before changing anything here.
+minimumReleaseAge: 20160
+minimumReleaseAgeIgnoreMissingTime: false
+trustPolicy: no-downgrade
+# Kept for pnpm 10; pnpm 11+ ignores it and reads allowBuilds instead.
+onlyBuiltDependencies:
+  - esbuild
+allowBuilds:
+  esbuild: true
