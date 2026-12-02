@@ -1,8 +1,9 @@
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, Transaction } from "@codemirror/state";
 import { EditorView, type ViewUpdate } from "@codemirror/view";
 import { runCommand } from "./commands";
 import { type Config, parseConfig } from "./config";
 import { Debouncer } from "./debounce";
+import { changeBetween } from "./diff";
 import { baseExtensions, configExtensions } from "./extensions";
 import { indexAtByte, utf8Length } from "./offsets";
 import { type Emit, setTitlesEffect, titlesField } from "./state";
@@ -60,6 +61,19 @@ export class Instance {
     this.sentCursor = -1;
     this.view.setState(this.createState(doc));
     this.view.scrollDOM.scrollTop = 0;
+  }
+
+  /** Changes the text to `doc`, only where it differs: cursor and scrolling stay. */
+  updateDoc(doc: string): void {
+    const now = this.getDoc();
+    const next = doc.replace(/\r\n?/g, "\n");
+    if (now !== next) {
+      this.view.dispatch({
+        changes: changeBetween(now, next),
+        annotations: Transaction.addToHistory.of(false),
+      });
+      this.changes.cancel();
+    }
   }
 
   /** Applies a partial JSON config on top of the current one. */

@@ -16,13 +16,13 @@ use crate::recovery::RecoveryPhrase;
 const VAULT: [u8; 16] = [0xAA; 16];
 const PASSPHRASE: &str = "correct horse battery staple";
 
-const OBJECTS_KEY: &str = "55b44e332f18ea01a1671c627f354c118dd4233f5542963efdbc54daf2aa6233";
-const KEY_CHECK: &str = "97d1e23d9825923931359519604174e7";
+const OBJECTS_KEY: &str = "6af2d1d4a2db75445d22172564f38ba66693215b935ebc48c6dd7f3ee7e6ddde";
+const KEY_CHECK: &str = "80f5838a5cc683cd67242ded09f765f5";
 const KEK: &str = "815e1dac74263b3a086d0000d620265888a2df906204a2ba9bb53a522813adff";
-const WRAPPED_KEY: &str = "973c3cb1f852276cc19a02bbd4fc35c0542a810c2935c5a7d3019fb91d689423590dee13445f39bca0df334350e1a86a";
-const ENVELOPE_HEADER: &str = "5741563101aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb333333333333333333333333333333333333333333333333";
-const ENVELOPE_TAG: &str = "c823b9234ac46a896fa5a7a82b8915a0";
-const ENVELOPE_SHA256: &str = "3bee6795e125acbf491d9b1802c3a87cbaf36d30e7443cb7e2c51ba220729786";
+const WRAPPED_KEY: &str = "973c3cb1f852276cc19a02bbd4fc35c0542a810c2935c5a7d3019fb91d68942372ce2eeb980082c2467a28928ec72c72";
+const ENVELOPE_HEADER: &str = "5741563201aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb333333333333333333333333333333333333333333333333";
+const ENVELOPE_TAG: &str = "74b480c12432133735bfd744829e48d8";
+const ENVELOPE_SHA256: &str = "14efd58fe1c57b107a44d3fcbd15f2d2d4fa7e77c8858362325c4023a5125443";
 const PHRASE: &str = "abandon amount liar amount expire adjust cage candy arch gather drum bullet absurd math era live bid rhythm alien crouch range attend journey unaware";
 
 fn master() -> MasterKey {
@@ -36,14 +36,14 @@ fn master() -> MasterKey {
 #[test]
 fn subkeys_and_key_check() {
     let vault = VaultId::from_bytes(VAULT);
-    let objects = master().object_key(&vault).unwrap();
+    let objects = master().object_key(&vault, Profile::Synthetic).unwrap();
     assert_eq!(
         hex::encode(objects.as_bytes()),
         OBJECTS_KEY,
         "objects subkey"
     );
     assert_eq!(
-        hex::encode(&master().key_check(&vault).unwrap()),
+        hex::encode(&master().key_check(&vault, Profile::Synthetic).unwrap()),
         KEY_CHECK,
         "key_check"
     );
@@ -67,7 +67,9 @@ fn passphrase_keyslot() {
 
 #[test]
 fn page_envelope() {
-    let key = master().object_key(&VaultId::from_bytes(VAULT)).unwrap();
+    let key = master()
+        .object_key(&VaultId::from_bytes(VAULT), Profile::Synthetic)
+        .unwrap();
     let address = Address {
         kind: ObjectKind::Page,
         vault: VAULT,
@@ -101,11 +103,11 @@ fn recovery_phrase() {
 
 /// The `vault.json` example of the format document, built from the vectors above.
 const DOC_HEADER: &str = r#"{
-  "format": 1,
+  "format": 2,
   "vault_id": "5anananananananananananana",
   "profile": "synthetic",
   "created_ms": 1795824000000,
-  "key_check": "97d1e23d9825923931359519604174e7",
+  "key_check": "80f5838a5cc683cd67242ded09f765f5",
   "keyslots": [
     {
       "type": "passphrase",
@@ -118,7 +120,7 @@ const DOC_HEADER: &str = r#"{
         "salt": "11111111111111111111111111111111"
       },
       "nonce": "222222222222222222222222222222222222222222222222",
-      "wrapped_key": "973c3cb1f852276cc19a02bbd4fc35c0542a810c2935c5a7d3019fb91d689423590dee13445f39bca0df334350e1a86a"
+      "wrapped_key": "973c3cb1f852276cc19a02bbd4fc35c0542a810c2935c5a7d3019fb91d68942372ce2eeb980082c2467a28928ec72c72"
     }
   ]
 }

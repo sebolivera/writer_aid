@@ -74,11 +74,13 @@ pub(crate) fn touch(manager: &SessionManager) {
     manager.lock().activity = now;
 }
 
-/// Locks after `auto_lock_minutes` without calls, or a minute in the background.
+/// Locks after `auto_lock_minutes` without calls, or a minute in the background; also
+/// drops an expired Dropbox sign-in.
 pub(crate) fn check_idle(manager: &SessionManager) {
     let now = manager.clock.now();
     let locked = {
         let mut inner = manager.lock();
+        sync::expire_login(&mut inner, now);
         expired(&mut inner, now) && vault::lock_inner(&mut inner)
     };
     if locked {
@@ -101,6 +103,8 @@ pub(crate) fn workspace_call(
     };
     let before = unlocked.workspace.store().pending();
     let reply = unlocked.workspace.handle(request, now);
+    let copies = unlocked.workspace.take_copies();
+    unlocked.conflicts.extend(copies);
     if unlocked.workspace.store().pending() != before {
         inner.sync.last_write = Some(now);
     }

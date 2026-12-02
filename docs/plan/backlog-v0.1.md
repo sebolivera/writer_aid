@@ -23,6 +23,7 @@ Each item has an acceptance check ("done when"). Tick it in the same change that
 | WA-17 | Android build | APK installs and runs on the emulator; back button walks sheet → page → home | ✓ |
 | WA-18 | Docs | Root + per-crate AGENTS.md, diagrams reviewed, recipes for page kind / remote / screen / call | ✓ |
 | WA-19 | Tour | Slide deck with desktop and phone screenshots | ✓ |
+| WA-20 | Join an existing vault from a second device | A phone with no vault joins through real Dropbox, unlocks with the same passphrase, and edits travel both ways; a cut join can be finished | |
 
 ## Follow-ups noted during the build
 
@@ -35,5 +36,5 @@ Each item has an acceptance check ("done when"). Tick it in the same change that
 | WA-F5 | Decide: may security fixes skip the 14-day cooldown? | The writer's call; today the rule holds without exception |
 | WA-F6 | `withGlobalTauri` off; the UI imports the IPC instead of `window.__TAURI__` | Security review: deferred, touches the UI build |
 | WA-F7 | Agent fence via a Bash deny rule for the real data folder | Security review: the writer's call |
-| WA-F8 | Vault format 2: bind `profile` to the vault key (key check or header MAC) | Format 1 leaves `looks_synthetic` a consistency check, not proof |
-| WA-F9 | ~~UI sends `SaveBodySince { base }` and refreshes it after each save~~; then remove `SaveBody` | UI done 2026-11-29; `SaveBody` stays while `crates/app` tests use it |
+| WA-F8 | ~~Vault format 2: bind `profile` to the vault key~~ | done 2026-12-01 (ADR 0014) |
+| WA-F9 | ~~Body saves without a base are gone; `SaveBody` always carries the exact body shown~~ | done 2026-12-01 |

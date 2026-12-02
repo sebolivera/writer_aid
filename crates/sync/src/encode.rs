@@ -3,7 +3,7 @@
 use sha2::{Digest as _, Sha256};
 
 /// Lowercase hex SHA-256 of `bytes`: the engine's content hash and the folder revision.
-pub(crate) fn content_hash(bytes: &[u8]) -> String {
+pub fn content_hash(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(64);
     for byte in &Sha256::digest(bytes) {
         out.push(hex_lower(byte >> 4));

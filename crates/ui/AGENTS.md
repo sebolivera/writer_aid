@@ -8,12 +8,12 @@ Leptos 0.8 (CSR) compiled to wasm by Trunk. Talks only through `wa-api` calls: t
 | Path | What |
 |---|---|
 | `main.rs`, `app.rs` | Mount; providers, router, session guard (not unlocked → `/unlock`), snackbar |
-| `backend.rs` + `tauri.rs` / `demo.rs` | `backend::call`, `open_external`, `pick_folder`; Tauri events, back button |
-| `state.rs` + `toasts.rs`, `overlays.rs` | `AppState` (`use_app()`): session, settings, sync, titles, current page, toasts |
+| `backend.rs` + `tauri.rs` / `demo.rs` | `backend::call`, `pick_folder`; Tauri events, back button (only Rust opens web pages) |
+| `state.rs` + `state/` | `AppState` (`use_app()`): session, settings, sync, titles, toasts…; `Linking` (`use_linking()`), `Attempt`, `BackHook` |
 | `layout.rs` + `places.rs`, `nav.rs` | Adaptive shell: rail, list pane, `Outlet`, inspector, bottom bar, FAB |
 | `components/` | One component per file, re-exported by `components.rs`; all shown at `/gallery` |
 | `screens/` | One module per route; writing and tool screens in [SCREENS.md](SCREENS.md) |
-| `theme.rs`, `platform.rs`, `clock.rs`, `start.rs` | `data-theme`, keyboard, window class, time, `?theme=` |
+| `theme.rs`, `platform.rs`, `clock.rs`, `start.rs` | `data-theme`, keyboard, `focus` (focus and scrolling), window class, time, `?theme=` |
 | `style/app-*.css` | Our CSS on top of the design system (`main.css` is the design agent's) |
 
 ## Shell contract (screens plug in here)
@@ -48,16 +48,19 @@ spawn_local(async move {
 After creating, renaming or trashing pages call `app.refresh_titles()`; after captures
 `app.refresh_inbox()`. Toasts: `show`, `error` (plain words, never details), `with_action` (Undo).
 
-Autosave (`screens/page/saver`): one call at a time, newest change per page, sent as
-`SaveBodySince` with `base` = the loaded `updated`, then each `Saved::updated`; a stale base
-makes the backend keep a conflict copy, so every body save refreshes `app.sync` (and titles
-on a new conflict). Saves that met a locked vault wait and go out once it opens again.
-Passphrase and recovery-word fields use `autocomplete="off"`.
+Autosave (`screens/page/saver.rs`) drives `wa_api::saving::SaveQueue`: one call at a time, each
+with its exact base. **Everything put on screen comes from `saver::load`**, after a flush and
+never from a reply older than the last save: unsaved changes stay, and the writer is told.
+A save answered with `moved_to` (page purged elsewhere) opens that new page with a calm message.
+After a sync, `PageState::refresh` sends `page.refresh` and updates the text around the cursor.
+Failed saves wait unchanged, do not hold up other pages, and go out again after an unlock.
+Passphrase and recovery-word fields use `autocomplete="off"`; keys, codes and paths also
+`FieldKind::Exact` (no correction; Gboard may still suggest).
 
 ## Demo, build, screenshots
 
 - `cargo xtask demo` (port 8080) or `cargo xtask shots [--only NAME]` (list in `shots.toml`).
-  Demo starts unlocked; `?locked`, `?novault`, `?theme=light|dark`; any passphrase unlocks;
+  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?theme=light|dark`; any passphrase unlocks;
   sync is a fake Dropbox "synced 2 minutes ago"; `export.to_folder` is Unsupported.
 - Trunk copies `style/`, `assets/` and `vendor/wa-editor.js` (pre-build hook `cargo xtask editor`),
   builds offline and `--locked`. Set `TRUNK_SKIP_VERSION_CHECK=true` to stop its update check.

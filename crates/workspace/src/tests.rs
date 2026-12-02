@@ -13,10 +13,11 @@ mod pages;
 mod perf;
 mod progress;
 mod props;
+mod stale;
 mod ties;
 
 use serde_json::{Value, json};
-use wa_api::{ApiError, Request};
+use wa_api::{ApiError, EditableMeta, Request};
 use wa_domain::{DeviceId, PageId, Timestamp};
 
 use crate::{MemoryStore, Workspace};
@@ -93,16 +94,30 @@ fn create(ws: &mut Ws, kind: &str, title: &str, parent: &Value) -> Value {
     ok(ws, "page.create", args)
 }
 
+/// The arguments of a save by a writer who has seen the page as it is now.
+fn seen(ws: &Ws, mut args: Value) -> Value {
+    let id: PageId = serde_json::from_value(args["id"].clone()).unwrap();
+    let page = &ws.state.pages[&id];
+    args["base"] = if args.get("body").is_some() {
+        json!(page.body)
+    } else {
+        json!(EditableMeta::of(&page.meta))
+    };
+    args
+}
+
 /// Replaces a page's body.
 fn write(ws: &mut Ws, id: &Value, body: &str) -> Value {
-    ok(ws, "page.save_body", json!({"id": id, "body": body}))
+    let args = seen(ws, json!({"id": id, "body": body}));
+    ok(ws, "page.save_text", args)
 }
 
 /// Replaces a page's title, aliases and sheet fields; status, synopsis and tags go blank.
 fn set_meta(ws: &mut Ws, id: &Value, title: &str, aliases: &[&str], fields: &Value) -> Value {
     let meta = json!({"title": title, "status": null, "synopsis": "", "tags": [],
         "aliases": aliases, "fields": fields});
-    ok(ws, "page.save_meta", json!({"id": id, "meta": meta}))
+    let args = seen(ws, json!({"id": id, "meta": meta}));
+    ok(ws, "page.save_details", args)
 }
 
 /// Titles along a list of tree nodes or summaries.

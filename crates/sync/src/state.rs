@@ -18,11 +18,10 @@ pub(crate) struct Base {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Saved {
     version: u32,
     base: BTreeMap<String, Base>,
-    #[serde(default)]
-    handed: BTreeMap<String, String>,
 }
 
 /// One device's sync base for one remote, saved as JSON after every completed step.
@@ -45,12 +44,11 @@ impl SyncState {
             None => Saved {
                 version: VERSION,
                 base: BTreeMap::new(),
-                handed: BTreeMap::new(),
             },
             Some(bytes) => serde_json::from_slice::<Saved>(&bytes)
                 .ok()
                 .filter(|loaded| loaded.version == VERSION)
-                .ok_or_else(|| SyncError::State(file.clone()))?,
+                .ok_or_else(|| SyncError::state(&file))?,
         };
         Ok(Self { file, saved })
     }
@@ -65,40 +63,22 @@ impl SyncState {
         self.saved.base.keys().map(String::as_str)
     }
 
-    /// The remote revision of `path` already handed to the conflict sink, if any.
-    pub(crate) fn handed(&self, path: &str) -> Option<&str> {
-        self.saved.handed.get(path).map(String::as_str)
-    }
-
     /// Records that both sides now hold `base` for `path`, and saves.
     pub(crate) fn set_base(&mut self, path: &str, base: Base) -> Result<(), SyncError> {
-        self.saved.handed.remove(path);
         self.saved.base.insert(path.to_owned(), base);
         self.save()
     }
 
     /// Records that `path` is gone on both sides, and saves.
     pub(crate) fn clear_base(&mut self, path: &str) -> Result<(), SyncError> {
-        self.saved.handed.remove(path);
-        self.saved.base.remove(path);
-        self.save()
-    }
-
-    /// Records that the remote version `rev` of `path` reached the sink, and saves.
-    pub(crate) fn set_handed(&mut self, path: &str, rev: &str) -> Result<(), SyncError> {
-        self.saved.handed.insert(path.to_owned(), rev.to_owned());
-        self.save()
-    }
-
-    /// Forgets a handed-over version once its remote file is gone, and saves.
-    pub(crate) fn clear_handed(&mut self, path: &str) -> Result<(), SyncError> {
-        self.saved.handed.remove(path);
+        if self.saved.base.remove(path).is_none() {
+            return Ok(());
+        }
         self.save()
     }
 
     fn save(&self) -> Result<(), SyncError> {
-        let bytes =
-            serde_json::to_vec(&self.saved).map_err(|_err| SyncError::State(self.file.clone()))?;
+        let bytes = serde_json::to_vec(&self.saved).map_err(|_err| SyncError::state(&self.file))?;
         write_atomic(&self.file, &bytes).map_err(|err| SyncError::io(&self.file, err))
     }
 }
@@ -119,29 +99,23 @@ mod tests {
             hash: "h".to_owned(),
             rev: "r".to_owned(),
         };
-        state.set_handed("vault.json", "r0").unwrap();
         state.set_base("vault.json", base.clone()).unwrap();
-        state.set_handed("pages/x", "r1").unwrap();
         let loaded = SyncState::load(&file).unwrap();
         assert_eq!(loaded.base("vault.json"), Some(&base), "base persisted");
-        assert_eq!(
-            loaded.handed("vault.json"),
-            None,
-            "a new base clears the hand-over"
-        );
-        assert_eq!(loaded.handed("pages/x"), Some("r1"), "hand-over persisted");
         state.clear_base("vault.json").unwrap();
-        state.clear_handed("pages/x").unwrap();
         let cleared = SyncState::load(&file).unwrap();
         assert_eq!(cleared.paths().count(), 0, "base cleared");
-        assert_eq!(cleared.handed("pages/x"), None, "hand-over cleared");
     }
 
     #[test]
     fn refuses_damaged_or_unknown_files() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("state.json");
-        for bytes in [&b"{not json"[..], br#"{"version":9,"base":{}}"#] {
+        for bytes in [
+            &b"{not json"[..],
+            br#"{"version":9,"base":{}}"#,
+            br#"{"version":1,"base":{},"later":1}"#,
+        ] {
             write_atomic(&file, bytes).unwrap();
             let err = SyncState::load(&file).unwrap_err();
             assert!(

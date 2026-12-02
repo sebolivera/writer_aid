@@ -13,7 +13,7 @@ use crate::hex::Hex;
 use crate::kdf::KdfParams;
 use crate::keys::{self, KEY_LEN, MasterKey};
 
-const AAD_PREFIX: &[u8] = b"writer-aid/v1/keyslot";
+const AAD_PREFIX: &[u8] = b"writer-aid/v2/keyslot";
 const ARGON2_VERSION: u32 = 19;
 const WRAPPED_LEN: usize = KEY_LEN + 16;
 
@@ -132,11 +132,6 @@ impl Keyslot {
             )
             .map_err(|_err| VaultError::BadSecret)?;
         Ok(MasterKey::from_bytes(key))
-    }
-
-    /// The key derivation costs of this slot.
-    pub(crate) const fn costs(&self) -> KdfParams {
-        self.kdf.params()
     }
 
     /// Whether the slot names a known KDF with costs in range.

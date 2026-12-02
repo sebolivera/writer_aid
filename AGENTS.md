@@ -17,7 +17,10 @@ Rust everywhere, except one small TypeScript module wrapping the CodeMirror edit
    and raise `quality/budget.toml` in the same change; the gate fails otherwise.
 5. **New dependency = ADR.** crates.io only, ≥ 14 days old (Cargo refuses younger versions),
    license allowed by `deny.toml`, recorded in `supply-chain/` (cargo-vet).
-6. **One writer per file.** Never add a file two devices would both edit.
+6. **Never break a vault.** Before changing anything that is stored, follow
+   [this guide](docs/guides/change-the-vault-format.md) ([ADR 0014](docs/adr/0014-vault-format-2.md)).
+   Golden fixtures are only ever added.
+7. **One writer per file.** Never add a file two devices would both edit.
    See [data model](docs/architecture/data-model.md).
 
 ## Map
@@ -46,7 +49,8 @@ Rust everywhere, except one small TypeScript module wrapping the CodeMirror edit
 | UI in a browser with demo data | `cargo xtask demo` |
 | Desktop app in dev mode | `cargo tauri dev` (run inside `crates/app`) |
 | Screenshots for review | `cargo xtask shots` |
-| Android APK / install on device | `cargo xtask android build` / `install` |
+| Android debug APK / install | `cargo xtask android build` / `install` |
+| Android APK for real vaults / install | `cargo xtask android release --ks PATH` / `install-release` |
 
 ## Definition of done
 

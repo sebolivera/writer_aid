@@ -21,18 +21,21 @@ mod keyslot;
 mod layout;
 mod padding;
 mod recovery;
+mod survey;
 mod vault;
 #[cfg(test)]
 mod vectors;
 
-pub use envelope::ObjectKind;
+pub use envelope::{ObjectKind, is_other_format};
 pub use error::VaultError;
+pub use header::merge::{HeaderMerge, merge_headers, same_vault};
 pub use header::{Header, Profile};
 pub use kdf::KdfParams;
 pub use layout::HEADER_FILE;
 pub use padding::MAX_PAYLOAD;
 pub use recovery::RecoveryPhrase;
 pub use secrecy::SecretString;
+pub use survey::{has_foreign_objects, has_objects, named_vault};
 pub use vault::Vault;
 pub use vault::peek::open_object;
 pub use zeroize::Zeroizing;

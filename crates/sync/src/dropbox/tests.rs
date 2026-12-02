@@ -98,6 +98,12 @@ fn maps_statuses_to_errors() {
     }
     fake.server().statuses.push_back(403);
     assert!(matches!(remote.list(), Err(SyncError::Auth)), "403 is auth");
+    fake.server().statuses.push_back(400);
+    let refused = remote.get(&page(3));
+    assert!(
+        matches!(&refused, Err(SyncError::Unreadable(path)) if *path == page(3)),
+        "a download refused for one file names it: {refused:?}"
+    );
     fake.server().statuses.push_back(409);
     assert!(
         matches!(remote.list(), Err(SyncError::Offline(_))),
@@ -133,28 +139,19 @@ fn syncs_two_devices_through_dropbox() {
     let fake = Fake::new();
     let (mut laptop, mut phone) = (connect(&fake), connect(&fake));
     let mut a = Replica::new(dir.path(), "a");
-    let mut b = Replica::new(dir.path(), "b");
-    a.write(&page(1), b"chapter one");
-    a.write("vault.json", b"header");
+    let mut b = Replica::joining(dir.path(), "b");
+    a.edit(&page(1), "chapter one");
     a.sync(&mut laptop).unwrap();
     b.sync(&mut phone).unwrap();
-    assert_eq!(b.files(), a.files(), "phone got everything");
-    a.write(&page(1), b"laptop edit");
-    b.write(&page(1), b"phone edit");
+    assert!(b.files() == a.files(), "phone got everything");
+    a.edit(&page(1), "laptop edit");
+    b.edit(&page(1), "phone edit");
     a.sync(&mut laptop).unwrap();
-    let report = b.sync(&mut phone).unwrap();
-    assert_eq!(report.conflicts, [page(1)], "both edited");
-    assert_eq!(
-        b.kept.0,
-        [(page(1), b"laptop edit".to_vec())],
-        "laptop version kept"
-    );
-    a.sync(&mut laptop).unwrap();
-    assert_eq!(
-        a.read(&page(1)).unwrap(),
-        b"phone edit",
-        "converged on the phone edit"
-    );
+    b.settle(&mut phone);
+    let kept = [(page(1), "laptop edit".to_owned())];
+    assert_eq!(b.kept.versions, kept, "laptop version kept");
+    a.settle(&mut laptop);
+    assert_eq!(a.text(&page(1)).unwrap(), "phone edit", "converged");
     let tokens = fake
         .server()
         .requests
@@ -169,9 +166,40 @@ fn listed_paths_ignore_case_changes_made_on_dropbox() {
     let entries = serde_json::from_value(serde_json::json!([
         {".tag": "file", "path_display": "/Pages/ABC.wa", "path_lower": "/pages/abc.wa", "rev": "r1", "size": 3},
         {".tag": "folder", "path_display": "/Pages", "path_lower": "/pages"},
+        {".tag": "file", "path_lower": "/pages/norev.wa", "size": 3},
+        {".tag": "file", "path_display": "/nowhere.wa", "rev": "r2", "size": 3},
     ]))
     .unwrap();
-    let files = super::api::files(entries).unwrap();
-    assert_eq!(files.len(), 1, "folders are skipped");
+    let files = super::api::files(entries);
+    assert_eq!(files.len(), 2, "folders and unplaceable files are skipped");
     assert_eq!(files[0].path, "pages/abc.wa", "the lowercase path");
+    assert!(!files[0].unreadable);
+    assert_eq!(
+        files[1].path, "pages/norev.wa",
+        "one bad entry spoils nothing"
+    );
+    assert!(files[1].unreadable, "and is never taken as missing");
+}
+
+#[test]
+fn a_format_keeps_to_its_own_folder_of_the_app_folder() {
+    let fake = Fake::new();
+    fake.server().files.insert(
+        "/vault.json".to_owned(),
+        (b"format 1".to_vec(), "r0".to_owned()),
+    );
+    let mut dropbox = connect(&fake);
+    let mut ours = crate::Versioned::new(&mut dropbox);
+    ours.put(&page(1), b"sealed", &Expect::Absent).unwrap();
+    let listed: Vec<String> = ours.list().unwrap().into_iter().map(|e| e.path).collect();
+    assert_eq!(listed, [page(1)], "only ours, without the folder");
+    assert!(ours.others(), "the older vault is noticed");
+    let server = fake.server();
+    let stored: Vec<&str> = server.files.keys().map(String::as_str).collect();
+    let placed = format!("/v2/{}", page(1));
+    assert_eq!(
+        stored,
+        [placed.as_str(), "/vault.json"],
+        "in its folder, the other untouched"
+    );
 }

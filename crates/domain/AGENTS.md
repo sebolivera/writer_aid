@@ -5,6 +5,9 @@ no clock: callers pass `now` / `today` in. The only outside call is the OS rando
 source behind `Id::random` (and so `starter_templates`). Read the
 [data model](../../docs/architecture/data-model.md) first.
 
+Stored types follow [the format guide](../../docs/guides/change-the-vault-format.md): each struct
+has `extra`, and `tests/round_trip.rs` covers every type.
+
 ## Map
 
 | File | What lives there |

@@ -13,6 +13,7 @@ mod inbox;
 mod organize;
 mod pages;
 mod progress;
+pub mod saving;
 mod session;
 mod settings;
 mod sync;
@@ -27,7 +28,7 @@ pub use inbox::{Capture, FileCapture, FileMode, ListInbox};
 pub use organize::{AllTitles, MovePage, PurgePage, RestorePage, TitleEntry, TrashPage};
 pub use pages::{
     Backlink, Binder, CreatePage, Crumb, EditableMeta, GetPage, KindGroup, PageSummary, PageView,
-    SaveBody, SaveBodySince, SaveMeta, Saved, TreeNode, Wiki,
+    RefreshPage, SaveBody, SaveMeta, Saved, TreeNode, Wiki,
 };
 pub use progress::{GetBridge, SetBridge, SetLastOpen, WeekStats};
 pub use session::{
@@ -36,8 +37,9 @@ pub use session::{
 };
 pub use settings::{EditorFont, EditorPrefs, GetSettings, SetSettings, Settings, Theme};
 pub use sync::{
-    ConnectFolder, DisconnectRemote, DropboxBegin, DropboxFinish, DropboxStart, RemoteKind,
-    SyncNow, SyncPhase, SyncStatus,
+    ConnectFolder, DisconnectRemote, DropboxBegin, DropboxFinish, DropboxPending, DropboxStart,
+    OpenDropboxConsole, RemoteKind, SyncNow, SyncPhase, SyncProblem, SyncStatus,
+    UnreadableVersions,
 };
 
 /// A typed request from the UI to the backend.

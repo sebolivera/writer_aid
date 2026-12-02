@@ -93,6 +93,9 @@ mod tests {
             pending,
             conflicts,
             last_success: None,
+            problem: None,
+            other_versions: false,
+            failed_files: Vec::new(),
         }
     }
 

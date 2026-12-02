@@ -31,6 +31,15 @@ pub enum SyncPhase {
     Error(String),
 }
 
+/// A problem the UI explains itself. It never depends on the wording of [`SyncPhase::Error`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SyncProblem {
+    /// The sync location lost its vault or is disconnected. Sync is paused: the round
+    /// stopped before it changed anything.
+    LocationMissing,
+}
+
 /// Sync status shown in the status chip.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SyncStatus {
@@ -44,6 +53,17 @@ pub struct SyncStatus {
     pub conflicts: u32,
     /// When the last successful sync finished.
     pub last_success: Option<Timestamp>,
+    /// What the phase [`SyncPhase::Error`] is about, if the UI explains it itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<SyncProblem>,
+    /// The place also holds a vault of another version of the app, outside this version's
+    /// folder. It is neither used nor changed; devices using it do not see this vault.
+    #[serde(default, skip_serializing_if = "core::ops::Not::not")]
+    pub other_versions: bool,
+    /// Vault files the last round could not read or write, by vault path such as
+    /// `pages/<id>.wa`. They are left as they are on both sides; the others sync.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub failed_files: Vec<String>,
 }
 
 /// Syncs now and answers the new status.
@@ -86,6 +106,35 @@ impl Call for DropboxBegin {
     type Reply = DropboxStart;
 }
 
+/// The Dropbox sign-in still waiting for its code, if any; answered in every session
+/// state, so the UI can return to entering the code after a lock.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DropboxPending;
+
+impl Call for DropboxPending {
+    const NAME: &'static str = "sync.dropbox_pending";
+    type Reply = Option<DropboxStart>;
+}
+
+/// Opens the fixed Dropbox App Console page in the system browser.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OpenDropboxConsole;
+
+impl Call for OpenDropboxConsole {
+    const NAME: &'static str = "sync.dropbox_console";
+    type Reply = ();
+}
+
+/// How many vault files, and versions sync set aside, this app could not read: damaged, or
+/// made by a newer version of it. They are kept as they are.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnreadableVersions;
+
+impl Call for UnreadableVersions {
+    const NAME: &'static str = "sync.unreadable_versions";
+    type Reply = u32;
+}
+
 /// Finishes linking Dropbox with the code shown by Dropbox.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DropboxFinish {
@@ -105,4 +154,23 @@ pub struct DisconnectRemote;
 impl Call for DisconnectRemote {
     const NAME: &'static str = "sync.disconnect";
     type Reply = SyncStatus;
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{SyncProblem, SyncStatus};
+
+    #[test]
+    fn the_problem_has_a_stable_wire_name_and_may_be_absent() {
+        let mut wire = json!({"remote": "folder", "phase": {"phase": "error", "detail": "x"},
+            "pending": 0, "conflicts": 0, "last_success": null});
+        let mut status: SyncStatus = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(status.problem, None, "absent");
+        assert_eq!(serde_json::to_value(&status).unwrap(), wire, "left out");
+        status.problem = Some(SyncProblem::LocationMissing);
+        wire["problem"] = json!("location_missing");
+        assert_eq!(serde_json::to_value(&status).unwrap(), wire, "named");
+    }
 }

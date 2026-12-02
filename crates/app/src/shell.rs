@@ -2,12 +2,14 @@
 //!
 //! The opener and dialog plugins are used from Rust only; the UI gets no permission for them.
 
+mod web;
+
 use std::sync::Arc;
 
 use serde_json::Value;
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter as _, Manager as _, RunEvent, Wry};
-use wa_api::{ApiError, Call as _, DropboxBegin, DropboxStart, Request};
+use wa_api::{ApiError, Call as _, DropboxBegin, OpenDropboxConsole, Request};
 
 use crate::fence::Fence;
 use crate::paths::Paths;
@@ -85,6 +87,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     if !app.manage(Shell { manager }) {
         log::warn!("the session manager was already set up");
     }
+    web::open_windows(app)?;
     log::info!("Writer Aid started ({fence:?} build)");
     Ok(())
 }
@@ -115,23 +118,16 @@ fn answer(app: &AppHandle, request: Request) -> Result<Value, ApiError> {
         .map(|shell| Arc::clone(&shell.manager))
         .ok_or_else(|| ApiError::Unsupported("the app is still starting".to_owned()))?;
     let request = folders::prepare(app, request)?;
+    if request.name == OpenDropboxConsole::NAME {
+        web::open_console(app)?;
+        return wa_api::encode_reply::<OpenDropboxConsole>(&());
+    }
     let begin = request.name == DropboxBegin::NAME;
     let reply = manager.handle(request)?;
     if begin {
-        open_in_browser(app, &reply);
+        web::open_sign_in(app, &reply)?;
     }
     Ok(reply)
-}
-
-/// Opens the Dropbox page of a `sync.dropbox_begin` reply in the browser.
-fn open_in_browser(app: &AppHandle, reply: &Value) {
-    use tauri_plugin_opener::OpenerExt as _;
-    let Ok(start) = serde_json::from_value::<DropboxStart>(reply.clone()) else {
-        return;
-    };
-    if let Err(err) = app.opener().open_url(start.authorize_url, None::<&str>) {
-        log::warn!("the browser could not be opened: {err}");
-    }
 }
 
 /// Locks when the app stays in the background (mobile only).

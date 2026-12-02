@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::page::Page;
+use crate::page::{Extra, Page};
 use crate::slug::{FieldKey, KindKey};
 
 /// How pages of a kind behave in the app.
@@ -38,6 +38,9 @@ pub struct TemplateSpec {
     /// Name of the icon shown next to pages of this kind.
     #[serde(default)]
     pub icon: String,
+    /// Keys this version does not know; written back untouched.
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 /// One field of a sheet, such as "Role" or "Home".
@@ -52,6 +55,9 @@ pub struct FieldDef {
     /// Optional hint shown under the input.
     #[serde(default)]
     pub help: String,
+    /// Keys this version does not know; written back untouched.
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 /// What a sheet field holds.

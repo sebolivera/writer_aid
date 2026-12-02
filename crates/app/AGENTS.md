@@ -6,30 +6,32 @@ folder-export calls and hands every other call to `Workspace::handle`. All logic
 
 | File | What lives there |
 |---|---|
+| `shell/web.rs` | Opens the windows (only the app's origin, no new windows); Dropbox pages in the system browser |
 | `shell.rs` | Tauri glue: plugins (log; opener and dialog from Rust only), `call` on `spawn_blocking`, folder pickers, events, exit and mobile background hooks |
-| `session.rs`, `session/` | `SessionManager` (one `impl`), `Inner`, `Session`, dispatch; `reply.rs` typed replies, secret calls wiped; `vault.rs` create/unlock/recover/lock; `state.rs` status, settings, idle, workspace calls, export; `unlocked.rs` the open workspace |
-| `sync.rs`, `sync/` | `RemoteConfig`, status, remote check; `calls.rs` connect, Dropbox, disconnect; `round.rs`; `outcome.rs` pending count, reloads, header refresh; `guard.rs` lock hand-off; `sink.rs` conflict copies; `peek.rs` decrypting theirs; `token.rs` sealed Dropbox token |
-| `store.rs`, `load.rs` | `VaultStore` (encrypting `Store`, counts pending writes); reading objects, skipping unreadable ones |
+| `session.rs`, `session/` | `SessionManager` (one `impl`), dispatch; `inner.rs` `Inner`, `Session`; `reply.rs` typed replies, secret calls wiped; `vault.rs` create/unlock/recover/lock; `state.rs` status, settings, idle, workspace calls, export; `unlocked.rs` the open workspace |
+| `sync.rs`, `sync/` | `RemoteConfig`, status; `calls.rs` connect (`adopt_during`), disconnect; `dropbox.rs` sign-in; `join.rs` header checks, joining rules; `round.rs`; `outcome.rs` pending count, header refresh; `guard.rs` lock hand-off; `sink.rs` answers the engine; `keep.rs` conflict copies; `import.rs` `local/conflicts/` to pages; `peek.rs` decrypting; `token.rs` sealed Dropbox token |
+| `store.rs`, `load.rs` | `VaultStore` (encrypting `Store`: stamps lineage, counts pending writes); reading objects, skipping unreadable ones |
 | `settings.rs` | `settings.json` with this build's defaults (Android debug: privacy shield off, as `PrivacyShield.kt`); auto-lock clamped to 1–60 min on read |
 | `hardening.rs` | ADR 0011: `RLIMIT_CORE` 0 and not dumpable at startup (Linux, Android; Android debug stays dumpable) |
 | `fence.rs`, `paths.rs`, `files.rs`, `export.rs`, `timers.rs`, `clock.rs`, `error.rs` | Dev-vault fence; folders; local JSON and device id; plain-text export; auto-lock and sync threads; time; `AppError` |
 
-Folders under `app_data_dir()` (`dev/` inside it in debug builds): `vault/` is the synced,
-encrypted working copy; `local/` holds `device.json`, `settings.json`, `remote.json`,
-`sync-state.json`, `secrets/dropbox.bin` (sealed), and `conflicts/` (ciphertext).
+Folders under `app_data_dir()` (`dev/` inside it in debug builds), all in the format folder
+`v2/` so builds of other formats never see them: `v2/vault/` is the synced,
+encrypted working copy; `v2/local/` holds `device.json`, `settings.json`, `remote.json`,
+`sync-state.json`, `joining` (join mark), `secrets/dropbox.bin` (sealed), and `conflicts/` (ciphertext).
 
 ## Calls and events
 
 | Calls | Notes |
 |---|---|
 | `session.status`, `vault.create/unlock/recover/lock` | create seeds the demo world (debug) or the starter pages |
-| `sync.now/connect_folder/dropbox_begin/dropbox_finish/disconnect` | sync works in any state: a new device joins by connecting, then unlocks |
+| `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/disconnect/unreadable_versions` (`sync.dropbox_console`: shell) | sync works in any state: a new device joins by connecting to a remote that holds a vault, then unlocks |
 | `settings.get/set`, `export.to_folder` | export: new, empty or earlier-export folder (marker `.writer-aid-export` lists the files; stale ones are removed), never in the app data or sync folder; 0600/0700 |
 | anything else | the workspace; `Locked` / `NoVault` errors otherwise |
 
 Empty folder path on desktop: native picker (cancel = `Invalid`). Android: folder calls are
 `Unsupported`. Events: `session` (`SessionStatus`), `sync` (`SyncStatus`). Every call counts
-as activity, so the UI must not poll. `auto_lock_minutes` is 1–60.
+as activity except `page.refresh` (after a sync round), so the UI must not poll. `auto_lock_minutes` is 1–60.
 
 ```mermaid
 stateDiagram-v2
@@ -51,9 +53,9 @@ sequenceDiagram
     T->>R: due (60 s, or 5 s after writes) / manual
     R->>R: session lock: take remote, phase Syncing
     R->>E: sync_once, lock dropped only around remote calls
-    E->>W: downloaded object folded in before the lock goes
-    E->>K: on_conflict(theirs): decrypt, add_conflict_copy
-    R->>W: rebuild from disk if files were deleted
+    E->>K: check, inspect, keep(the version that loses)
+    K->>W: installed: fold in before the lock goes
+    R->>W: import local/conflicts
     R-->>T: phase and pending, events sync and session
 ```
 
@@ -63,16 +65,34 @@ sequenceDiagram
   only `Real` ones (`calibrate(800 ms)`). Checked on the header before any key derivation, on
   the opened vault, and on the remote's `vault.json` before every round.
 - Lock drops `Unlocked`, its keys and a sealed Dropbox token; a remote opened before a lock is dropped after its round.
-- `vault.create` runs under `creating`; passphrase and recovery calls wipe the request JSON.
+  Only a sign-in stays (10 min, RAM; `check_idle` expires it). `dropbox_finish` answers `Locked`
+  without using the code, and never restores a sign-in cleared during the exchange.
+- `vault.recover` holds the session lock while it replaces `vault.json`, as rounds do.
+- `vault.create` takes `creating`, then `rounds`, so it never overlaps a join; it is refused
+  with a remote set or objects without `vault.json`. Joining rules: [sync](../../docs/architecture/sync.md).
+- `VaultStore` stamps each write with the version in memory as its parent, except stale saves
+  (`put_unrelated`) (ADR 0013). Whatever
+  replaces that version must call `VaultStore::holds`. Chains live in RAM; never save them.
+- A record that cannot be written back whole is `Read::Newer` (`load.rs`). `VaultStore` never
+  writes over a file it does not hold; `unreadable_files` counts them (ADR 0014).
+- The UI gets problems it explains itself as `SyncStatus.problem`, never as wording.
+- Rounds and connects see the place through `wa_sync::Versioned` (only `v2/`); another
+  format's vault there sets `SyncStatus.other_versions`, and a join with only that is refused.
+  Files a round could not read or write go to `SyncStatus.failed_files` (vault paths only).
+- Vault files are never deleted (ADR 0012). A remote without `vault.json` stops the round,
+  unless `RemoteConfig::fresh`. Header bytes are checked in `Sink::check`, not before.
+- Dropbox without a token reports an error phase at once, so the UI offers to link again. Passphrase and recovery calls wipe the request JSON.
 - When sync brings a new `vault.json`, the open vault re-reads it (`reread_header`) or locks.
 - The session mutex is never held across network I/O. The round lock serializes rounds and
-  remote changes; a new remote always starts with an empty sync base (an old one deletes).
-- A remote holding another vault id is refused. Conflict "theirs" is stored before `Ok`.
+  remote changes; the sync base survives only if `location` (Dropbox app key + account) matches.
+- A remote holding another vault is refused. A version is stored before `keep` answers `Ok`,
+  in a copy that is checked on disk to hold exactly it (`keep.rs`, `is_copy_of`);
+  files in `local/conflicts/` are removed only after their import.
 - Logs and errors carry counts and categories only: no text, titles, paths, tokens.
 
 ## Tests and pitfalls
 
-`cargo test -p wa-app --locked` (37 tests, ~1 s; `tests/canary.rs` greps every file for secrets). Desktop build:
+`cargo test -p wa-app --locked` (about 130 tests, ~40 s; `tests/editor*.rs` and `screen.rs` drive the real save queue, more seeds with `WA_EDITOR_CASES`; `rescue.rs` saves to purged pages; `prefix.rs` the format folder; `golden/` the fixtures; joins use `tests/remote.rs`, never the network; `tests/canary.rs` greps every file for secrets). Desktop build:
 `cd crates/app && cargo tauri build --debug --no-bundle -- --locked`.
 
 - `shell::context` carries the crate's one `#[expect]`: `generate_context!` expands to

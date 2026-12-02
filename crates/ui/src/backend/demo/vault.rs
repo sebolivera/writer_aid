@@ -48,6 +48,11 @@ fn create(demo: &mut Demo, request: &Request) -> Result<Value, ApiError> {
     if demo.session != SessionState::NoVault {
         return Err(ApiError::Invalid("a vault already exists".to_owned()));
     }
+    if demo.sync.remote != wa_api::RemoteKind::None {
+        return Err(ApiError::Invalid(
+            "this device is joining a vault. Finish joining, or disconnect first".to_owned(),
+        ));
+    }
     if call.passphrase.trim().is_empty() {
         return Err(ApiError::Invalid("the passphrase is empty".to_owned()));
     }

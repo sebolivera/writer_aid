@@ -1,0 +1,2 @@
+# Golden fixtures are compared byte for byte.
+crates/app/fixtures/golden/** -text

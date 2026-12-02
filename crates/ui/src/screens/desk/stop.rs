@@ -141,6 +141,7 @@ fn remember(data: DeskData, text: String, page: Option<PageId>) {
         text,
         written: clock::now(),
         page,
+        extra: wa_domain::Extra::new(),
     };
     data.bridge.update(|reply| match reply {
         Some((current, _last)) => *current = Some(note),

@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Install toolchain
         run: rustup toolchain install
       - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
@@ -50,6 +51,7 @@ jobs:
       - run: typos
       - run: cargo xtask budget
       - run: cargo xtask sizes
+      - run: cargo xtask fixtures
       - run: zizmor --offline --persona pedantic .github/
       - run: actionlint
 

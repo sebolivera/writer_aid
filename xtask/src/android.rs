@@ -1,4 +1,7 @@
-//! `cargo xtask android build|install|run|shot NAME`.
+//! `cargo xtask android build|install|run|shot NAME` for debug builds, and `release` and
+//! `install-release` for real vaults.
+
+mod release;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -48,7 +51,7 @@ fn adb(args: &[&str]) -> Command {
     with_env(cmd(&sdk_tool("platform-tools/adb", "adb"), args))
 }
 
-/// The most recently built APK under `dir` (older split or universal builds may sit next to it).
+/// The most recently built debug APK under `dir`, never a release one (older split or universal builds may sit next to it).
 fn find_apk(dir: &Path) -> Option<PathBuf> {
     let mut found: Vec<(SystemTime, PathBuf)> = Vec::new();
     collect_apks(dir, &mut found);
@@ -66,7 +69,7 @@ fn collect_apks(dir: &Path, found: &mut Vec<(SystemTime, PathBuf)>) {
         let path = entry.path();
         if path.is_dir() {
             collect_apks(&path, found);
-        } else if path.extension().is_some_and(|ext| ext == "apk") {
+        } else if is_debug_apk(&path) {
             let modified = entry
                 .metadata()
                 .and_then(|meta| meta.modified())
@@ -74,6 +77,12 @@ fn collect_apks(dir: &Path, found: &mut Vec<(SystemTime, PathBuf)>) {
             found.push((modified, path));
         }
     }
+}
+
+/// Whether `path` is an APK in Gradle's `debug` output folder.
+fn is_debug_apk(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| ext == "apk")
+        && path.parent().is_some_and(|dir| dir.ends_with("debug"))
 }
 
 fn build() -> Result<(), Failure> {
@@ -88,7 +97,7 @@ fn build() -> Result<(), Failure> {
 
 fn install() -> Result<(), Failure> {
     let apk = find_apk(&root().join(APK_DIR))
-        .ok_or_else(|| Failure::new(GATE, "no APK found; run `cargo xtask android build`"))?;
+        .ok_or_else(|| Failure::new(GATE, "no debug APK found; run `cargo xtask android build`"))?;
     let path = apk.display().to_string();
     run_cmd(GATE, &mut adb(&["install", "-r", &path]))
 }
@@ -181,6 +190,8 @@ pub(crate) fn run(args: &[String]) -> Result<(), Failure> {
     match args.first().map(String::as_str) {
         Some("build") => build(),
         Some("install") => install(),
+        Some("release") => release::release(args.get(1..).unwrap_or_default()),
+        Some("install-release") => release::install(),
         Some("run") => run_app(),
         Some("shot") => match args.get(1) {
             Some(name) => shot(name),
@@ -188,7 +199,23 @@ pub(crate) fn run(args: &[String]) -> Result<(), Failure> {
         },
         Some(_) | None => Err(Failure::new(
             GATE,
-            "usage: cargo xtask android build|install|run|shot NAME",
+            "usage: cargo xtask android build|install|run|shot NAME|release|install-release",
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::is_debug_apk;
+
+    #[test]
+    fn install_never_picks_a_release_apk() {
+        let debug = "universal/debug/app-universal-debug.apk";
+        assert!(is_debug_apk(Path::new(debug)), "debug");
+        let release = "universal/release/app-universal-release-unsigned.apk";
+        assert!(!is_debug_apk(Path::new(release)), "release");
+        assert!(!is_debug_apk(Path::new("universal/debug/out.json")), "json");
     }
 }

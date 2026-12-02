@@ -1,6 +1,6 @@
-//! Envelope v1: the encrypted, padded container that holds every object.
+//! Envelope v2: the encrypted, padded container that holds every object.
 //!
-//! `"WAV1" | kind | vault id | object id | nonce | ciphertext ‖ tag`; the 61 header
+//! `"WAV2" | kind | vault id | object id | nonce | ciphertext ‖ tag`; the 61 header
 //! bytes are the AAD. See `docs/architecture/vault-format.md`.
 
 #[cfg(test)]
@@ -14,7 +14,9 @@ use crate::error::VaultError;
 use crate::keys::{self, ObjectKey};
 use crate::padding::{self, LENGTH_PREFIX, MAX_PAYLOAD, MIN_PADDED};
 
-const MAGIC: [u8; 4] = *b"WAV1";
+const MAGIC: [u8; 4] = *b"WAV2";
+/// What the magic of every format starts with.
+const FAMILY: &[u8] = b"WAV";
 const NONCE_LEN: usize = 24;
 const TAG_LEN: usize = 16;
 
@@ -85,6 +87,11 @@ impl Address {
         let (header, _) = envelope.split_first_chunk::<HEADER_LEN>()?;
         parse_header(header).map(|(address, _)| address)
     }
+}
+
+/// Whether `bytes` are an envelope of an older or newer format.
+pub fn is_other_format(bytes: &[u8]) -> bool {
+    bytes.starts_with(FAMILY) && !bytes.starts_with(&MAGIC)
 }
 
 fn parse_header(header: &[u8; HEADER_LEN]) -> Option<(Address, [u8; NONCE_LEN])> {

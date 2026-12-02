@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use leptos::html;
 use leptos::prelude::{
-    Effect, Get, GetUntracked, LocalStorage, NodeRef, RwSignal, Set, SetValue, StoredValue,
+    Effect, Get, GetUntracked, LocalStorage, Memo, NodeRef, RwSignal, Set, SetValue, StoredValue,
     UpdateValue, With, document, on_cleanup,
 };
 use wasm_bindgen::closure::Closure;
@@ -20,6 +20,10 @@ use crate::backend::LocalFuture;
 use crate::layout::Shell;
 use crate::state::AppState;
 
+/// Shown when what was typed went into a new page, because this one was deleted elsewhere.
+const RESCUED: &str =
+    "This page was deleted on another device. Your writing is safe in a new page, tagged conflict.";
+
 /// Mounts the editor into `node`, wires it to the page, and tears it down on unmount.
 pub fn wire(
     app: AppState,
@@ -30,6 +34,7 @@ pub fn wire(
 ) -> EditorRef {
     let editor = EditorRef::new();
     let ready = RwSignal::new(false);
+    let moving = Rc::clone(&go);
     node.on_load(move |el| {
         let config = settings(app, shell);
         let mounted = editor::mount(&el, &config, move |event| {
@@ -53,13 +58,7 @@ pub fn wire(
             editor.titles(&json);
         }
     });
-    Effect::new(move |_| {
-        if let Some((id, saved)) = saver::last()
-            && state.id.get_untracked() == Some(id)
-        {
-            state.words.set(saved.words);
-        }
-    });
+    follow_saves(app, state, moving);
     Effect::new(move |_| {
         if let Some((id, status)) = changes::take_status()
             && state.id.get_untracked() == Some(id)
@@ -67,8 +66,32 @@ pub fn wire(
             state.edit(app, false, |meta| meta.status = Some(status));
         }
     });
+    let synced = Memo::new(move |_| app.sync.with(|sync| sync.as_ref()?.last_success));
+    Effect::new(move |before: Option<_>| {
+        let now = synced.get();
+        if before.is_some_and(|before| before != now) {
+            state.refresh(app, editor);
+        }
+        now
+    });
     guard(app, state, editor);
     editor
+}
+
+/// Shows the word count of each save of the page on screen, and follows a save that went
+/// into a new page because this one was deleted elsewhere.
+fn follow_saves(app: AppState, state: PageState, go: Go) {
+    Effect::new(move |_| {
+        if let Some((id, saved)) = saver::last()
+            && state.id.get_untracked() == Some(id)
+        {
+            state.words.set(saved.words);
+            if let Some(to) = saved.moved_to {
+                app.toasts.show(RESCUED);
+                go(&format!("/page/{to}"));
+            }
+        }
+    });
 }
 
 /// The editor settings for the current preferences, theme and focus mode (tracked).
@@ -101,6 +124,7 @@ fn guard(app: AppState, state: PageState, editor: EditorRef) {
         state.flush(app, editor);
         lastopen::flush(app);
         editor.destroy();
+        saver::close();
         app.before_lock.set_value(None);
         app.current_page.set(None);
         if let Some(callback) = listener.try_update_value(Option::take).flatten() {

@@ -16,7 +16,7 @@ The xtask sets the three variables when they are missing. See [getting started](
 | Command | What it does |
 |---|---|
 | `cargo xtask android build` | UI with `trunk build --release`, then a universal debug APK for x86_64 + aarch64 |
-| `cargo xtask android install` | `adb install -r` of the newest APK under `crates/app/gen/android/app/build/outputs/apk/` |
+| `cargo xtask android install` | `adb install -r` of the newest **debug** APK under `crates/app/gen/android/app/build/outputs/apk/` |
 | `cargo xtask android run` | Boots `wa_phone` if no device is up, installs, launches |
 | `cargo xtask android shot NAME` | Screenshot to `target/shots/android-NAME.png` |
 
@@ -24,40 +24,44 @@ Debug builds only open synthetic vaults ([ADR 0009](../adr/0009-dev-vault-fence.
 `/data/user/0/dev.writeraid.app/dev/`, a new vault gets the demo world, and the privacy shield starts off.
 Logs: `adb logcat --pid=$(adb shell pidof dev.writeraid.app)`. Web inspector: `chrome://inspect` (debug only).
 
-## Install on your phone over USB
+## Debug or release?
 
-1. Settings → About phone → tap *Build number* seven times; then Developer options → *USB debugging*.
-2. Plug in, accept the computer's key on the phone, check with `adb devices`.
-3. `adb install -r writer-aid.apk` (`-r` keeps the app's data).
+| | Debug (`build`, `install`, `run`) | Release (`release`, `install-release`) |
+|---|---|---|
+| Vaults | Synthetic only, in `dev/`; **cannot open or join your real vault** | Real only |
+| Signed with | Android's debug key | Your own key |
+| Use | Emulator and development | Your phone |
 
-Google's developer verification (from 2026, worldwide in 2027) blocks apps of unregistered developers on
-certified phones, but installs over `adb` stay allowed: keep installing Writer Aid this way
-([ADR 0010](../adr/0010-android-hardening.md)).
+## Release APK for your phone
 
-## Release APK signed with your own key
-
-Release builds open only real vaults, derive keys at full cost and start with the privacy shield on.
+Create the key once, outside the repository. `keytool` asks for a password: keep it in your
+password manager.
 
 ```sh
-# Once: create the key (asks for a password; keep it in your password manager)
+mkdir -p ~/keys
 keytool -genkeypair -v -keystore ~/keys/writer-aid.jks -alias writer-aid \
   -keyalg RSA -keysize 4096 -validity 10000
-# Each release: build for phones, align, sign, check, install
-cd crates/app && cargo tauri android build --apk --target aarch64 -- --locked
-APK=gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
-BT=~/Android/Sdk/build-tools/37.0.0
-$BT/zipalign -f -P 16 4 "$APK" /tmp/wa-aligned.apk
-$BT/apksigner sign --ks ~/keys/writer-aid.jks --ks-key-alias writer-aid \
-  --out ~/writer-aid.apk /tmp/wa-aligned.apk
-$BT/apksigner verify --print-certs ~/writer-aid.apk
-adb install -r ~/writer-aid.apk
 ```
 
-- Keep **two offline backups** of the keystore (for example two USB sticks in two places) and its password.
-  Android only installs an update signed with the same key: without it you must uninstall, which deletes
-  the phone's copy of the vault.
-- Never commit it: `*.jks`, `*.keystore`, `key.properties` and `keystore.properties` are git-ignored.
-  Nothing in the repository needs the key; signing happens outside Gradle.
+On the phone, once: Settings → About phone → tap *Build number* seven times, then Developer
+options → *USB debugging*. Plug in, accept the computer's key, and check with `adb devices`.
+
+| Each release | What it does |
+|---|---|
+| `cargo xtask android release --ks ~/keys/writer-aid.jks` | Locked aarch64 release build, `zipalign -P 16`, `apksigner sign` and `verify`; writes `target/android/writer-aid.apk` (`--alias` if yours is not `writer-aid`) |
+| `cargo xtask android install-release` | `adb install -r` of exactly that APK; keeps the app's data |
+
+- `apksigner` asks for the password on the terminal. It is never an argument, variable or file.
+- If a debug build (or another key) is installed, the install fails. **Uninstalling deletes the
+  phone's vault**, so it never happens automatically: sync first, and check the other device.
+- Keep **two offline backups** of the keystore (for example two USB sticks in two places) and its
+  password. Android only installs updates signed with the same key.
+- Never commit it: `release` refuses a keystore in the repository, and `*.jks` and `*.keystore`
+  are git-ignored.
+- Then choose **Join my existing vault**: [Dropbox setup](dropbox-setup.md).
+
+Google's developer verification (from 2026, worldwide in 2027) blocks apps of unregistered developers on
+certified phones, but installs over `adb` stay allowed ([ADR 0010](../adr/0010-android-hardening.md)).
 
 ## Hardening ([ADR 0010](../adr/0010-android-hardening.md))
 
@@ -66,15 +70,16 @@ adb install -r ~/writer-aid.apk
 | Manifest | `allowBackup=false`, `fullBackupContent=false`, `dataExtractionRules` excluding every domain from cloud backup and device transfer, WebView metrics opt-out, `adjustResize`, only `INTERNET` (androidx adds its app-private, signature-level receiver permission; kept) |
 | WebView | Autofill and content capture off, Safe Browsing off (local content only), no Share / Web search / Process text in the selection menu |
 | Insets | The WebView ends at the keyboard's top edge (the page shrinks, nothing hides under the keyboard); `--wa-safe-top`, `--wa-safe-bottom`, `--wa-safe-left`, `--wa-safe-right` and `--wa-keyboard-inset` (0) are set on `<html>` in CSS px. The WebView's `env(safe-area-inset-bottom)` stays 0 above the gesture bar: use the variables |
-| Back | Tauri's app plugin sends system back to the UI: close the sheet, else go back, else leave the app |
+| Back | Tauri's app plugin sends system back to the UI. It closes the top dialog, sheet or menu first. While unlocking or joining it goes to the previous step (from the Dropbox code to the App key; the sign-in is kept), and leaves the app only from Welcome or the locked vault. It stays on the 24 recovery words, during a running create, recover or connect, and on an unfinished join. Elsewhere: go back, else leave the app |
 | Lock | The vault locks after 60 s in the background (Rust side) |
 
 ## Privacy shield
 
 `FLAG_SECURE` hides the app from screenshots, screen recordings, the recent-apps preview and on-screen
 assistants. It follows Settings → Security → *Privacy shield* (`privacy_shield` in
-`<data>/[dev/]local/settings.json`). With no settings file yet it is on in release builds and off in debug
-builds; an unreadable file turns it on. The activity reads the setting when it comes to the foreground
+`<data>/[dev/]v2/local/settings.json`; `SETTINGS` in `PrivacyShield.kt`, kept equal to `Paths::settings` by a
+test in `paths.rs`). With no settings file yet it is on in release builds and off in debug builds; an
+unreadable file turns it on. The activity reads the setting when it comes to the foreground
 (and when it leaves), so **a change applies when the app comes back to the foreground**: switch to another
 app and back. In debug builds, saving any setting stores the switch as shown; turn it off before taking
 screenshots, or they come out black.

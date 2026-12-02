@@ -5,6 +5,7 @@
 @import url("app-writing-binder.css");
 @import url("app-writing-outline.css");
 @import url("app-writing-wiki.css");
+@import url("app-writing-thumbs.css");
 
 /* The page's top bar: breadcrumb over an editable title, then status, words, saving. */
 .wa-page-bar__head {
@@ -110,7 +111,6 @@
   padding-inline: 0.45em;
 }
 
-
 .wa-page-save--failed {
   color: var(--md-sys-color-error);
   font: inherit;
@@ -188,46 +188,3 @@
   background-color: transparent;
 }
 
-/* The thumb bar rides on the phone keyboard while the text has focus; the tools scroll
-   sideways on narrow phones, "hide keyboard" stays at the end. */
-.wa-page-thumbs {
-  bottom: calc(var(--wa-keyboard-inset, 0px) + var(--wa-inset-bottom));
-  gap: 0;
-  padding-inline: 0;
-  overflow: hidden;
-}
-
-.wa-page-thumbs__tools {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  min-width: 0;
-  height: 100%;
-  padding-inline-start: max(var(--wa-space-1), var(--wa-inset-left));
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.wa-page-thumbs .wa-thumbbar__btn {
-  flex: 1 0 var(--wa-size-target);
-  min-width: var(--wa-size-target);
-  padding-inline: var(--wa-space-1);
-}
-
-.wa-page-thumbs .wa-page-thumbs__hide {
-  flex: none;
-  width: calc(56px + var(--wa-inset-right));
-  height: 100%;
-  padding-inline-end: var(--wa-inset-right);
-  border-inline-start: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 0;
-}
-
-.wa-app:has(.wa-page-thumbs) .wa-app__nav {
-  display: none;
-}
-
-.wa-app__main:has(> .wa-page-thumbs) {
-  padding-bottom: calc(var(--wa-size-thumbbar) + var(--wa-keyboard-inset, 0px)
-    + var(--wa-inset-bottom));
-}

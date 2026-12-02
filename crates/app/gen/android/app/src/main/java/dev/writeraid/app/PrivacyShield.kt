@@ -36,11 +36,17 @@ internal object PrivacyShield {
   }
 
   /**
-   * `<data dir>/[dev/]local/settings.json`: Tauri's `app_data_dir()` is the app's data folder
-   * (`/data/user/0/dev.writeraid.app`), and debug builds keep everything under `dev/`.
+   * The settings file below the app's data folder, as `Paths::settings` in Rust has it; a
+   * Rust test (`paths.rs`) fails when the two differ.
+   */
+  private val SETTINGS = listOf("v2", "local", "settings.json")
+
+  /**
+   * `<data dir>/[dev/]v2/local/settings.json`: Tauri's `app_data_dir()` is the app's data
+   * folder (`/data/user/0/dev.writeraid.app`), and debug builds keep everything under `dev/`.
    */
   private fun settingsFile(activity: Activity): File {
     val root = if (BuildConfig.DEBUG) File(activity.dataDir, "dev") else activity.dataDir
-    return File(File(root, "local"), "settings.json")
+    return SETTINGS.fold(root) { folder, part -> File(folder, part) }
   }
 }

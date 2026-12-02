@@ -5,22 +5,25 @@ use std::path::Path;
 use std::sync::{MutexGuard, PoisonError, TryLockError};
 
 use wa_api::{RemoteKind, SyncPhase, SyncStatus};
-use wa_sync::{Remote, SyncError, SyncReport, SyncState, sync_once};
+use wa_sync::{Remote, SyncError, SyncReport, SyncState, Versioned, sync_once};
 use wa_vault::fsx;
 
 use super::guard::{Guarded, Held};
+use super::join;
 use super::outcome;
 use super::sink::Sink;
-use super::{check_remote, emit_sync, failed_phase, open_remote, sync_reply};
+use super::{emit_sync, failed_phase, open_remote, problem_of, sync_reply};
 use crate::error::AppError;
+use crate::files;
 use crate::session::{Inner, Session, SessionManager, emit_session};
 
 /// Background rounds run at least this often while unlocked.
 const PERIOD_MS: i64 = 60_000;
 /// And this long after the last write, once writing pauses.
 const SETTLE_MS: i64 = 5_000;
-/// A round that made conflict copies runs once more, to upload them.
-const MAX_PASSES: usize = 2;
+/// A round that kept a copy or took a conflict file in runs again: the next one uploads
+/// that, and only then replaces or deletes what it was made of.
+const MAX_PASSES: usize = 4;
 
 /// What a round carries once the session lock is released.
 struct Job {
@@ -47,7 +50,7 @@ pub(crate) fn tick_sync(manager: &SessionManager) {
     }
 }
 
-/// Runs a round, and a second one if the first made conflict copies; answers the status.
+/// Runs a round, and more while one leaves work for the next; answers the status.
 ///
 /// `_rounds` proves the caller holds the round lock.
 pub(crate) fn round(manager: &SessionManager, _rounds: &MutexGuard<'_, ()>) -> SyncStatus {
@@ -91,21 +94,19 @@ fn prepare(manager: &SessionManager) -> Option<Job> {
         return None;
     }
     inner.sync.last_round = Some(now);
-    let remote = match inner
-        .session
-        .unlocked_mut()
-        .and_then(|open| open.live.take())
-    {
+    let remote = match inner.live.take() {
         Some(remote) => remote,
         None => match open_remote(&inner.remote, inner.token.as_ref()) {
             Ok(remote) => remote,
             Err(err) => {
                 inner.sync.phase = failed_phase(&err);
+                inner.sync.problem = problem_of(&err);
                 return None;
             },
         },
     };
     inner.sync.phase = SyncPhase::Syncing;
+    inner.sync.problem = None;
     let pending = pending(inner);
     Some(Job {
         remote,
@@ -116,38 +117,67 @@ fn prepare(manager: &SessionManager) -> Option<Job> {
 
 /// Runs the engine and records the outcome; true if it made conflict copies.
 ///
-/// The remote goes back to the open vault only if no lock happened meanwhile, so a
+/// The remote is kept for the next round only if no lock happened meanwhile, so a
 /// Dropbox token never outlives the session it was opened in.
 fn execute(manager: &SessionManager, mut job: Job) -> bool {
     let held: Held<'_> = RefCell::new(Some(manager.lock()));
     let outcome = engine(manager, &mut *job.remote, &held);
     let mut guard = held.into_inner().unwrap_or_else(|| manager.lock());
     let changed = outcome::conclude(manager, &mut guard, job.pending, &outcome);
-    let same_session = guard.locks == job.locks;
-    if let Some(open) = guard.session.unlocked_mut().filter(|_| same_session) {
-        open.live = Some(job.remote);
+    if guard.locks == job.locks {
+        guard.live = Some(job.remote);
     }
     drop(guard);
     if changed {
         emit_session(manager);
     }
     emit_sync(manager);
-    outcome.is_ok_and(|report| !report.conflicts.is_empty())
+    outcome.is_ok_and(|report| !report.conflicts.is_empty() || !report.merged.is_empty())
 }
 
-/// One `sync_once`, with the lock handed back around every remote call.
+/// One `sync_once`, with the lock handed back around every remote call. Once the remote
+/// holds the vault, an empty remote is never taken for a first upload again.
 fn engine<'m>(
     manager: &'m SessionManager,
     remote: &mut (dyn Remote + Send),
     held: &Held<'m>,
 ) -> Result<SyncReport, AppError> {
     let mut state = load_state(&manager.paths.sync_state())?;
+    let fresh = held
+        .borrow()
+        .as_ref()
+        .is_some_and(|inner| inner.remote.fresh);
     let mut guarded = Guarded::new(remote, &manager.inner, held);
-    check_remote(&mut guarded, &manager.paths.vault(), manager.fence)?;
-    let mut sink = Sink::new(held, &manager.paths, &manager.clock);
-    let report = sync_once(&manager.paths.vault(), &mut guarded, &mut state, &mut sink);
-    guarded.settle();
-    report.map_err(AppError::from)
+    let mut versioned = Versioned::new(&mut guarded);
+    let mut sink = Sink::new(held, manager, fresh);
+    let report = sync_once(
+        &manager.paths.vault(),
+        &mut versioned,
+        &mut state,
+        &mut sink,
+    );
+    let others = versioned.others();
+    if let Some(inner) = held.borrow_mut().as_mut() {
+        inner.sync.other_versions = others;
+    }
+    match (report, sink.refusal) {
+        (Err(SyncError::Refused), Some(why)) => Err(why),
+        (Err(SyncError::Vanished), _) => Err(join::vanished(&manager.paths)),
+        (Err(err), _) => Err(err.into()),
+        (Ok(report), _) => {
+            if let Some(inner) = held
+                .borrow_mut()
+                .as_mut()
+                .filter(|inner| inner.remote.fresh)
+            {
+                let mut config = inner.remote.clone();
+                config.fresh = false;
+                files::write_json(&manager.paths.remote(), &config)?;
+                inner.remote = config;
+            }
+            Ok(report)
+        },
+    }
 }
 
 /// Writes not uploaded yet, wherever they are counted now.
@@ -165,9 +195,6 @@ fn load_state(file: &Path) -> Result<SyncState, SyncError> {
         return loaded;
     }
     log::warn!("the sync state was damaged: comparing everything again");
-    fsx::remove_optional(file).map_err(|source| SyncError::Io {
-        path: file.to_path_buf(),
-        source,
-    })?;
+    fsx::remove_optional(file).map_err(|source| SyncError::io(file, source))?;
     SyncState::load(file)
 }

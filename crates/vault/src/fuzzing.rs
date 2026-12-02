@@ -3,7 +3,7 @@
 use wa_domain::VaultId;
 
 use crate::envelope::{self, Address, ObjectKind};
-use crate::header::Header;
+use crate::header::{Header, Profile};
 use crate::keys::MasterKey;
 use crate::padding::MAX_PAYLOAD;
 
@@ -20,7 +20,9 @@ const KINDS: [ObjectKind; 4] = [
 /// changes the payload, or a flipped bit goes unnoticed.
 pub fn open_envelope(data: &[u8]) -> bool {
     let vault = [1; 16];
-    let Ok(key) = MasterKey::from_bytes(&[7; 32]).object_key(&VaultId::from_bytes(vault)) else {
+    let Ok(key) =
+        MasterKey::from_bytes(&[7; 32]).object_key(&VaultId::from_bytes(vault), Profile::Synthetic)
+    else {
         return false;
     };
     let address = |kind| Address {

@@ -65,7 +65,7 @@ impl Vault {
     ///
     /// # Errors
     /// [`VaultError::NotFound`] without a header; [`VaultError::BadHeader`] or
-    /// [`VaultError::UnsupportedFormat`] when it cannot be used; I/O errors.
+    /// [`VaultError::OldFormat`] / [`VaultError::NewerFormat`] when it cannot be used; I/O errors.
     pub fn read_header(dir: &Path) -> Result<Header, VaultError> {
         let path = layout::header_path(dir);
         let bytes = layout::read_limited(&path, MAX_HEADER_LEN)?.ok_or(VaultError::NotFound)?;
@@ -85,7 +85,8 @@ impl Vault {
 
     /// Unlocks with the recovery phrase and replaces the passphrase.
     ///
-    /// A missing or unreadable header is rebuilt from the objects, marked [`Profile::Real`].
+    /// A missing or unreadable header is rebuilt from the objects,
+    /// whose key also tells the profile.
     ///
     /// # Errors
     /// [`VaultError::BadSecret`] if the phrase belongs to another vault,
@@ -177,13 +178,10 @@ impl Vault {
         envelope::open(&self.objects, &self.address(kind, id.as_bytes()), &bytes).map(Some)
     }
 
-    /// Deletes the object file of `id`; succeeds if it is already gone.
-    ///
-    /// # Errors
-    /// [`VaultError::NotStored`] for [`ObjectKind::Secret`]; I/O errors.
-    pub fn delete<K>(&self, kind: ObjectKind, id: &Id<K>) -> Result<(), VaultError> {
-        fsx::remove_optional(&layout::object_path(&self.dir, kind, id.as_bytes())?)?;
-        Ok(())
+    /// Whether there is a file for the object `id`, readable or not.
+    pub fn holds_file<K>(&self, kind: ObjectKind, id: &Id<K>) -> bool {
+        layout::object_path(&self.dir, kind, id.as_bytes())
+            .is_ok_and(|path| path.symlink_metadata().is_ok())
     }
 
     /// Raw ids of the objects of one kind, sorted; foreign and conflict files are skipped.
@@ -219,7 +217,7 @@ impl Vault {
     }
 
     fn assemble(dir: &Path, header: Header, master: MasterKey) -> Result<Self, VaultError> {
-        let objects = master.object_key(&header.vault_id())?;
+        let objects = master.object_key(&header.vault_id(), header.profile())?;
         Ok(Self {
             dir: dir.to_path_buf(),
             header,

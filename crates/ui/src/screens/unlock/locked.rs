@@ -2,23 +2,25 @@
 
 use leptos::ev::SubmitEvent;
 use leptos::prelude::{
-    AddAnyAttr, AriaAttributes, ClassAttribute, Effect, ElementChild, Get, GetUntracked, IntoView,
-    OnAttribute, RwSignal, Set, Signal, Track, component, view,
+    AddAnyAttr, AriaAttributes, ClassAttribute, Effect, ElementChild, Get, GetUntracked,
+    GlobalAttributes, IntoView, OnAttribute, RwSignal, Set, Show, Signal, Track, component, view,
 };
 use leptos::task::spawn_local;
 use wa_api::{ApiError, UnlockVault};
 
-use super::Step;
+use super::flow::{Flow, Step};
 use crate::components::{Button, ButtonStyle, FieldKind, TextField};
+use crate::platform::focus;
 use crate::state::{AppState, use_app};
 
 /// The unlock form.
 #[component]
 pub fn Locked(
-    /// The screen's step.
-    step: RwSignal<Step>,
+    /// The screen's state.
+    flow: Flow,
 ) -> impl IntoView {
     let app = use_app();
+    let (step, joined) = (flow.step, flow.joined);
     let passphrase = RwSignal::new(String::new());
     let wrong = RwSignal::new(false);
     let busy = RwSignal::new(false);
@@ -37,7 +39,12 @@ pub fn Locked(
     };
     view! {
         <form class="wa-unlock__step" on:submit=submit aria-labelledby="wa-locked-title">
-            <h2 class="wa-unlock__title" id="wa-locked-title">"Welcome back"</h2>
+            <h2 class="wa-unlock__title" id="wa-locked-title" tabindex="-1">
+                {move || if joined.get() { "Vault found" } else { "Welcome back" }}
+            </h2>
+            <Show when=move || joined.get()>
+                <p class="wa-unlock__text">"Enter the passphrase from your other device."</p>
+            </Show>
             <TextField
                 label="Passphrase"
                 value=passphrase
@@ -77,7 +84,10 @@ fn unlock(
                 passphrase.set(String::new());
                 app.refresh_session();
             },
-            Err(ApiError::BadSecret) => wrong.set(true),
+            Err(ApiError::BadSecret) => {
+                wrong.set(true);
+                focus::first_invalid();
+            },
             Err(error) => app.toasts.error(&error),
         }
         busy.set(false);

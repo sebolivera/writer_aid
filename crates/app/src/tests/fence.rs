@@ -122,7 +122,7 @@ fn a_release_build_refuses_a_synthetic_vault() {
 #[test]
 fn a_dev_build_never_syncs_a_real_vault() {
     let remote = tempfile::tempdir().unwrap();
-    make_vault(remote.path(), Profile::Real);
+    make_vault(&remote.path().join(wa_sync::FORMAT_DIR), Profile::Real);
     let device = Device::new(Fence::Dev);
     let connected = device.ask(&ConnectFolder {
         path: remote.path().to_str().unwrap().to_owned(),
@@ -153,8 +153,8 @@ fn a_dev_build_refuses_to_recover_a_real_vault_marked_synthetic_by_hand() {
         new_passphrase: "a new passphrase that must not land".to_owned(),
     });
     assert!(
-        matches!(recovered, Err(ApiError::Unsupported(_))),
-        "{recovered:?}"
+        matches!(recovered, Err(ApiError::BadSecret)),
+        "the key knows its profile: {recovered:?}"
     );
     assert_eq!(
         std::fs::read_to_string(&header).unwrap(),

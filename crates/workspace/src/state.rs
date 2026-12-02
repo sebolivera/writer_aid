@@ -2,7 +2,7 @@
 
 mod derived;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use wa_api::{ApiError, PageSummary};
 use wa_domain::{
@@ -26,8 +26,10 @@ pub(crate) struct State {
     /// The writer's UTC offset, fixed by the first `stats.week` after unlock (the desk
     /// sends it at once); word counts use UTC before that.
     pub(crate) utc_offset: Option<i32>,
-    /// Pages whose current version came from sync rather than from a call here.
-    pub(crate) synced: BTreeSet<PageId>,
+    /// Conflict copies made by saves, until the app asks for them.
+    pub(crate) copies: Vec<PageId>,
+    /// The last version of each page purged since unlock, for text typed on it later.
+    pub(crate) gone: BTreeMap<PageId, Page>,
     pub(crate) index: Index,
     pub(crate) derived: Derived,
 }
@@ -43,7 +45,8 @@ impl State {
             me,
             device_name,
             utc_offset: None,
-            synced: BTreeSet::new(),
+            copies: Vec::new(),
+            gone: BTreeMap::new(),
             index: Index::new(),
             derived: Derived::default(),
         };
@@ -111,6 +114,7 @@ impl State {
                 days: BTreeMap::new(),
                 bridge: None,
                 last_open: None,
+                extra: wa_domain::Extra::new(),
             });
         device.name.clone_from(&self.device_name);
         device
@@ -128,7 +132,6 @@ impl State {
             self.index.upsert(search_doc(&page));
         }
         self.tombstones.remove(&page.id);
-        self.synced.remove(&page.id);
         self.pages.insert(page.id, page);
     }
 
@@ -136,19 +139,15 @@ impl State {
     pub(crate) fn forget(&mut self, id: PageId) {
         if let Some(old) = self.pages.remove(&id) {
             self.derived.remove(&old);
+            self.gone.insert(id, old);
         }
-        self.synced.remove(&id);
         self.index.remove(id);
     }
 
     /// Applies a record that sync brought in.
     pub(crate) fn apply(&mut self, record: PageRecord) {
         match record {
-            PageRecord::Live(page) => {
-                let id = page.id;
-                self.commit(*page);
-                self.synced.insert(id);
-            },
+            PageRecord::Live(page) => self.commit(*page),
             PageRecord::Gone(tombstone) => {
                 self.forget(tombstone.id);
                 self.tombstones.insert(tombstone.id, *tombstone);

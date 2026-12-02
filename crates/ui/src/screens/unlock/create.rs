@@ -5,12 +5,14 @@ use leptos::prelude::{
     AddAnyAttr, AriaAttributes, ClassAttribute, ElementChild, Get, GetUntracked, IntoView, Memo,
     OnAttribute, RwSignal, Set, Signal, With, component, view,
 };
-use leptos::task::spawn_local;
 use wa_api::CreateVault;
 
-use super::Step;
+use super::flow::{Flow, Step};
 use super::rules::{self, Strength};
-use crate::components::{Button, ButtonStyle, FieldKind, TextField};
+use super::title::StepTitle;
+use crate::components::{Button, FieldKind, TextField};
+use crate::platform::focus;
+use crate::screens::settings::sync::attempt::AttemptError;
 use crate::state::{AppState, use_app};
 
 /// A passphrase typed twice, with the live rule hint.
@@ -31,6 +33,9 @@ impl Pair {
         let first = self.first.get_untracked();
         let fine =
             rules::strength(&first) == Strength::Enough && first == self.again.get_untracked();
+        if !fine {
+            focus::first_invalid();
+        }
         fine.then_some(first)
     }
 
@@ -79,55 +84,45 @@ pub fn NewPassphrase(
 /// Choose a passphrase, then create the vault and show its recovery words.
 #[component]
 pub fn Create(
-    /// The screen's step.
-    step: RwSignal<Step>,
-    /// Receives the new vault's recovery words.
-    words: RwSignal<Vec<String>>,
+    /// The screen's state; it receives the new vault's recovery words.
+    flow: Flow,
 ) -> impl IntoView {
     let app = use_app();
     let pair = Pair::default();
-    let busy = RwSignal::new(false);
+    let attempt = flow.create;
+    let busy = attempt.busy;
+    attempt.error.set(None);
     let submit = move |event: SubmitEvent| {
         event.prevent_default();
-        if let Some(passphrase) = pair.checked().filter(|_text| !busy.get_untracked()) {
-            create(app, passphrase, pair, busy, (step, words));
+        if let Some(passphrase) = pair.checked() {
+            create(app, passphrase, pair, flow);
         }
     };
     view! {
         <form class="wa-unlock__step" on:submit=submit aria-labelledby="wa-create-title">
-            <h2 class="wa-unlock__title" id="wa-create-title">"Choose a passphrase"</h2>
+            <StepTitle flow=flow id="wa-create-title" title="Choose a passphrase" />
             <p class="wa-unlock__text">
-                "It opens your writing on this device. Nobody can reset it, so pick words you will remember."
+                "It opens your writing on every device you join. Nobody can reset it, so pick words you will remember."
             </p>
             <NewPassphrase pair=pair label="Passphrase" autofocus=true />
+            <AttemptError attempt=attempt />
             <div class="wa-unlock__actions">
                 <Button submit=true attr:disabled=move || busy.get()>
                     {move || if busy.get() { "Creating…" } else { "Create vault" }}
                 </Button>
-                <Button variant=ButtonStyle::Text on:click=move |_| step.set(Step::Start)>"Back"</Button>
             </div>
         </form>
     }
 }
 
-fn create(
-    app: AppState,
-    passphrase: String,
-    pair: Pair,
-    busy: RwSignal<bool>,
-    (step, words): (RwSignal<Step>, RwSignal<Vec<String>>),
-) {
-    busy.set(true);
-    spawn_local(async move {
-        match app.call(&CreateVault { passphrase }).await {
-            Ok(created) => {
+fn create(app: AppState, passphrase: String, pair: Pair, flow: Flow) {
+    flow.create
+        .run(app, &CreateVault { passphrase }, move |created| {
+            if let Ok(created) = created {
                 pair.clear();
-                words.set(created.recovery_phrase);
-                step.set(Step::Words);
+                flow.words.set(created.recovery_phrase);
+                flow.step.set(Step::Words);
                 app.refresh_session();
-            },
-            Err(error) => app.toasts.error(&error),
-        }
-        busy.set(false);
-    });
+            }
+        });
 }

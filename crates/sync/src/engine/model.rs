@@ -1,24 +1,62 @@
-//! Property test: two replicas and one remote converge, and no write is lost.
+//! Property test: three devices and one remote converge, whatever goes missing.
 //!
-//! A write may only disappear when a replica that showed it was later changed on purpose
-//! (edited or deleted there). Every other write must end up in the final files or in a
-//! sink. The header is excluded from that check: by design its remote version wins.
+//! Versions carry real lineage, and conflict copies are real files. Every text, in every
+//! place, has to exist exactly as it was, and **text that reached the remote never leaves
+//! it**, until a writer who had it open in that place replaced it. That only excuses a text
+//! while its replacement exists. Losses and backups destroy what they destroy, and nothing
+//! more. A page with a tombstone left anywhere ends up purged, only conflict files are ever
+//! deleted, every passphrase still works, and the rounds become quiet.
 
 use proptest::prelude::*;
-use tempfile::TempDir;
 
-use crate::testkit::{Replica, page};
-use crate::{Fault, MemoryRemote, SyncError};
+use super::model_world::World;
+use crate::Fault;
+use crate::layout::HEADER;
+use crate::testkit::{GONE, passphrases, text};
 
-/// Paths touched: three pages and the header.
-const SLOTS: usize = 4;
+/// How many devices there are.
+pub(super) const DEVICES: usize = 3;
 
+/// Pages created by the operations.
+pub(super) const SLOTS: usize = 3;
+
+/// One thing that happens to a device, the remote or the sync between them.
 #[derive(Debug, Clone)]
-enum Op {
+pub(super) enum Op {
     Write(usize, usize),
-    Delete(usize, usize),
+    /// An edit by something that drops the stamp, or leaves the old one.
+    BadStamp(usize, usize, bool),
+    Purge(usize, usize),
+    /// A writer edits or purges a conflict copy.
+    EditCopy(usize, usize),
+    PurgeCopy(usize, usize),
     Sync(usize),
+    /// A round without the key.
+    Locked(usize),
     Fail(Fault),
+    /// The round stops after this many more remote calls.
+    Cut(usize),
+    /// Any one object vanishes, conflict copies included.
+    LoseLocal(usize, usize),
+    LoseRemote(usize),
+    LoseLocalHeader(usize),
+    /// The base is lost, as after relinking a location nothing proves.
+    LoseBase(usize),
+    Restart(usize),
+    /// A copy of the device's files, and going back to one, with or without its base.
+    Backup(usize),
+    Restore(usize, bool),
+    /// The second device becomes a clone of the first.
+    Clone(usize, usize),
+    /// The device starts over as a join that is not opened yet, and is opened.
+    Rejoin(usize),
+    Open(usize),
+    /// A round while the remote is wiped, lost its header, or gets another one.
+    Wiped(usize),
+    Headless(usize),
+    Swapped(usize, &'static [u8], usize),
+    Passphrase(usize),
+    Shadow(usize),
 }
 
 fn op() -> impl Strategy<Value = Op> {
@@ -27,93 +65,55 @@ fn op() -> impl Strategy<Value = Op> {
         Just(Fault::Conflict),
         Just(Fault::LostReply)
     ];
+    let device = || 0..DEVICES;
+    let at = || (0..DEVICES, 0..SLOTS);
+    let header = prop_oneof![Just(&b"foreign"[..]), Just(&b"damaged"[..])];
+    let damage = prop_oneof![
+        2 => (device(), 0..8_usize).prop_map(|(a, b)| Op::LoseLocal(a, b)),
+        3 => (0..8_usize).prop_map(Op::LoseRemote),
+        1 => device().prop_map(Op::LoseLocalHeader),
+        1 => device().prop_map(Op::LoseBase),
+        1 => device().prop_map(Op::Restart),
+        1 => device().prop_map(Op::Backup),
+        1 => (device(), any::<bool>()).prop_map(|(a, b)| Op::Restore(a, b)),
+        1 => (device(), device()).prop_map(|(a, b)| Op::Clone(a, b)),
+        2 => device().prop_map(Op::Rejoin),
+    ];
+    let location = prop_oneof![
+        device().prop_map(Op::Wiped),
+        device().prop_map(Op::Headless),
+        (device(), header, 0..6_usize).prop_map(|(a, b, c)| Op::Swapped(a, b, c)),
+    ];
     prop_oneof![
-        4 => (0..2_usize, 0..SLOTS).prop_map(|(replica, slot)| Op::Write(replica, slot)),
-        2 => (0..2_usize, 0..SLOTS).prop_map(|(replica, slot)| Op::Delete(replica, slot)),
-        4 => (0..2_usize).prop_map(Op::Sync),
+        8 => at().prop_map(|(replica, slot)| Op::Write(replica, slot)),
+        2 => (at(), any::<bool>()).prop_map(|((a, b), c)| Op::BadStamp(a, b, c)),
+        1 => at().prop_map(|(replica, slot)| Op::Purge(replica, slot)),
+        3 => at().prop_map(|(a, b)| Op::EditCopy(a, b)),
+        2 => at().prop_map(|(a, b)| Op::PurgeCopy(a, b)),
+        14 => device().prop_map(Op::Sync),
+        2 => device().prop_map(Op::Open),
+        1 => device().prop_map(Op::Locked),
         1 => fault.prop_map(Op::Fail),
+        2 => (0..10_usize).prop_map(Op::Cut),
+        7 => damage,
+        2 => location,
+        1 => device().prop_map(Op::Passphrase),
+        1 => (0..SLOTS).prop_map(Op::Shadow),
     ]
 }
 
-fn slot_path(slot: usize) -> String {
-    if slot + 1 == SLOTS {
-        "vault.json".to_owned()
-    } else {
-        page(slot)
-    }
-}
-
-struct Written {
-    path: String,
-    content: Vec<u8>,
-    replaced_on_purpose: bool,
-}
-
-struct World {
-    _dir: TempDir,
-    remote: MemoryRemote,
-    replicas: Vec<Replica>,
-    writes: Vec<Written>,
-}
-
-impl World {
-    fn new() -> Self {
-        let dir = tempfile::tempdir().unwrap();
-        let replicas = vec![Replica::new(dir.path(), "a"), Replica::new(dir.path(), "b")];
-        Self {
-            _dir: dir,
-            remote: MemoryRemote::new(),
-            replicas,
-            writes: Vec::new(),
-        }
-    }
-
-    fn apply(&mut self, op: &Op) {
-        match *op {
-            Op::Write(replica, slot) => {
-                let path = slot_path(slot);
-                self.replace(replica, &path);
-                let content = format!("write {} on {replica}", self.writes.len()).into_bytes();
-                self.replicas[replica].write(&path, &content);
-                self.writes.push(Written {
-                    path,
-                    content,
-                    replaced_on_purpose: false,
-                });
-            },
-            Op::Delete(replica, slot) => {
-                let path = slot_path(slot);
-                self.replace(replica, &path);
-                self.replicas[replica].remove(&path);
-            },
-            Op::Sync(replica) => match self.replicas[replica].sync(&mut self.remote) {
-                Ok(_) | Err(SyncError::Offline(_)) => {},
-                Err(err) => panic!("sync failed: {err}"),
-            },
-            Op::Fail(fault) => self.remote.fail_next(fault),
-        }
-    }
-
-    /// The version `replica` shows for `path` is about to be changed on purpose.
-    fn replace(&mut self, replica: usize, path: &str) {
-        let Some(shown) = self.replicas[replica].read(path) else {
-            return;
-        };
-        for written in &mut self.writes {
-            if written.path == path && written.content == shown {
-                written.replaced_on_purpose = true;
-            }
-        }
-    }
-
-    fn is_kept(&self, written: &Written) -> bool {
-        let entry = (written.path.clone(), written.content.clone());
-        self.remote.content(&written.path) == Some(written.content.as_slice())
-            || self
-                .replicas
-                .iter()
-                .any(|replica| replica.kept.0.contains(&entry))
-    }
+/// A stale copy is put back on the remote, then edited, before the other device syncs.
+fn stale_edit() -> impl Strategy<Value = Vec<Op>> {
+    let again = prop::collection::vec(op(), 0..12);
+    (0..DEVICES, 0..SLOTS, again).prop_map(|(new, slot, rest)| {
+        let old = (new + 1) % DEVICES;
+        let mut ops = vec![Op::Write(new, slot), Op::Sync(new), Op::Sync(old)];
+        ops.extend([Op::Write(new, slot), Op::Sync(new)]);
+        ops.extend((0..4).map(Op::LoseRemote));
+        ops.extend([Op::Sync(old), Op::Write(old, slot), Op::Sync(old)]);
+        ops.extend(rest);
+        ops
+    })
 }
 
 fn run(ops: &[Op]) {
@@ -122,34 +122,47 @@ fn run(ops: &[Op]) {
         world.apply(op);
     }
     world.remote.heal();
-    for replica in [0, 1, 0, 1] {
-        world.replicas[replica].sync(&mut world.remote).unwrap();
+    let purged = world.purged();
+    for replica in (0..DEVICES).cycle().take(DEVICES * 10) {
+        world.apply(&Op::Sync(replica));
+        world.apply(&Op::Open(replica));
     }
-    let remote = world.remote.snapshot();
-    for replica in &world.replicas {
-        assert_eq!(replica.files(), remote, "replica equals the remote");
-    }
-    for written in &world.writes {
-        let must_survive = !written.replaced_on_purpose && written.path != "vault.json";
-        assert!(
-            !must_survive || world.is_kept(written),
-            "lost a write to {}",
-            written.path
-        );
-    }
+    let remote = world.remote.inner.snapshot();
     for replica in &mut world.replicas {
-        assert!(
-            replica.sync(&mut world.remote).unwrap().is_empty(),
-            "converged rounds are quiet"
-        );
+        assert!(replica.files() == remote, "replica equals the remote");
+        let last = replica.sync(&mut world.remote).unwrap();
+        assert!(last.is_empty(), "converged rounds are quiet: {last:?}");
+    }
+    assert!(world.remote.deleted.is_empty(), "a file was deleted");
+    for path in purged {
+        assert!(text(&remote[&path]).starts_with(GONE), "{path} came back");
+    }
+    let opens = passphrases(&remote[HEADER]);
+    for secret in &world.secrets {
+        assert!(opens.contains(secret), "lost a passphrase");
+    }
+}
+
+/// `WA_MODEL_CASES` cases (96 by default). Shrinking stops after a minute, so a failure,
+/// or a mutant that makes rounds loop, is reported quickly.
+fn cases() -> ProptestConfig {
+    let cases = std::env::var("WA_MODEL_CASES").ok();
+    ProptestConfig {
+        max_shrink_time: 60_000,
+        ..ProptestConfig::with_cases(cases.and_then(|it| it.parse().ok()).unwrap_or(96))
     }
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(96))]
+    #![proptest_config(cases())]
 
     #[test]
     fn replicas_converge_and_lose_nothing(ops in prop::collection::vec(op(), 1..60)) {
+        run(&ops);
+    }
+
+    #[test]
+    fn a_stale_edit_put_back_loses_nothing(ops in stale_edit()) {
         run(&ops);
     }
 }

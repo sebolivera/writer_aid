@@ -18,6 +18,7 @@ fn phone(days: &[(i32, u32)], note: Option<BridgeNote>) -> DeviceState {
             .collect(),
         bridge: note,
         last_open: None,
+        extra: wa_domain::Extra::new(),
     }
 }
 
@@ -79,6 +80,7 @@ fn bridge_answers_the_newest_note_and_position() {
         text: "Old".to_owned(),
         written: at(-DAY),
         page: None,
+        extra: wa_domain::Extra::new(),
     };
     ws.apply_device(phone(&[], Some(older)));
     let scene = id_of(&ws, "Scene 1");

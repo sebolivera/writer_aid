@@ -2,16 +2,17 @@
 
 use crate::failure::Failure;
 use crate::gate::{Outcome, Verdict, summarize, timed};
-use crate::{budget, depage, gates, sizes};
+use crate::{budget, depage, fixtures, gates, sizes};
 
 type Gate = fn() -> Result<Verdict, Failure>;
 
-const ALWAYS: [(&str, Gate); 13] = [
+const ALWAYS: [(&str, Gate); 14] = [
     ("fmt", gates::fmt),
     ("clippy", gates::clippy),
     ("clippy-wasm", gates::clippy_wasm),
     ("budget", budget::check),
     ("sizes", sizes::check),
+    ("fixtures", fixtures::check),
     ("typos", gates::typos),
     ("docs", gates::docs),
     ("nextest", gates::nextest),

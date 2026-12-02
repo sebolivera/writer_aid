@@ -1,13 +1,18 @@
 /* The unlock screen: brand, steps, recovery words. Owned by the UI core (screens/unlock). */
 
-/* Unlock: one calm column; on wider windows a tonal panel in the middle of the page. */
+/* Unlock: one calm column; on wider windows a tonal panel in the middle of the page. It
+   scrolls below the status bar, never the page under it. */
 .wa-unlock {
   --wa-field-bg: var(--md-sys-color-surface);
+  --wa-size-control: 48px;
+  position: fixed;
+  inset: var(--wa-inset-top) 0 0;
   display: grid;
-  min-height: 100dvh;
   place-items: center;
-  padding: calc(var(--wa-inset-top) + var(--wa-space-6)) var(--wa-space-4)
-    calc(var(--wa-inset-bottom) + var(--wa-space-6));
+  padding: var(--wa-space-6) var(--wa-space-4)
+    calc(var(--wa-inset-bottom) + var(--wa-keyboard-inset, 0px) + var(--wa-space-6));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--md-sys-color-surface);
 }
 
@@ -20,7 +25,7 @@
 @media (min-width: 600px) {
   .wa-unlock__panel {
     --wa-field-bg: var(--md-sys-color-surface-container-low);
-    padding: var(--wa-space-7) var(--wa-space-6);
+    padding: var(--wa-space-6);
     border-radius: var(--md-sys-shape-corner-extra-large);
     background: var(--md-sys-color-surface-container-low);
   }
@@ -70,6 +75,11 @@
   letter-spacing: var(--md-sys-typescale-title-large-tracking);
 }
 
+.wa-unlock__subtitle {
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
 .wa-unlock__text,
 .wa-unlock__error {
   font: var(--wa-type-body-medium);
@@ -84,6 +94,62 @@
   display: grid;
   gap: var(--wa-space-2);
   margin-top: var(--wa-space-2);
+}
+
+.wa-unlock__actions--row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Back and the title. The title takes the focus when its step appears. */
+.wa-unlock__head {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-2);
+  margin-inline-start: calc(-1 * var(--wa-space-3));
+}
+
+.wa-unlock__title:focus {
+  outline: none;
+}
+
+/* Create and Join on the welcome: the same weight. */
+.wa-choice {
+  display: grid;
+  gap: var(--wa-space-3);
+  padding: var(--wa-space-4);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+}
+
+/* Steps after the first, and low windows (landscape phones): a small brand. */
+.wa-unlock--compact .wa-unlock__promise {
+  display: none;
+}
+
+.wa-unlock--compact .wa-unlock__brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wa-unlock--compact .wa-unlock__mark {
+  --wa-size-icon: 20px;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.wa-unlock--compact .wa-unlock__name {
+  font: var(--wa-type-title-large);
+}
+
+/* What is scrolled into view keeps clear of the edges and the status bar. */
+:is(.wa-unlock, .wa-settings) :is(.wa-field, .wa-btn, .wa-attempt) {
+  scroll-margin: calc(var(--wa-inset-top) + var(--wa-space-3)) 0
+    calc(var(--wa-keyboard-inset, 0px) + var(--wa-space-3));
 }
 
 .wa-unlock__demo {

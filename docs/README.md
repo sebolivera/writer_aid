@@ -21,11 +21,11 @@ flowchart LR
 | Architecture | [vault-format](architecture/vault-format.md) | Files, keyslots, encryption layout |
 | Architecture | [sync](architecture/sync.md) | Engine, remotes, conflicts |
 | Security | [threat-model](security/threat-model.md) | What we defend, what we do not |
-| Decisions | [adr/](adr/) | Eleven ADRs, 0001 to 0011 |
+| Decisions | [adr/](adr/) | Fourteen ADRs, 0001 to 0014 |
 | Research | [stack](research/2026-11-stack.md), [tooling](research/2026-11-tooling.md), [sync-crypto](research/2026-11-sync-crypto.md), [feature-debate](research/2026-11-feature-debate.md) | Evidence behind the ADRs |
 | Guides | [getting-started](guides/getting-started.md) | Set up a Fedora/Nobara machine |
 | Guides | [dropbox-setup](guides/dropbox-setup.md) | Create your own Dropbox app key |
-| Guides | [add a call](guides/add-a-call.md), [add a page kind](guides/add-a-page-kind.md), [add a remote](architecture/sync.md), add a screen (in `crates/ui/AGENTS.md`), [Android](guides/android.md) | Recipes for common changes |
+| Guides | [add a call](guides/add-a-call.md), [add a page kind](guides/add-a-page-kind.md), [change the vault format](guides/change-the-vault-format.md), [add a remote](architecture/sync.md), add a screen (in `crates/ui/AGENTS.md`), [Android](guides/android.md) | Recipes for common changes |
 
 ## ADR index
 
@@ -42,6 +42,9 @@ flowchart LR
 | [0009](adr/0009-dev-vault-fence.md) | Dev-vault fence |
 | [0010](adr/0010-android-hardening.md) | Android hardening |
 | [0011](adr/0011-core-dump-guard.md) | Core dump guard |
+| [0012](adr/0012-missing-is-not-deleted.md) | A missing file is never a deletion |
+| [0013](adr/0013-page-lineage.md) | Page lineage |
+| [0014](adr/0014-vault-format-2.md) | Vault format 2, and how it may change |
 
 ## Doc rules
 

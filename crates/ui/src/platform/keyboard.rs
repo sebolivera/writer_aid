@@ -2,13 +2,15 @@
 //! [`AppState::keyboard`], which hides the navigation bar and lifts the thumb bar.
 //!
 //! With `interactive-widget=resizes-content` the page shrinks and the inset stays 0; the
-//! keyboard then shows as a height drop while a text field has focus.
+//! keyboard then shows as a height drop while a text field has focus. Every change also
+//! brings the focused form field back into view (a rotation may not count as a drop).
 
 use leptos::prelude::{GetValue, Set, SetValue, StoredValue, document, window};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast as _, JsValue};
 use web_sys::HtmlElement;
 
+use super::focus;
 use crate::state::AppState;
 
 /// A height drop above this many pixels, with a text field focused, means a keyboard.
@@ -25,7 +27,10 @@ pub fn watch(app: AppState) {
         return;
     }
     let tallest = StoredValue::new((0.0_f64, 0.0_f64));
-    let update = move || measure(app, tallest);
+    let update = move || {
+        measure(app, tallest);
+        focus::reveal_typing();
+    };
     for name in ["resize", "focusin", "focusout"] {
         let handler = Closure::<dyn FnMut()>::new(update).into_js_value();
         let _added: Result<(), JsValue> =

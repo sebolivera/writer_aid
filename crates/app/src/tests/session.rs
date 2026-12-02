@@ -2,12 +2,13 @@
 
 use wa_api::{
     ApiError, Binder, CreateVault, GetPage, GetSession, GetSettings, LockVault, RecoverVault,
-    SaveBody, SessionState, SetSettings, Settings, Theme, UnlockVault,
+    SessionState, SetSettings, Settings, Theme, UnlockVault,
 };
 use wa_domain::Id;
 use wa_vault::fsx;
 use wa_workspace::demo_page_id;
 
+use super::join::write;
 use super::{Device, PASSPHRASE, contains, files_under};
 use crate::fence::Fence;
 
@@ -26,12 +27,7 @@ fn a_saved_page_survives_lock_unlock_and_restart() {
     assert!(status.synthetic, "development builds make synthetic vaults");
     let id = demo_page_id("s_arrival");
     let body = "The keeper counted the ships twice that night.";
-    device
-        .ask(&SaveBody {
-            id,
-            body: body.to_owned(),
-        })
-        .unwrap();
+    write(&device, id, body);
     device.ask(&LockVault).unwrap();
     let locked = device.ask(&GetPage { id });
     assert!(matches!(locked, Err(ApiError::Locked)), "{locked:?}");

@@ -1,9 +1,9 @@
-//! `page.save_body` and `page.save_meta`.
+//! `page.save_text` and `page.save_details`.
 
 use serde_json::json;
 use wa_domain::PageRecord;
 
-use super::{NOW, at, call_at, fresh, id_of, ok, pid, titles, write};
+use super::{NOW, at, call_at, fresh, id_of, ok, pid, seen, titles, write};
 
 #[test]
 fn save_body_counts_new_words_for_today() {
@@ -43,22 +43,16 @@ fn save_meta_replaces_editable_fields() {
     let fields = json!({"mood": {"type": "text", "value": "grim"}});
     let meta = json!({"title": "Arrival", "status": "draft", "synopsis": "She comes.",
         "tags": ["opening"], "aliases": ["The start"], "fields": fields});
-    let saved = ok(
-        &mut ws,
-        "page.save_meta",
-        json!({"id": scene, "meta": meta}),
-    );
+    let args = seen(&ws, json!({"id": scene, "meta": meta}));
+    let saved = ok(&mut ws, "page.save_details", args);
     assert_eq!(
         saved,
         json!({"words": 4, "updated": NOW.millis()}),
         "words unchanged"
     );
     let writes = ws.store().writes;
-    ok(
-        &mut ws,
-        "page.save_meta",
-        json!({"id": scene, "meta": meta}),
-    );
+    let again = seen(&ws, json!({"id": scene, "meta": meta}));
+    ok(&mut ws, "page.save_details", again);
     assert_eq!(
         ws.store().writes,
         writes,
@@ -82,13 +76,13 @@ fn save_meta_replaces_editable_fields() {
 fn a_stale_save_keeps_the_synced_version_as_a_conflict_copy() {
     let mut ws = fresh();
     let scene = id_of(&ws, "Scene 1");
-    let base = write(&mut ws, &scene, "Mine.")["updated"].clone();
+    write(&mut ws, &scene, "Mine.");
     let mut theirs = ws.state.pages[&pid(&ws, "Scene 1")].clone();
     theirs.body = "Theirs.".to_owned();
     theirs.meta.updated = at(1);
     ws.apply_page(PageRecord::Live(Box::new(theirs)));
-    let args = json!({"id": scene, "body": "Mine, longer.", "base": base});
-    let saved = call_at(&mut ws, "page.save_body", args, at(2)).unwrap();
+    let args = json!({"id": scene, "body": "Mine, longer.", "base": "Mine."});
+    call_at(&mut ws, "page.save_text", args, at(2)).unwrap();
     let view = ok(&mut ws, "page.get", json!({"id": scene}));
     assert_eq!(
         view["page"]["body"], "Mine, longer.",
@@ -106,8 +100,8 @@ fn a_stale_save_keeps_the_synced_version_as_a_conflict_copy() {
         ws.state.pages[&copy].body, "Theirs.",
         "with the synced body"
     );
-    let again = json!({"id": scene, "body": "Mine, again.", "base": saved["updated"]});
-    call_at(&mut ws, "page.save_body", again, at(3)).unwrap();
+    let again = json!({"id": scene, "body": "Mine, again.", "base": "Mine, longer."});
+    call_at(&mut ws, "page.save_text", again, at(3)).unwrap();
     assert_eq!(
         ws.state.pages.len(),
         13,
@@ -119,17 +113,12 @@ fn a_stale_save_keeps_the_synced_version_as_a_conflict_copy() {
 fn local_changes_after_the_base_are_not_conflicts() {
     let mut ws = fresh();
     let scene = id_of(&ws, "Scene 1");
-    let base = write(&mut ws, &scene, "Mine.")["updated"].clone();
+    write(&mut ws, &scene, "Mine.");
     let meta = json!({"title": "Scene 1", "status": "draft", "synopsis": "", "tags": [],
         "aliases": [], "fields": {}});
-    call_at(
-        &mut ws,
-        "page.save_meta",
-        json!({"id": scene, "meta": meta}),
-        at(1),
-    )
-    .unwrap();
-    let args = json!({"id": scene, "body": "Mine, longer.", "base": base});
-    call_at(&mut ws, "page.save_body", args, at(2)).unwrap();
+    let args = seen(&ws, json!({"id": scene, "meta": meta}));
+    call_at(&mut ws, "page.save_details", args, at(1)).unwrap();
+    let text = json!({"id": scene, "body": "Mine, longer.", "base": "Mine."});
+    call_at(&mut ws, "page.save_text", text, at(2)).unwrap();
     assert_eq!(ws.state.pages.len(), 12, "no conflict copy");
 }

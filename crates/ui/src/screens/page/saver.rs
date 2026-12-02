@@ -1,19 +1,17 @@
 //! Saving the page screen's edits: one call at a time, the newest change of each page, kept
 //! outside the screen so a save started just before leaving a page still lands.
 
-pub mod queue;
-
 use std::cell::RefCell;
 
 use js_sys::Promise;
 use leptos::prelude::{ArcRwSignal, Get, Set, WithUntracked};
 use leptos::task::spawn_local;
+use wa_api::saving::{Job, SaveQueue, Showing};
 use wa_api::{ApiError, EditableMeta, SaveMeta, Saved};
-use wa_domain::{PageId, Timestamp};
+use wa_domain::{Page, PageId};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::JsFuture;
 
-use self::queue::{Job, Queue};
 use super::changes;
 use crate::backend::LocalFuture;
 use crate::state::AppState;
@@ -34,12 +32,12 @@ pub enum SaveState {
 }
 
 thread_local! {
-    static QUEUE: RefCell<Queue> = RefCell::new(Queue::default());
+    static QUEUE: RefCell<SaveQueue> = RefCell::new(SaveQueue::default());
     static STATE: ArcRwSignal<SaveState> = ArcRwSignal::new(SaveState::Saved);
     static LAST: ArcRwSignal<Option<(PageId, Saved)>> = ArcRwSignal::new(None);
 }
 
-fn with_queue<T>(change: impl FnOnce(&mut Queue) -> T) -> Option<T> {
+fn with_queue<T>(change: impl FnOnce(&mut SaveQueue) -> T) -> Option<T> {
     QUEUE.with(|cell| {
         cell.try_borrow_mut()
             .ok()
@@ -52,14 +50,42 @@ pub fn state() -> SaveState {
     STATE.with(Get::get)
 }
 
-/// The newest successful save (tracked): its page and the page's new word count.
+/// The newest successful save (tracked): the page it was for, its new word count, and
+/// the page that took it if that one was gone.
 pub fn last() -> Option<(PageId, Saved)> {
     LAST.with(Get::get)
 }
 
-/// Records `body` as the saved text of page `id`, just loaded, last updated at `updated`.
-pub fn loaded(id: PageId, body: &str, updated: Timestamp) {
-    with_queue(|queue| queue.loaded(id, body, updated));
+/// Takes in a page just loaded and answers what to show: never less than what is unsaved.
+/// See [`SaveQueue::load`] for what the caller has to do first.
+pub fn load(page: &Page) -> Option<Showing> {
+    let meta = EditableMeta::of(&page.meta);
+    with_queue(|queue| queue.load(page.id, &page.body, &meta))
+}
+
+/// The text to show for page `id`.
+pub fn text(id: PageId) -> Option<String> {
+    with_queue(|queue| queue.text(id).map(str::to_owned)).flatten()
+}
+
+/// The editor did not show the text it was given for page `id`.
+pub fn not_shown(id: PageId) {
+    with_queue(|queue| queue.not_shown(id));
+}
+
+/// How many saves succeeded: a load sent before the last one may be out of date.
+pub fn saves() -> Option<u64> {
+    with_queue(|queue| queue.saves())
+}
+
+/// Whether a change of page `id` is not saved yet.
+pub fn unsaved(id: PageId) -> bool {
+    with_queue(|queue| queue.unsaved(id)).unwrap_or(true)
+}
+
+/// The page screen is gone: forgets saved texts.
+pub fn close() {
+    with_queue(SaveQueue::close);
 }
 
 /// Saves the text of page `id`, unless it is the text last saved or loaded.
@@ -72,12 +98,14 @@ pub fn body(app: AppState, id: PageId, text: String) {
 
 /// Saves the metadata of page `id`.
 pub fn meta(app: AppState, id: PageId, meta: EditableMeta) {
-    with_queue(|queue| queue.meta(id, meta));
-    pump(app);
+    if with_queue(|queue| queue.meta(id, meta)) == Some(true) {
+        pump(app);
+    }
 }
 
 /// Sends again what failed or waited for the vault to open.
 pub fn retry(app: AppState) {
+    with_queue(SaveQueue::retry);
     pump(app);
 }
 
@@ -105,7 +133,7 @@ fn sleep(millis: i32) -> JsFuture {
 }
 
 fn pump(app: AppState) {
-    let next = with_queue(Queue::take).flatten();
+    let next = with_queue(SaveQueue::take).flatten();
     let Some(job) = next else {
         return;
     };
@@ -113,39 +141,45 @@ fn pump(app: AppState) {
     spawn_local(async move {
         let result = match &job {
             Job::Body(call) => app.call(call).await,
-            Job::Meta(call) => app.call(call).await,
+            Job::Meta(call) => app.call(&**call).await,
         };
-        finish(app, job, result);
+        finish(app, &job, result);
     });
 }
 
-fn finish(app: AppState, job: Job, result: Result<Saved, ApiError>) {
-    let ok = result.is_ok();
+fn finish(app: AppState, job: &Job, result: Result<Saved, ApiError>) {
+    let more = with_queue(|queue| match &result {
+        Ok(saved) => queue.finished_with(job, saved),
+        Err(_) => queue.finished(job, false),
+    });
     match result {
         Ok(saved) => {
-            let id = job.id();
-            with_queue(|queue| queue.saved(id, saved.updated));
-            match &job {
-                Job::Body(_) => app.refresh_sync(),
-                Job::Meta(call) => refresh_titles(app, call),
+            app.refresh_sync();
+            if let Job::Meta(call) = job {
+                refresh_titles(app, call);
             }
-            LAST.with(|last| last.set(Some((id, saved))));
+            if saved.moved_to.is_some() {
+                app.refresh_titles();
+            }
+            LAST.with(|last| last.set(Some((job.id(), saved))));
             changes::bump();
         },
         Err(error) => {
-            with_queue(|queue| queue.requeue(job));
             if error != ApiError::Locked {
                 app.toasts.error(&error);
             }
         },
     }
-    let more = with_queue(Queue::done);
-    if !ok {
-        STATE.with(|state| state.set(SaveState::Failed));
-    } else if more == Some(true) {
+    if more == Some(true) {
         pump(app);
     } else {
-        STATE.with(|state| state.set(SaveState::Saved));
+        let failed = with_queue(|queue| queue.waiting()).unwrap_or(false);
+        let state = if failed {
+            SaveState::Failed
+        } else {
+            SaveState::Saved
+        };
+        STATE.with(|shown| shown.set(state));
     }
 }
 

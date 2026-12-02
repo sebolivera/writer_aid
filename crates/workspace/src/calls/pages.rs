@@ -1,8 +1,10 @@
-//! `binder.tree`, `wiki.list`, `page.get`, `page.create`, `page.save_body`, `page.save_meta`.
+//! `binder.tree`, `wiki.list`, `page.get`, `page.create`, `page.save_text`, `page.save_details`.
 
+mod details;
+mod rescue;
 mod wiki;
 
-use wa_api::{ApiError, CreatePage, Crumb, EditableMeta, PageView, SaveBodySince, SaveMeta, Saved};
+use wa_api::{ApiError, CreatePage, Crumb, EditableMeta, PageView, SaveBody, SaveMeta, Saved};
 use wa_domain::{Page, PageId, PageMeta, Status, Timestamp, builtin};
 
 pub(crate) use self::wiki::wiki;
@@ -53,6 +55,7 @@ pub(crate) fn new_page(state: &State, call: &CreatePage, now: Timestamp) -> Resu
         id: fresh()?,
         meta,
         body,
+        extra: wa_domain::Extra::new(),
     })
 }
 
@@ -67,38 +70,59 @@ pub(crate) fn create(cx: &mut Ctx<'_>, call: &CreatePage) -> Result<PageId, ApiE
     Ok(id)
 }
 
-/// Replaces the body; a gain in words counts for today on this device.
+/// Replaces the body; a gain in words counts for today on this device. A page that is
+/// gone here keeps nothing: the text goes into a new page instead (`rescue.rs`).
 ///
-/// If sync replaced the page after `base`, that version is kept as a conflict copy first,
-/// so neither side is lost. "Today" uses the offset captured by `stats.week`.
-pub(crate) fn save_body(cx: &mut Ctx<'_>, call: SaveBodySince) -> Result<Saved, ApiError> {
-    let SaveBodySince { id, body, base } = call;
-    let current = cx.state.page(id)?.clone();
+/// If the page does not hold exactly `base`, the writer has not seen what it holds: that
+/// is kept as a conflict copy first. "Today" uses the offset captured by `stats.week`.
+/// Once the text is stored the save succeeded, even if the words could not be counted.
+pub(crate) fn save_body(cx: &mut Ctx<'_>, call: SaveBody) -> Result<Saved, ApiError> {
+    if !cx.state.pages.contains_key(&call.id) {
+        return rescue::body(cx, call);
+    }
+    let SaveBody { id, body, base } = call;
+    let current = cx.state.page(id)?;
     let before = cx.state.derived.words(id);
     if current.body == body {
         return Ok(Saved {
             words: before,
             updated: current.meta.updated,
+            moved_to: None,
         });
     }
-    let stale = base.is_some_and(|base| current.meta.updated > base);
-    if stale && cx.state.synced.contains(&id) {
-        hooks::conflict_copy(cx, current.clone())?;
-    }
-    let meta = PageMeta {
-        updated: cx.now,
-        ..current.meta
-    };
-    cx.put_page(Page { id, meta, body })?;
+    let seen = current.body == base;
+    save(cx, id, seen, |page| page.body = body)?;
     let after = cx.state.derived.words(id);
     let gained = after.saturating_sub(before);
     if gained > 0 {
-        count_today(cx, gained)?;
+        let _counted: Result<(), ApiError> = count_today(cx, gained);
     }
     Ok(Saved {
         words: after,
         updated: cx.now,
+        moved_to: None,
     })
+}
+
+/// Changes a page. Unless its writer has `seen` what that replaces, the page is kept as a
+/// copy first, and the new version does not claim to be built on it.
+fn save(
+    cx: &mut Ctx<'_>,
+    id: PageId,
+    seen: bool,
+    change: impl FnOnce(&mut Page),
+) -> Result<(), ApiError> {
+    if !seen {
+        hooks::keep_current(cx, id)?;
+    }
+    let mut page = cx.state.page(id)?.clone();
+    change(&mut page);
+    page.meta.updated = cx.now;
+    if seen {
+        cx.put_page(page)
+    } else {
+        cx.put_unrelated(page)
+    }
 }
 
 fn count_today(cx: &mut Ctx<'_>, gained: u32) -> Result<(), ApiError> {
@@ -109,43 +133,28 @@ fn count_today(cx: &mut Ctx<'_>, gained: u32) -> Result<(), ApiError> {
     })
 }
 
-/// Replaces the metadata the writer edits directly.
+/// Saves the details that differ between `base` and `meta`. If the page has a different
+/// new value for one of them, the page is kept as a conflict copy first.
 pub(crate) fn save_meta(cx: &mut Ctx<'_>, call: SaveMeta) -> Result<Saved, ApiError> {
-    let SaveMeta { id, meta } = call;
-    let EditableMeta {
-        title,
-        status,
-        synopsis,
-        tags,
-        aliases,
-        fields,
-    } = meta;
-    let current = cx.state.page(id)?;
+    if !cx.state.pages.contains_key(&call.id) {
+        return rescue::details(cx, call);
+    }
+    let SaveMeta { id, meta, base } = call;
+    let page = cx.state.page(id)?;
     let words = cx.state.derived.words(id);
-    let mut changed = PageMeta {
-        title,
-        status,
-        synopsis,
-        tags,
-        aliases,
-        fields,
-        ..current.meta.clone()
-    };
-    if changed == current.meta {
+    let current = EditableMeta::of(&page.meta);
+    let (merged, clash) = details::merge(&base, meta, &current);
+    if merged == current {
         return Ok(Saved {
             words,
-            updated: changed.updated,
+            updated: page.meta.updated,
+            moved_to: None,
         });
     }
-    changed.updated = cx.now;
-    let body = current.body.clone();
-    cx.put_page(Page {
-        id,
-        meta: changed,
-        body,
-    })?;
+    save(cx, id, !clash, |changed| details::put(changed, merged))?;
     Ok(Saved {
         words,
         updated: cx.now,
+        moved_to: None,
     })
 }

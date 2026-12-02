@@ -2,8 +2,12 @@
 //!
 //! A file that cannot be decrypted or parsed is skipped and counted, never fatal, never deleted.
 
+use serde::Serialize;
 use serde::de::DeserializeOwned;
-use wa_domain::{DeviceState, Id, PageRecord, Snapshot};
+use serde_json::Value;
+use wa_domain::{DeviceState, Id, PageId, PageRecord, Snapshot};
+use wa_sync::content_hash;
+use wa_sync::lineage::{KEY, Lineage};
 use wa_vault::{ObjectKind, Vault};
 use wa_workspace::Loaded;
 
@@ -32,10 +36,32 @@ impl Object {
         })
     }
 
+    /// The folder and id, as a map key.
+    pub(crate) fn key(self) -> (&'static str, [u8; 16]) {
+        (self.kind.folder().unwrap_or("secrets"), self.id)
+    }
+
     /// The folder and file name inside the vault folder.
     pub(crate) fn parts(self) -> (&'static str, String) {
         let folder = self.kind.folder().unwrap_or("secrets");
         (folder, format!("{}.wa", Id::<()>::from_bytes(self.id)))
+    }
+
+    /// The id of copy number `attempt` of a version of this object, the same on every
+    /// device. A later number is used once the copies before it no longer hold it.
+    pub(crate) fn copy_id(self, version: &Lineage, attempt: u32) -> Option<PageId> {
+        let (folder, name) = self.parts();
+        let mut named = format!("copy {folder}/{name} {}", version.content());
+        if attempt > 0 {
+            named = format!("{named} {attempt}");
+        }
+        let hash = content_hash(named.as_bytes());
+        let mut bytes = [0; 16];
+        for (byte, pair) in bytes.iter_mut().zip(hash.as_bytes().chunks(2)) {
+            let hex = core::str::from_utf8(pair).ok()?;
+            *byte = u8::from_str_radix(hex, 16).ok()?;
+        }
+        Some(PageId::from_bytes(bytes))
     }
 }
 
@@ -45,27 +71,71 @@ pub(crate) enum Read<T> {
     Found(T),
     /// No such file.
     Absent,
-    /// Damaged, from another vault, or not a record of this kind.
+    /// Authentic, but this version cannot write all of it back, so it must not change it.
+    Newer,
+    /// Damaged, or from another vault.
     Unreadable,
 }
 
-/// Decrypts and parses one object.
-pub(crate) fn read<T: DeserializeOwned>(vault: &Vault, object: Object) -> Read<T> {
+/// Decrypts and parses one object, with the lineage of exactly that version.
+pub(crate) fn read<T: DeserializeOwned + Serialize>(
+    vault: &Vault,
+    object: Object,
+) -> Read<(T, Lineage)> {
     match vault.read(object.kind, &Id::<()>::from_bytes(object.id)) {
-        Ok(Some(bytes)) => serde_json::from_slice(&bytes).map_or(Read::Unreadable, Read::Found),
+        Ok(Some(bytes)) => parse(&bytes).map_or(Read::Newer, Read::Found),
         Ok(None) => Read::Absent,
         Err(_err) => Read::Unreadable,
     }
 }
 
-/// Everything the vault holds, and how many files could not be read.
-pub(crate) fn load_all(vault: &Vault) -> Result<(Loaded, u32), AppError> {
+/// A decrypted record and its lineage; `None` unless this version understands it and would
+/// write back everything it says (ADR 0014).
+pub(crate) fn parse<T: DeserializeOwned + Serialize>(plain: &[u8]) -> Option<(T, Lineage)> {
+    let mut json: Value = serde_json::from_slice(plain).ok()?;
+    let lineage = Lineage::of(&json);
+    json.as_object_mut()?.remove(KEY);
+    let record = T::deserialize(&json).ok()?;
+    let back = serde_json::to_value(&record).ok()?;
+    holds_all(&back, &json).then_some((record, lineage))
+}
+
+/// Whether `whole` has every value of `part`, at every level; it may have more keys.
+fn holds_all(whole: &Value, part: &Value) -> bool {
+    match (whole, part) {
+        (Value::Object(whole), Value::Object(part)) => part
+            .iter()
+            .all(|(key, value)| whole.get(key).is_some_and(|held| holds_all(held, value))),
+        (Value::Array(whole), Value::Array(part)) => {
+            whole.len() == part.len()
+                && whole
+                    .iter()
+                    .zip(part)
+                    .all(|(held, value)| holds_all(held, value))
+        },
+        (whole, part) => whole == part,
+    }
+}
+
+/// Everything the vault holds, the lineage of each version, and how many files could not
+/// be read.
+pub(crate) struct All {
+    /// The records.
+    pub(crate) loaded: Loaded,
+    /// The lineage of each record's version.
+    pub(crate) lineages: Vec<(Object, Lineage)>,
+    /// Files that could not be read. They stay as they are.
+    pub(crate) skipped: Vec<Object>,
+}
+
+/// Reads everything the vault holds.
+pub(crate) fn load_all(vault: &Vault) -> Result<All, AppError> {
     let mut loaded = Loaded::default();
-    let mut skipped = 0;
+    let mut read = Progress::default();
     each(
         vault,
         ObjectKind::Page,
-        &mut skipped,
+        &mut read,
         |record: PageRecord, id| match record {
             PageRecord::Live(page) if page.id.as_bytes() == id => {
                 loaded.pages.push(*page);
@@ -81,7 +151,7 @@ pub(crate) fn load_all(vault: &Vault) -> Result<(Loaded, u32), AppError> {
     each(
         vault,
         ObjectKind::Snapshot,
-        &mut skipped,
+        &mut read,
         |snapshot: Snapshot, id| {
             let fits = snapshot.id.as_bytes() == id;
             if fits {
@@ -93,7 +163,7 @@ pub(crate) fn load_all(vault: &Vault) -> Result<(Loaded, u32), AppError> {
     each(
         vault,
         ObjectKind::Device,
-        &mut skipped,
+        &mut read,
         |device: DeviceState, id| {
             let fits = device.device.as_bytes() == id;
             if fits {
@@ -102,41 +172,60 @@ pub(crate) fn load_all(vault: &Vault) -> Result<(Loaded, u32), AppError> {
             fits
         },
     )?;
-    Ok((loaded, skipped))
+    Ok(All {
+        loaded,
+        lineages: read.lineages,
+        skipped: read.skipped,
+    })
+}
+
+/// What [`each`] collects beside the records.
+#[derive(Default)]
+struct Progress {
+    lineages: Vec<(Object, Lineage)>,
+    skipped: Vec<Object>,
 }
 
 /// Reads every object of `kind`; `keep` takes a record and says whether it fits its file.
-fn each<T: DeserializeOwned>(
+fn each<T: DeserializeOwned + Serialize>(
     vault: &Vault,
     kind: ObjectKind,
-    skipped: &mut u32,
+    read_so_far: &mut Progress,
     mut keep: impl FnMut(T, &[u8; 16]) -> bool,
 ) -> Result<(), AppError> {
     for id in vault.list(kind)? {
-        let fine = match read::<T>(vault, Object { kind, id }) {
-            Read::Found(record) => keep(record, &id),
+        let object = Object { kind, id };
+        let fine = match read::<T>(vault, object) {
+            Read::Found((record, lineage)) => {
+                let fits = keep(record, &id);
+                if fits {
+                    read_so_far.lineages.push((object, lineage));
+                }
+                fits
+            },
             Read::Absent => true,
-            Read::Unreadable => false,
+            Read::Newer | Read::Unreadable => false,
         };
         if !fine {
-            *skipped = skipped.saturating_add(1);
+            read_so_far.skipped.push(object);
         }
     }
     Ok(())
 }
 
-/// Reads one object of `vault` and hands it to `apply`; false if it was unreadable.
-pub(crate) fn fold_one<T: DeserializeOwned>(
+/// Reads one object of `vault` and hands it to `apply`; answers its lineage, or why not.
+pub(crate) fn fold_one<T: DeserializeOwned + Serialize>(
     vault: &Vault,
     object: Object,
     apply: impl FnOnce(T),
-) -> bool {
+) -> Read<Lineage> {
     match read::<T>(vault, object) {
-        Read::Found(record) => {
+        Read::Found((record, lineage)) => {
             apply(record);
-            true
+            Read::Found(lineage)
         },
-        Read::Absent => true,
-        Read::Unreadable => false,
+        Read::Absent => Read::Absent,
+        Read::Newer => Read::Newer,
+        Read::Unreadable => Read::Unreadable,
     }
 }

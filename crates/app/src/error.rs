@@ -49,6 +49,9 @@ impl From<AppError> for ApiError {
                 | VaultError::UnknownWord(_)
                 | VaultError::PhraseChecksum),
             ) => Self::Invalid(typo.to_string()),
+            AppError::Vault(format @ (VaultError::OldFormat | VaultError::NewerFormat)) => {
+                Self::Unsupported(format.to_string())
+            },
             AppError::Vault(other) => Self::Storage(other.to_string()),
             AppError::Sync(sync) => Self::Sync(sync_reason(&sync).to_owned()),
             AppError::Io(io) => Self::Storage(io.to_string()),
@@ -64,11 +67,14 @@ pub(crate) const fn sync_reason(err: &SyncError) -> &'static str {
         SyncError::Auth => "the remote refused the credentials: connect it again",
         SyncError::Conflict(_) | SyncError::NotFound(_) => "the remote changed during the sync",
         SyncError::Protocol(_) => "the remote answered something unexpected",
+        SyncError::Unreadable(_) => "a remote file cannot be downloaded",
         SyncError::Io {
             path: _path,
             source: _source,
         } => "a sync file could not be read or written",
         SyncError::State(_) => "the sync state file is damaged",
+        SyncError::Vanished => "the sync location looks empty or disconnected; nothing was changed",
+        SyncError::Refused => "the sync location holds something else than this vault",
         SyncError::Random(_) => "no randomness available",
     }
 }

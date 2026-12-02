@@ -15,6 +15,7 @@ mod depage;
 mod depage_index;
 mod editor;
 mod failure;
+mod fixtures;
 mod gate;
 mod gates;
 mod help;
@@ -43,6 +44,7 @@ fn main() -> ExitCode {
         "demo" => demo::run(rest),
         "dep-age" => depage::run(rest),
         "editor" => editor::run(rest),
+        "fixtures" => fixtures::run(rest),
         "quick" => quick::run(rest),
         "setup" => setup::run(rest),
         "shots" => shots::run(rest),

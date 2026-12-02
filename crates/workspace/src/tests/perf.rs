@@ -36,6 +36,7 @@ fn page(n: u32, kind: &KindKey) -> Page {
         id: id(n),
         meta,
         body,
+        extra: wa_domain::Extra::new(),
     }
 }
 

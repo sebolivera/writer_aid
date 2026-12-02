@@ -16,7 +16,8 @@ pub(super) fn header_for(dir: &Path, master: &MasterKey) -> Result<Header, Vault
         Ok(header) if header.accepts(master)? => Ok(header),
         Ok(_) => Err(VaultError::BadSecret),
         Err(VaultError::NotFound | VaultError::BadHeader) => {
-            Header::fresh(vault_id_from_objects(dir, master)?, Profile::Real, master)
+            let (vault_id, profile) = told_by_objects(dir, master)?;
+            Header::fresh(vault_id, profile, master)
         },
         Err(other) => Err(other),
     }
@@ -48,8 +49,8 @@ pub(super) fn save_new(dir: &Path, header: &Header) -> Result<(), VaultError> {
     })
 }
 
-/// The vault id of the first object that `master` decrypts.
-fn vault_id_from_objects(dir: &Path, master: &MasterKey) -> Result<VaultId, VaultError> {
+/// The vault id and profile of the first object that `master` decrypts.
+fn told_by_objects(dir: &Path, master: &MasterKey) -> Result<(VaultId, Profile), VaultError> {
     let mut seen_any = false;
     for kind in ObjectKind::SYNCED {
         for id in layout::list(dir, kind)? {
@@ -62,8 +63,11 @@ fn vault_id_from_objects(dir: &Path, master: &MasterKey) -> Result<VaultId, Vaul
             };
             seen_any = true;
             let vault_id = VaultId::from_bytes(address.vault);
-            if envelope::open(&master.object_key(&vault_id)?, &address, &bytes).is_ok() {
-                return Ok(vault_id);
+            for profile in [Profile::Real, Profile::Synthetic] {
+                let key = master.object_key(&vault_id, profile)?;
+                if envelope::open(&key, &address, &bytes).is_ok() {
+                    return Ok((vault_id, profile));
+                }
             }
         }
     }

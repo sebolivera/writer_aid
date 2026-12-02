@@ -2,12 +2,12 @@
 
 use std::sync::Arc;
 
-use wa_api::SyncPhase;
-use wa_sync::SyncReport;
-use wa_vault::{HEADER_FILE, Vault};
+use wa_api::{ApiError, SyncPhase, SyncProblem};
+use wa_sync::{SyncError, SyncReport};
+use wa_vault::Vault;
 
-use super::failed_phase;
-use crate::error::AppError;
+use super::import_kept;
+use crate::error::{AppError, sync_reason};
 use crate::session::{Inner, Session, SessionManager, lock_inner};
 
 /// Records the outcome; true if the session changed (a vault arrived on a device that had
@@ -22,23 +22,22 @@ pub(super) fn conclude(
     match outcome {
         Ok(report) => {
             inner.sync.phase = SyncPhase::Idle;
+            inner.sync.problem = None;
             inner.sync.last_success = Some(manager.clock.now());
+            inner.sync.failed_files.clone_from(&report.failed);
             mark_synced(inner, synced_writes(report, pending_at_start));
-            if !report.deleted_local.is_empty() {
-                rebuild(inner);
-            }
-            let header = report.header_overwritten
-                || report.downloaded.iter().any(|path| path == HEADER_FILE);
-            if header {
+            if report.header_changed {
                 changed = refresh_header(manager, inner);
             }
             log_report(report);
         },
         Err(err) => {
             inner.sync.phase = failed_phase(err);
+            inner.sync.problem = problem_of(err);
             log::warn!("sync failed: {err}");
         },
     }
+    import_kept(inner, &manager.paths, manager.clock.now());
     let arrived =
         matches!(inner.session, Session::NoVault) && Vault::exists(&manager.paths.vault());
     if arrived {
@@ -56,10 +55,7 @@ pub(super) fn synced_writes(report: &SyncReport, pending_at_start: u32) -> u32 {
     if report.skipped.is_empty() {
         return pending_at_start;
     }
-    let sent = report
-        .uploaded
-        .len()
-        .saturating_add(report.deleted_remote.len());
+    let sent = report.uploaded.len();
     pending_at_start.min(u32::try_from(sent).unwrap_or(u32::MAX))
 }
 
@@ -71,21 +67,11 @@ fn mark_synced(inner: &mut Inner, count: u32) {
     }
 }
 
-/// Rebuilds the workspace from disk after sync deleted files.
-fn rebuild(inner: &mut Inner) {
-    let device = inner.device.clone();
-    if let Some(open) = inner.session.unlocked_mut()
-        && let Err(err) = open.reload(&device)
-    {
-        log::warn!("the workspace could not be reloaded after sync: {err}");
-    }
-}
-
 /// Sync replaced `vault.json` (a passphrase changed on another device): the open vault
-/// takes the new header in, or locks when it no longer fits its key or this build.
+/// takes the new header in, or locks when it no longer fits its key or this build. The
+/// workspace stays: it knows which texts the editor may still have open.
 /// True if a vault was open.
 fn refresh_header(manager: &SessionManager, inner: &mut Inner) -> bool {
-    let device = inner.device.clone();
     let Some(open) = inner.session.unlocked_mut() else {
         return false;
     };
@@ -95,10 +81,13 @@ fn refresh_header(manager: &SessionManager, inner: &mut Inner) -> bool {
         .map_err(AppError::from)
         .and_then(|vault| {
             manager.fence.check(vault.profile())?;
-            open.replace_vault(Arc::new(vault), &device)
+            Ok(vault)
         });
     match fresh {
-        Ok(()) => log::info!("the vault header changed on another device and was reloaded"),
+        Ok(vault) => {
+            open.workspace.store_mut().use_vault(Arc::new(vault));
+            log::info!("the vault header changed on another device and was reloaded");
+        },
         Err(err) => {
             log::warn!("the synced vault header does not fit the open vault ({err}): locking");
             lock_inner(inner);
@@ -109,14 +98,37 @@ fn refresh_header(manager: &SessionManager, inner: &mut Inner) -> bool {
 
 fn log_report(report: &SyncReport) {
     log::info!(
-        "sync: {} up, {} down, {} deleted here, {} deleted there, {} conflicts, {} for later",
+        "sync: {} up, {} down, {} conflicts, {} for later, {} unreadable",
         report.uploaded.len(),
         report.downloaded.len(),
-        report.deleted_local.len(),
-        report.deleted_remote.len(),
         report.conflicts.len(),
-        report.skipped.len()
+        report.skipped.len(),
+        report.failed.len()
     );
+}
+
+/// What a failed round is about, told by the kind of error and never by its wording.
+pub(crate) const fn problem_of(err: &AppError) -> Option<SyncProblem> {
+    if matches!(err, AppError::Sync(SyncError::Vanished)) {
+        Some(SyncProblem::LocationMissing)
+    } else {
+        None
+    }
+}
+
+/// The phase a failed round leaves behind.
+pub(crate) fn failed_phase(err: &AppError) -> SyncPhase {
+    match err {
+        AppError::Sync(SyncError::Offline(_)) => SyncPhase::Offline,
+        AppError::Sync(sync) => SyncPhase::Error(sync_reason(sync).to_owned()),
+        AppError::Api(ApiError::Invalid(reason) | ApiError::Unsupported(reason)) => {
+            SyncPhase::Error(reason.clone())
+        },
+        AppError::Api(api) => SyncPhase::Error(api.to_string()),
+        AppError::Vault(_) | AppError::Io(_) | AppError::Malformed => {
+            SyncPhase::Error(err.to_string())
+        },
+    }
 }
 
 #[cfg(test)]

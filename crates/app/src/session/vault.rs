@@ -19,18 +19,20 @@ use crate::sync;
 
 /// `vault.create`: a new vault, seeded with the demo world (debug) or the starter pages.
 ///
-/// One create at a time; `vault.json` is created exclusively too, so the recovery words
-/// shown always belong to the vault on disk.
+/// One create at a time, and never during a join: it holds the round lock, so no remote can
+/// be connected or synced meanwhile. `vault.json` is created exclusively too, so the
+/// recovery words shown always belong to the vault on disk.
 pub(crate) fn create(
     manager: &SessionManager,
     call: CreateVault,
 ) -> Result<CreatedVault, AppError> {
     let passphrase = strong(call.passphrase)?;
     let _creating = manager.creating();
+    sync::refuse_create(manager)?;
+    let _rounds = manager.rounds();
+    sync::refuse_create(manager)?;
+    sync::forget_join(&manager.paths)?;
     let dir = manager.paths.vault();
-    if Vault::exists(&dir) {
-        return Err(AppError::invalid("a vault already exists on this device"));
-    }
     let kdf = manager.fence.kdf()?;
     let (vault, phrase) = Vault::create(&dir, &passphrase, manager.fence.profile(), kdf)?;
     let recovery_phrase = phrase.words().split(' ').map(str::to_owned).collect();
@@ -53,18 +55,18 @@ pub(crate) fn unlock(manager: &SessionManager, call: UnlockVault) -> Result<(), 
 }
 
 /// `vault.recover`: opens the vault with the 24 words and sets a new passphrase.
+///
+/// It holds the session lock while it reads and replaces `vault.json`, as a sync round
+/// does, so neither can undo the other's header.
 pub(crate) fn recover(manager: &SessionManager, call: RecoverVault) -> Result<(), AppError> {
     let passphrase = strong(call.new_passphrase)?;
     let list = Zeroizing::new(call.phrase);
     let words = Zeroizing::new(list.join(" "));
     let phrase = RecoveryPhrase::parse(&words)?;
     let dir = manager.paths.vault();
+    let kdf = manager.fence.kdf()?;
+    let inner = manager.lock();
     match Vault::read_header(&dir) {
-        Ok(header) if manager.fence == Fence::Dev && !header.looks_synthetic() => {
-            return Err(AppError::unsupported(
-                "development builds only recover vaults made by a development build",
-            ));
-        },
         Ok(header) => manager.fence.check(header.profile())?,
         Err(VaultError::NotFound | VaultError::BadHeader) if manager.fence == Fence::Dev => {
             return Err(AppError::unsupported(
@@ -74,7 +76,8 @@ pub(crate) fn recover(manager: &SessionManager, call: RecoverVault) -> Result<()
         Err(VaultError::NotFound | VaultError::BadHeader) => {},
         Err(other) => return Err(other.into()),
     }
-    let vault = Vault::recover(&dir, &phrase, &passphrase, manager.fence.kdf()?)?;
+    let vault = Vault::recover(&dir, &phrase, &passphrase, kdf)?;
+    drop(inner);
     log::info!("vault recovered with the recovery phrase");
     open(manager, Arc::new(vault), 0)
 }
@@ -97,7 +100,7 @@ pub(crate) fn lock_inner(inner: &mut Inner) -> bool {
     if inner.token_sealed {
         inner.token = None;
     }
-    inner.login = None;
+    inner.live = None;
     inner.background = None;
     inner.locks = inner.locks.wrapping_add(1);
     log::info!("vault locked");
@@ -120,6 +123,9 @@ fn seed(manager: &SessionManager, vault: &Arc<Vault>) -> Result<u32, AppError> {
 /// Reads `vault` and makes it the session; `extra` counts writes not synced yet.
 fn open(manager: &SessionManager, vault: Arc<Vault>, extra: u32) -> Result<(), AppError> {
     manager.fence.check(vault.profile())?;
+    if let Err(err) = sync::forget_join(&manager.paths) {
+        log::warn!("the join marker could not be removed: {err}");
+    }
     {
         let mut guard = manager.lock();
         let inner = &mut *guard;
@@ -128,6 +134,7 @@ fn open(manager: &SessionManager, vault: Arc<Vault>, extra: u32) -> Result<(), A
         inner.session = Session::Unlocked(Box::new(unlocked));
         inner.activity = manager.clock.now();
         inner.background = None;
+        sync::import_kept(inner, &manager.paths, manager.clock.now());
         sync::attach_token(manager, inner);
     }
     log::info!("vault unlocked");

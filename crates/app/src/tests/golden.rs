@@ -1,0 +1,158 @@
+//! Golden fixtures: vaults written by earlier releases, which every release must open.
+//!
+//! Fixtures are only ever added, never changed or removed: see
+//! `docs/guides/change-the-vault-format.md`. Their passphrases and words are test-only.
+//! Each fixture holds a sync place's format folder (`v2/`), its sealed secret and what it
+//! must decode to. The hash of its manifest lines is pinned in [`RELEASED`].
+
+mod add;
+mod cases;
+mod open;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use wa_domain::PageId;
+use wa_sync::content_hash;
+use wa_sync::lineage::Lineage;
+use wa_vault::{ObjectKind, Profile, Vault, fsx};
+
+use super::{Device, files_under};
+use crate::fence::Fence;
+use crate::load::Object;
+
+/// Every released fixture, and the SHA-256 of its lines of `MANIFEST.sha256` (each line
+/// with its newline, in order). Changing a fixture and its lines needs a change here too.
+const RELEASED: [(&str, &str); 2] = [
+    (
+        "format-2-a",
+        "95dc1ad286fd05fa6f10ee8488ae4429581946b750de1bf0ea6947a622c16d21",
+    ),
+    (
+        "format-2-real",
+        "bd867db0a63958fa6adc16a0a501b86a143da026f5ddadd52888fb90ebef62cd",
+    ),
+];
+
+/// What a fixture must decode to, and its test-only secrets.
+#[derive(Serialize, Deserialize)]
+struct Expected {
+    /// Each opens the vault: one keyslot each.
+    test_only_passphrases: Vec<String>,
+    test_only_recovery_words: Vec<String>,
+    /// The text sealed in `secret.sealed`.
+    secret: String,
+    /// The page to edit.
+    edit: PageId,
+    /// Every record by vault path, stamp included.
+    records: BTreeMap<String, Value>,
+}
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/golden")
+}
+
+/// The hash of every fixture file, as the manifest lists them.
+fn hashes() -> BTreeMap<String, String> {
+    let root = root();
+    let files = files_under(&root).into_iter().filter_map(|(path, bytes)| {
+        let name = path.strip_prefix(&root).unwrap().to_str()?.to_owned();
+        name.contains('/').then(|| (name, content_hash(&bytes)))
+    });
+    files.collect()
+}
+
+fn manifest_text() -> String {
+    fs::read_to_string(root().join("MANIFEST.sha256")).unwrap()
+}
+
+fn manifest() -> BTreeMap<String, String> {
+    let text = manifest_text();
+    let lines = text.lines().map(|line| {
+        let (hash, name) = line.split_once("  ").unwrap();
+        (name.to_owned(), hash.to_owned())
+    });
+    lines.collect()
+}
+
+fn fixtures() -> BTreeSet<String> {
+    let names = manifest().into_keys();
+    names
+        .map(|name| name.split('/').next().unwrap().to_owned())
+        .collect()
+}
+
+/// The format folder of fixture `name`.
+fn folder(name: &str) -> PathBuf {
+    root().join(name).join(wa_sync::FORMAT_DIR)
+}
+
+/// The fence that opens fixture `name`: a release build for a real vault.
+fn fence_for(name: &str) -> Fence {
+    match Vault::read_header(&folder(name)).unwrap().profile() {
+        Profile::Real => Fence::Release,
+        Profile::Synthetic => Fence::Dev,
+    }
+}
+
+fn expected(name: &str) -> Expected {
+    let bytes = fs::read(root().join(name).join("expected.json")).unwrap();
+    serde_json::from_slice(&bytes).unwrap()
+}
+
+/// A device behind `fence` that holds a copy of fixture `name` as its working copy.
+fn copied(name: &str, fence: Fence) -> Device {
+    let device = Device::new(fence);
+    for (path, bytes) in files_under(&folder(name)) {
+        let inside = path.strip_prefix(folder(name)).unwrap();
+        fsx::write_atomic(&device.vault_dir().join(inside), &bytes).unwrap();
+    }
+    device.restart(fence)
+}
+
+#[test]
+fn fixtures_are_only_ever_added() {
+    assert!(!manifest().is_empty(), "there are fixtures");
+    assert_eq!(hashes(), manifest(), "changed, removed or not listed");
+}
+
+#[test]
+fn every_released_fixture_is_pinned_in_code() {
+    let text = manifest_text();
+    let mut found = BTreeMap::new();
+    for name in fixtures() {
+        let lines = text
+            .lines()
+            .filter(|line| line.contains(&format!("  {name}/")));
+        let joined = lines.fold(String::new(), |mut all, line| {
+            all.push_str(line);
+            all.push('\n');
+            all
+        });
+        found.insert(name, content_hash(joined.as_bytes()));
+    }
+    let pinned = RELEASED.map(|(name, hash)| (name.to_owned(), hash.to_owned()));
+    assert_eq!(
+        found,
+        BTreeMap::from(pinned),
+        "a fixture changed, or is not pinned"
+    );
+}
+
+#[test]
+fn copy_ids_are_the_same_on_every_device() {
+    let version = Lineage::of(&json!({"text": "Call me Ishmael."}));
+    let object = Object {
+        kind: ObjectKind::Page,
+        id: core::array::from_fn(|n| u8::try_from(n).unwrap()),
+    };
+    let ids = [0, 1].map(|attempt| object.copy_id(&version, attempt).unwrap().to_string());
+    let pinned = ["20pckwmngxe8d236fb2qfer5hj", "6mkm6kbnt0pg9sd8kmpsasqcmz"];
+    assert_eq!(
+        ids, pinned,
+        "the vector, also computed with Python's hashlib"
+    );
+}

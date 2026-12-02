@@ -1,111 +1,196 @@
-//! The conflict sink: the remote side of a clash is kept before ours replaces it.
+//! The engine's questions, answered with this vault's key and this build's fence.
 
 use std::io;
-use std::path::PathBuf;
 
-use wa_domain::{Id, PageRecord, Timestamp};
-use wa_sync::{ConflictSink, SyncError};
-use wa_vault::{ObjectKind, fsx};
+use wa_domain::{PageRecord, VaultId};
+use wa_sync::lineage::{Lineage, Relation};
+use wa_sync::{ConflictSink, Content, SyncError};
+use wa_vault::{
+    HEADER_FILE, Header, HeaderMerge, ObjectKind, Vault, VaultError, is_other_format,
+    merge_headers, named_vault,
+};
 
 use super::guard::Held;
-use super::peek;
-use crate::clock::Clock;
+use super::join::{self, OTHER_FORMAT, OTHER_VAULT};
+use super::keep::{self, Version};
 use crate::error::AppError;
 use crate::load::Object;
-use crate::paths::Paths;
-use crate::session::{Inner, Session, Unlocked};
+use crate::session::{Session, SessionManager};
 
-/// Keeps "theirs" for good before returning, as the engine requires.
+/// Judges and keeps versions during one round.
 ///
-/// A page becomes a conflict copy through the workspace (encrypted, written at once). Other
-/// objects, and pages this vault cannot read, are kept encrypted in `local/conflicts/`.
+/// Without a key, pages wait until the vault is open, except that an object an unopened
+/// join downloaded gives way to the newer version (and is kept in `local/conflicts/`).
 pub(crate) struct Sink<'a, 'm> {
     held: &'a Held<'m>,
-    paths: &'a Paths,
-    clock: &'a Clock,
+    manager: &'a SessionManager,
+    /// Whether the remote was connected empty on purpose and never held a vault.
+    fresh: bool,
+    /// The one vault this round is about, once known.
+    bound: Option<VaultId>,
+    /// Why a check failed, for the status.
+    pub(super) refusal: Option<AppError>,
 }
 
 impl<'a, 'm> Sink<'a, 'm> {
     /// A sink using the session lock in `held`.
-    pub(crate) const fn new(held: &'a Held<'m>, paths: &'a Paths, clock: &'a Clock) -> Self {
-        Self { held, paths, clock }
+    pub(crate) fn new(held: &'a Held<'m>, manager: &'a SessionManager, fresh: bool) -> Self {
+        let bound = Vault::read_header(&manager.paths.vault())
+            .ok()
+            .map(|header| header.vault_id());
+        Self {
+            held,
+            manager,
+            fresh,
+            bound,
+            refusal: None,
+        }
+    }
+
+    fn check_header(&mut self, theirs: &[u8]) -> Result<(), AppError> {
+        let dir = self.manager.paths.vault();
+        let id = join::check_header(theirs, &dir, self.manager.fence)?;
+        if self.bound.is_some_and(|bound| bound != id) {
+            return Err(AppError::invalid(OTHER_VAULT));
+        }
+        self.bound = Some(id);
+        Ok(())
+    }
+
+    /// Reads `version` with the open vault; `None` without a key.
+    fn read(&self, path: &str, version: &[u8]) -> Option<(Version, Option<Lineage>)> {
+        let object = Object::parse(path)?;
+        let mut slot = self.held.borrow_mut();
+        let unlocked = slot.as_mut()?.session.unlocked_mut()?;
+        Some(keep::read(unlocked.vault(), object, version))
     }
 }
 
 impl ConflictSink for Sink<'_, '_> {
-    fn on_conflict(&mut self, path: &str, theirs: &[u8]) -> Result<(), SyncError> {
+    fn may_start_empty(&self) -> bool {
+        self.fresh && self.bound.is_some()
+    }
+
+    fn check(&mut self, path: &str, theirs: &[u8]) -> Result<(), SyncError> {
+        let checked = if path == HEADER_FILE {
+            self.check_header(theirs)
+        } else {
+            match named_vault(theirs) {
+                Some(id) if self.bound == Some(id) => Ok(()),
+                Some(_) => Err(AppError::invalid(OTHER_VAULT)),
+                None if is_other_format(theirs) => Err(AppError::unsupported(OTHER_FORMAT)),
+                None if self.manager.paths.vault().join(path).exists() => {
+                    log::warn!("a damaged remote file was left alone");
+                    return Err(SyncError::Conflict(path.to_owned()));
+                },
+                None => Ok(()),
+            }
+        };
+        checked.map_err(|err| {
+            self.refusal = Some(err);
+            SyncError::Refused
+        })
+    }
+
+    fn inspect(&self, path: &str, version: &[u8]) -> Content {
+        if path == HEADER_FILE {
+            return match Header::parse(version) {
+                Err(VaultError::BadHeader) => Content::Unreadable,
+                Ok(_) | Err(_) => Content::Live,
+            };
+        }
+        match self.read(path, version) {
+            Some((Version::Page(PageRecord::Gone(_)), _)) => Content::Gone,
+            Some((Version::Damaged, _)) => Content::Unreadable,
+            Some((
+                Version::Page(PageRecord::Live(_)) | Version::Snapshot(_) | Version::Device(_),
+                _,
+            )) => Content::Live,
+            Some((Version::Unknown, _)) | None => Content::Sealed,
+        }
+    }
+
+    fn relation(&self, path: &str, ours: &[u8], theirs: &[u8]) -> Relation {
+        let lineage = |version| self.read(path, version)?.1;
+        lineage(ours)
+            .zip(lineage(theirs))
+            .map_or(Relation::Unproven, |(ours, theirs)| {
+                Lineage::compare(&ours, &theirs)
+            })
+    }
+
+    fn is_borrowed(&self, path: &str) -> bool {
+        let Some(object) = Object::parse(path).filter(|it| it.kind == ObjectKind::Device) else {
+            return false;
+        };
+        let slot = self.held.borrow();
+        slot.as_ref()
+            .is_some_and(|inner| *inner.device.id.as_bytes() != object.id)
+    }
+
+    fn keep(
+        &mut self,
+        path: &str,
+        version: &[u8],
+        instead: &[u8],
+    ) -> Result<Option<String>, SyncError> {
         let mut slot = self.held.borrow_mut();
-        let Some(guard) = slot.as_mut() else {
-            return Err(refused(path, "the session lock is not held"));
+        let (Some(inner), Some(object)) = (slot.as_mut(), Object::parse(path)) else {
+            return Err(refused(path));
         };
-        let inner: &mut Inner = guard;
-        let Session::Unlocked(unlocked) = &mut inner.session else {
-            return Err(refused(path, "the vault is locked"));
+        let now = self.manager.clock.now();
+        let paths = &self.manager.paths;
+        let kept = match &mut inner.session {
+            Session::Unlocked(open) => keep::keep(open, paths, (object, version, instead), now),
+            Session::NoVault if join::only_downloads(paths) => {
+                keep::stash(paths, object, version).map(|()| None)
+            },
+            Session::Locked | Session::NoVault => {
+                return Err(SyncError::Conflict(path.to_owned()));
+            },
         };
-        let now = self.clock.now();
-        match keep(unlocked, self.paths, path, theirs, now) {
-            Ok(added) => {
-                if added {
+        match kept {
+            Ok(None) => Ok(None),
+            Ok(Some((copy, new))) => {
+                if new {
                     inner.sync.last_write = Some(now);
                 }
-                Ok(())
+                let (folder, name) = keep::copy_object(copy).parts();
+                Ok(Some(format!("{folder}/{name}")))
             },
+            Err(AppError::Sync(wait @ SyncError::Conflict(_))) => Err(wait),
             Err(err) => {
                 log::warn!("a conflicting version could not be kept: {err}");
-                Err(refused(path, "the conflict copy could not be saved"))
+                Err(refused(path))
             },
+        }
+    }
+
+    fn merge_header(&self, ours: &[u8], theirs: &[u8]) -> Result<HeaderMerge, SyncError> {
+        merge_headers(ours, theirs).map_err(|_err| SyncError::Refused)
+    }
+
+    fn only_downloads(&self) -> bool {
+        join::only_downloads(&self.manager.paths)
+    }
+
+    fn installed(&mut self, path: &str) {
+        let Some(object) = Object::parse(path) else {
+            return;
+        };
+        let mut slot = self.held.borrow_mut();
+        if let Some(open) = slot.as_mut().and_then(|inner| inner.session.unlocked_mut())
+            && !open.fold(object)
+        {
+            log::warn!("a downloaded file could not be read and was skipped");
         }
     }
 }
 
-/// Stores `theirs`; true if it became a conflict-copy page.
-fn keep(
-    unlocked: &mut Unlocked,
-    paths: &Paths,
-    path: &str,
-    theirs: &[u8],
-    now: Timestamp,
-) -> Result<bool, AppError> {
-    let Some(object) = Object::parse(path) else {
-        return Ok(false);
-    };
-    if object.kind != ObjectKind::Page {
-        stash(paths, object, theirs, now)?;
-        return Ok(false);
-    }
-    let vault = unlocked.workspace.store().shared();
-    let plain = peek::open_theirs(&vault, object, theirs)?;
-    match plain.and_then(|bytes| serde_json::from_slice::<PageRecord>(&bytes).ok()) {
-        Some(PageRecord::Live(page)) => {
-            let copy = unlocked.workspace.add_conflict_copy(*page, now)?;
-            unlocked.conflicts.insert(copy);
-            log::info!("sync kept the other side of a conflict as a conflict copy");
-            Ok(true)
-        },
-        Some(PageRecord::Gone(_)) => Ok(false),
-        None => {
-            stash(paths, object, theirs, now)?;
-            Ok(false)
-        },
-    }
-}
-
-/// Keeps an encrypted version for a human to inspect.
-fn stash(paths: &Paths, object: Object, theirs: &[u8], now: Timestamp) -> Result<(), AppError> {
-    let (folder, _name) = object.parts();
-    let id = Id::<()>::from_bytes(object.id);
-    let file = paths
-        .kept()
-        .join(format!("{folder}-{id}-{}.wa", now.millis()));
-    fsx::write_atomic(&file, theirs)?;
-    log::warn!("sync kept an unreadable remote version in local/conflicts");
-    Ok(())
-}
-
-/// The error that stops the round before the remote copy is touched.
-fn refused(path: &str, reason: &str) -> SyncError {
+/// The error that stops the round before the version is touched.
+fn refused(path: &str) -> SyncError {
     SyncError::Io {
-        path: PathBuf::from(path),
-        source: io::Error::other(reason.to_owned()),
+        path: path.to_owned(),
+        source: io::Error::other("the version could not be kept"),
     }
 }

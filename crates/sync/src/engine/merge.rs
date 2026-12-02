@@ -1,113 +1,128 @@
-//! Steps for a path both sides changed, and for sync-tool conflict files.
+//! Objects both sides hold.
 
-use super::steps::{download, fetch, send, upload};
-use super::{Round, ours, skip, still};
-use crate::encode::content_hash;
+use super::plan::{Plan, plan};
+use super::sink::{Content, Standing};
+use super::steps::{agree, fetch, install, send};
+use super::{Round, There, ours, skip, still, there};
 use crate::error::SyncError;
-use crate::layout;
-use crate::local;
-use crate::remote::{Expect, RemoteEntry};
-use crate::state::Base;
+use crate::lineage::Relation;
 
-/// Both sides changed since the base.
+/// Both sides have the path, and a side changed: fetch theirs and follow the [`plan`].
 ///
-/// A local delete loses to a remote edit, a local edit survives a remote delete, and two
-/// edits keep both versions: theirs goes to the sink, ours replaces it on the remote.
+/// This is also how a local change is uploaded: that nothing changed on the remote does not
+/// prove that ours is built on it. A restored backup, for example, is not.
 pub(super) fn merge(
     round: &mut Round<'_>,
     path: &str,
-    scanned: Option<&str>,
-    on_remote: bool,
+    scanned: &str,
+    edited: bool,
 ) -> Result<(), SyncError> {
-    match (scanned, on_remote) {
-        (None, false) => round.state.clear_base(path),
-        (None, true) => download(round, path, None),
-        (Some(hash), false) => upload(round, path, hash, &Expect::Absent),
-        (Some(hash), true) => both_edited(round, path, hash),
-    }
-}
-
-fn both_edited(round: &mut Round<'_>, path: &str, scanned: &str) -> Result<(), SyncError> {
     let Some((theirs, rev)) = fetch(round, path)? else {
         return Ok(());
     };
-    let theirs_hash = content_hash(&theirs);
-    if theirs_hash == scanned {
-        return round.state.set_base(
-            path,
-            Base {
-                hash: theirs_hash,
-                rev,
-            },
-        );
-    }
-    if path == layout::HEADER {
-        return overwrite_header(round, scanned, &theirs, rev);
-    }
     let Some(mine) = ours(round, path, scanned)? else {
         skip(round, path);
         return Ok(());
     };
-    if round.state.handed(path) != Some(rev.as_str()) {
-        round.sink.on_conflict(path, &theirs)?;
-        round.state.set_handed(path, &rev)?;
-        round.report.conflicts.push(path.to_owned());
+    if mine == theirs {
+        return agree(round, path, &theirs, rev);
     }
-    send(round, path, &mine, &Expect::Rev(rev))
-}
-
-/// Both sides changed the header: the remote version wins.
-fn overwrite_header(
-    round: &mut Round<'_>,
-    scanned: &str,
-    theirs: &[u8],
-    rev: String,
-) -> Result<(), SyncError> {
-    let path = layout::HEADER;
-    if !still(round, path, Some(scanned))? {
-        skip(round, path);
-        return Ok(());
-    }
-    local::write(round.root, path, theirs)?;
-    round.state.set_base(
-        path,
-        Base {
-            hash: content_hash(theirs),
-            rev,
+    match decide(round, path, &mine, &theirs, standing(round, path, edited)) {
+        Plan::Wait => skip(round, path),
+        Plan::Theirs => install(round, path, &theirs, rev)?,
+        Plan::Ours => send(round, path, &mine, rev)?,
+        Plan::KeepOurs => {
+            if keep(round, path, &mine, &theirs)? == Kept::Not {
+                return Ok(());
+            }
+            if still(round, path, Some(scanned))? {
+                install(round, path, &theirs, rev)?;
+            } else {
+                skip(round, path);
+            }
         },
-    )?;
-    round.report.downloaded.push(path.to_owned());
-    round.report.header_overwritten = true;
+        Plan::KeepTheirs => match keep(round, path, &theirs, &mine)? {
+            Kept::There => send(round, path, &mine, rev)?,
+            Kept::Here => skip(round, path),
+            Kept::Not => {},
+        },
+    }
     Ok(())
 }
 
-/// Hands a sync-tool conflict file to the sink as theirs for `original`, then deletes it.
-///
-/// Conflict files of the header are left alone, and so are copies identical to ours.
-pub(super) fn absorb(
-    round: &mut Round<'_>,
-    original: &str,
-    entry: &RemoteEntry,
-) -> Result<(), SyncError> {
-    if original == layout::HEADER {
-        return Ok(());
+fn standing(round: &Round<'_>, path: &str, edited: bool) -> Standing {
+    if round.sink.only_downloads() {
+        Standing::Downloaded
+    } else if round.sink.is_borrowed(path) {
+        Standing::Borrowed
+    } else if edited {
+        Standing::Edited
+    } else {
+        Standing::Untouched
     }
-    let (theirs, rev) = match round.remote.get(&entry.path) {
-        Ok(found) => found,
-        Err(SyncError::NotFound(_)) => return Ok(()),
-        Err(err) => return Err(err),
+}
+
+/// The plan for two differing versions of `path`.
+pub(super) fn decide(
+    round: &Round<'_>,
+    path: &str,
+    mine: &[u8],
+    theirs: &[u8],
+    standing: Standing,
+) -> Plan {
+    let held = round.sink.inspect(path, mine);
+    let found = round.sink.inspect(path, theirs);
+    let readable = |content| matches!(content, Content::Live | Content::Gone);
+    let relation = if readable(held) && readable(found) {
+        round.sink.relation(path, mine, theirs)
+    } else {
+        Relation::Unproven
     };
-    let duplicate = local::read(round.root, original)?.is_some_and(|mine| mine == theirs);
-    if !duplicate && round.state.handed(&entry.path) != Some(rev.as_str()) {
-        round.sink.on_conflict(original, &theirs)?;
-        round.state.set_handed(&entry.path, &rev)?;
-        round.report.conflicts.push(original.to_owned());
-    }
-    match round.remote.delete(&entry.path, &rev) {
-        Ok(()) | Err(SyncError::NotFound(_)) => round.state.clear_handed(&entry.path),
+    plan(held, found, relation, standing)
+}
+
+/// How safe a version is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Kept {
+    /// It waits: it could not be kept yet, or its copy differs on the remote, where it may
+    /// have been edited or purged. The next round settles the copy, then keeps it again.
+    Not,
+    /// Stored on this device; the next round uploads the copy.
+    Here,
+    /// On the remote too, or it needs no copy there.
+    There,
+}
+
+/// Keeps a version of `path`, replaced by `instead`, and says how safe it is now.
+///
+/// Looking at the remote lets the writer in, so the copy is kept again afterwards. For the
+/// same reason the caller has to check that our file is [`still`] there before replacing it.
+pub(super) fn keep(
+    round: &mut Round<'_>,
+    path: &str,
+    version: &[u8],
+    instead: &[u8],
+) -> Result<Kept, SyncError> {
+    match round.sink.keep(path, version, instead) {
+        Ok(None) => Ok(Kept::There),
+        Ok(Some(copy)) => {
+            let found = there(round, &copy)?;
+            let again = round.sink.keep(path, version, instead);
+            let unchanged = again.is_ok_and(|again| again == Some(copy));
+            let state = match found {
+                There::Same if unchanged => return Ok(Kept::There),
+                There::Nothing if unchanged => Kept::Here,
+                There::Same | There::Nothing | There::Other => {
+                    skip(round, path);
+                    Kept::Not
+                },
+            };
+            round.report.conflicts.push(path.to_owned());
+            Ok(state)
+        },
         Err(SyncError::Conflict(_)) => {
-            skip(round, &entry.path);
-            Ok(())
+            skip(round, path);
+            Ok(Kept::Not)
         },
         Err(err) => Err(err),
     }

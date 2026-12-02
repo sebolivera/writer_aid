@@ -56,8 +56,8 @@ fn recovery_rebuilds_a_deleted_header() {
     );
     assert_eq!(
         recovered.profile(),
-        Profile::Real,
-        "rebuilt headers are marked real"
+        Profile::Synthetic,
+        "rebuilt headers keep their profile"
     );
     let bytes = recovered
         .read(ObjectKind::Snapshot, &snapshot)

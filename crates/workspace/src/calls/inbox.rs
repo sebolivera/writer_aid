@@ -1,7 +1,7 @@
 //! `inbox.capture`, `inbox.list` and `inbox.file`.
 
 use wa_api::{ApiError, CreatePage, FileCapture, FileMode, PageSummary};
-use wa_domain::{Behavior, Page, PageId, PageMeta, builtin};
+use wa_domain::{Behavior, Page, PageId, builtin};
 
 use crate::calls::pages::new_page;
 use crate::ctx::Ctx;
@@ -58,46 +58,25 @@ pub(crate) fn file(cx: &mut Ctx<'_>, call: &FileCapture) -> Result<(), ApiError>
     }
 }
 
-fn append(cx: &mut Ctx<'_>, capture: Page, target: PageId) -> Result<(), ApiError> {
-    let page = cx.state.page(target)?;
-    let body = if page.body.is_empty() {
+fn append(cx: &mut Ctx<'_>, mut capture: Page, target: PageId) -> Result<(), ApiError> {
+    let mut page = cx.state.page(target)?.clone();
+    page.body = if page.body.is_empty() {
         capture.body.clone()
     } else {
         format!("{}\n\n{}", page.body, capture.body)
     };
-    let meta = PageMeta {
-        updated: cx.now,
-        ..page.meta.clone()
-    };
-    cx.put_page(Page {
-        id: target,
-        meta,
-        body,
-    })?;
-    let done = PageMeta {
-        trashed: Some(cx.now),
-        updated: cx.now,
-        ..capture.meta
-    };
-    cx.put_page(Page {
-        id: capture.id,
-        meta: done,
-        body: capture.body,
-    })
+    page.meta.updated = cx.now;
+    cx.put_page(page)?;
+    capture.meta.trashed = Some(cx.now);
+    capture.meta.updated = cx.now;
+    cx.put_page(capture)
 }
 
-fn adopt(cx: &mut Ctx<'_>, capture: Page, target: PageId) -> Result<(), ApiError> {
+fn adopt(cx: &mut Ctx<'_>, mut capture: Page, target: PageId) -> Result<(), ApiError> {
     let rank = tree::rank_after(cx.state, Some(target), None, Some(capture.id))?;
-    let meta = PageMeta {
-        kind: kind_key(builtin::NOTE)?,
-        parent: Some(target),
-        rank,
-        updated: cx.now,
-        ..capture.meta
-    };
-    cx.put_page(Page {
-        id: capture.id,
-        meta,
-        body: capture.body,
-    })
+    capture.meta.kind = kind_key(builtin::NOTE)?;
+    capture.meta.parent = Some(target);
+    capture.meta.rank = rank;
+    capture.meta.updated = cx.now;
+    cx.put_page(capture)
 }

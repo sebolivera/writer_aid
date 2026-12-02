@@ -112,7 +112,7 @@ impl<H: Http> Remote for DropboxRemote<H> {
                 other => other?,
             };
             let page: api::ListPage = api::parse(&response.body, "listing")?;
-            entries.extend(api::files(page.entries)?);
+            entries.extend(api::files(page.entries));
             if !page.has_more {
                 return Ok(entries);
             }
@@ -122,16 +122,24 @@ impl<H: Http> Remote for DropboxRemote<H> {
         Err(SyncError::Protocol("listing never ends".to_owned()))
     }
 
+    /// A download Dropbox refuses or answers oddly is `Unreadable`: that one file waits.
     fn get(&mut self, path: &str) -> Result<(Vec<u8>, String), RemoteError> {
         let arg = api::download_arg(path);
         let response = self.call(api::DOWNLOAD, &[("Dropbox-API-Arg", &arg)], &[])?;
-        let response = api::check(response, path)?;
+        let only_this = |err| {
+            if matches!(err, SyncError::Protocol(_)) {
+                SyncError::Unreadable(path.to_owned())
+            } else {
+                err
+            }
+        };
+        let response = api::check(response, path).map_err(only_this)?;
         let meta = response
             .headers
             .get("dropbox-api-result")
             .map(String::as_bytes);
-        let meta: api::Meta = api::parse(meta.unwrap_or_default(), "download metadata")?;
-        Ok((response.body, meta.rev))
+        let meta = api::parse::<api::Meta>(meta.unwrap_or_default(), "download metadata");
+        Ok((response.body, meta.map_err(only_this)?.rev))
     }
 
     fn put(&mut self, path: &str, bytes: &[u8], expect: &Expect) -> Result<String, RemoteError> {

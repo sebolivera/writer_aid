@@ -124,6 +124,7 @@ fn page(entry: Entry, ranks: &mut Ranks, now: Timestamp) -> Result<Page, ApiErro
         id: demo_page_id(&entry.key),
         meta,
         body: links(&entry.body)?,
+        extra: wa_domain::Extra::new(),
     })
 }
 
@@ -141,6 +142,7 @@ fn capture(n: usize, text: &str, ranks: &mut Ranks, now: Timestamp) -> Result<Pa
         id: demo_page_id(&format!("inbox:{n}")),
         meta,
         body: text.to_owned(),
+        extra: wa_domain::Extra::new(),
     })
 }
 
@@ -164,6 +166,7 @@ fn devices(stats: &[Stat], bridge: Bridge, now: Timestamp) -> (String, Vec<Devic
             text: bridge.text,
             written: now,
             page: bridge.page.as_deref().map(demo_page_id),
+            extra: wa_domain::Extra::new(),
         });
     }
     (name, by_name.into_values().collect())
@@ -176,6 +179,7 @@ fn device(name: &str) -> DeviceState {
         days: BTreeMap::new(),
         bridge: None,
         last_open: None,
+        extra: wa_domain::Extra::new(),
     }
 }
 

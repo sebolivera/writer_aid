@@ -79,14 +79,33 @@ impl<S: Store> Workspace<S> {
         dispatch::handle(&mut self.cx(now), request)
     }
 
-    /// Keeps the other side of a sync conflict as a new page right after the original.
+    /// Keeps a version that lost a conflict as the page `id`, right after the original.
     ///
-    /// The copy gets a new id, the title "… (conflict copy)" and the tag `conflict`.
+    /// It gets the title "… (conflict copy)" and the tag `conflict`. Answers false and
+    /// writes nothing if `id` was used before, so keeping a version again adds nothing.
     ///
     /// # Errors
-    /// Fails if the store refuses the write or no randomness is available.
-    pub fn add_conflict_copy(&mut self, theirs: Page, now: Timestamp) -> Result<PageId, ApiError> {
-        hooks::conflict_copy(&mut self.cx(now), theirs)
+    /// Fails if the store refuses the write.
+    pub fn add_conflict_copy(
+        &mut self,
+        id: PageId,
+        version: Page,
+        now: Timestamp,
+    ) -> Result<bool, ApiError> {
+        hooks::copy_once(&mut self.cx(now), id, version)
+    }
+
+    /// The conflict copies that saves made since the last time this was asked.
+    pub fn take_copies(&mut self) -> Vec<PageId> {
+        core::mem::take(&mut self.state.copies)
+    }
+
+    /// Replaces the page `id` with a tombstone again, after it came back by mistake.
+    ///
+    /// # Errors
+    /// Fails if the store refuses the write.
+    pub fn bury(&mut self, id: PageId, now: Timestamp) -> Result<(), ApiError> {
+        self.cx(now).purge(id)
     }
 
     /// Takes in a page version or deletion that sync already stored; writes nothing.

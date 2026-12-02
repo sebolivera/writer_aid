@@ -38,6 +38,7 @@ mod tests {
                 .collect(),
             bridge: None,
             last_open: None,
+            extra: crate::Extra::new(),
         }
     }
 

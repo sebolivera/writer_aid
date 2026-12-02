@@ -95,6 +95,7 @@ fn template_page(starter: &Starter, rank: Rank, now: Timestamp) -> Result<Page, 
         behavior: starter.behavior,
         fields: fields(starter.kind),
         icon: starter.icon.to_owned(),
+        extra: crate::Extra::new(),
     };
     let meta = PageMeta {
         kind: KindKey::from_static(builtin::TEMPLATE),
@@ -116,6 +117,7 @@ fn template_page(starter: &Starter, rank: Rank, now: Timestamp) -> Result<Page, 
         id: PageId::random()?,
         meta,
         body: starter.body.to_owned(),
+        extra: crate::Extra::new(),
     })
 }
 
@@ -177,6 +179,7 @@ fn field(key: &'static str, label: &str, ty: FieldType, help: &str) -> FieldDef 
         label: label.to_owned(),
         ty,
         help: help.to_owned(),
+        extra: crate::Extra::new(),
     }
 }
 

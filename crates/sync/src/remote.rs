@@ -11,6 +11,21 @@ pub struct RemoteEntry {
     pub rev: String,
     /// Size in bytes.
     pub size: u64,
+    /// Listed without its content: it could not be read, or belongs to another format.
+    /// `rev` is then empty, and the engine leaves the file alone.
+    pub unreadable: bool,
+}
+
+impl RemoteEntry {
+    /// A file at `path` that was not read.
+    pub const fn unreadable(path: String) -> Self {
+        Self {
+            path,
+            rev: String::new(),
+            size: 0,
+            unreadable: true,
+        }
+    }
 }
 
 /// What a write expects to find on the remote, so nothing is ever overwritten blindly.
@@ -47,4 +62,22 @@ pub trait Remote {
     /// # Errors
     /// `Conflict` when the file changed, `NotFound` when it is already gone.
     fn delete(&mut self, path: &str, rev: &str) -> Result<(), RemoteError>;
+}
+
+impl<R: Remote + ?Sized> Remote for &mut R {
+    fn list(&mut self) -> Result<Vec<RemoteEntry>, RemoteError> {
+        (**self).list()
+    }
+
+    fn get(&mut self, path: &str) -> Result<(Vec<u8>, String), RemoteError> {
+        (**self).get(path)
+    }
+
+    fn put(&mut self, path: &str, bytes: &[u8], expect: &Expect) -> Result<String, RemoteError> {
+        (**self).put(path, bytes, expect)
+    }
+
+    fn delete(&mut self, path: &str, rev: &str) -> Result<(), RemoteError> {
+        (**self).delete(path, rev)
+    }
 }

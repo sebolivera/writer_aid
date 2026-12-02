@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::{create, fresh, id_of, ok, write};
+use super::{create, fresh, id_of, ok, seen, write};
 
 #[test]
 fn search_titles_matches_titles_and_aliases() {
@@ -10,11 +10,8 @@ fn search_titles_matches_titles_and_aliases() {
     let maren = create(&mut ws, "character", "Maren Oyelaran", &Value::Null);
     let meta = json!({"title": "Maren Oyelaran", "status": null, "synopsis": "", "tags": [],
         "aliases": ["Keeper"], "fields": {}});
-    ok(
-        &mut ws,
-        "page.save_meta",
-        json!({"id": maren, "meta": meta}),
-    );
+    let args = seen(&ws, json!({"id": maren, "meta": meta}));
+    ok(&mut ws, "page.save_details", args);
     let hits = ok(
         &mut ws,
         "search.titles",

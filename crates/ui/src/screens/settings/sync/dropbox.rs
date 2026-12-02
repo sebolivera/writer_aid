@@ -1,131 +1,180 @@
-//! Linking Dropbox: the writer's App key, then the code Dropbox shows; plus the short guide
-//! from `docs/guides/dropbox-setup.md`.
+//! Linking Dropbox: the writer's App key, then the code Dropbox shows (shared with
+//! `screens/unlock`). Rust opens the browser; the UI never opens a web page.
 
-use leptos::ev::{MouseEvent, SubmitEvent};
+use leptos::ev::{self, SubmitEvent};
 use leptos::prelude::{
-    AddAnyAttr, ClassAttribute, ElementChild, Get, GetUntracked, IntoAny, IntoView, OnAttribute,
-    RwSignal, Set, component, view,
+    AddAnyAttr, ClassAttribute, ElementChild, Get, GetValue, IntoAny, IntoView, OnAttribute,
+    PropAttribute, SetValue, Show, Signal, StoredValue, component, document, on_cleanup, view,
+    window_event_listener,
 };
-use leptos::task::spawn_local;
-use wa_api::{DropboxBegin, DropboxFinish};
+use web_sys::VisibilityState;
 
 use super::super::row::Row;
-use crate::backend;
-use crate::components::{Button, ButtonStyle, TextField};
-use crate::state::use_app;
+use super::attempt::AttemptError;
+use super::guide::{Address, Guide};
+use crate::components::{Button, ButtonStyle, FieldKind, TextField};
+use crate::platform::focus;
+use crate::state::{use_app, use_linking};
 
-/// Where Dropbox apps are created.
-const CONSOLE: &str = "https://www.dropbox.com/developers/apps";
+/// The id of the sign-in's error (one sign-in form shows at a time).
+const ERROR: &str = "wa-dropbox-error";
 
-/// The Dropbox row: App key, or the code step once started.
+/// The Dropbox row of the settings.
 #[component]
 pub fn Dropbox() -> impl IntoView {
-    let started = RwSignal::new(None::<String>);
     view! {
         <Row
             title="Dropbox"
             detail="Through your own Dropbox app, limited to one folder. Dropbox sees only encrypted files."
             stack=true
         >
-            {move || match started.get() {
-                None => view! { <Begin started=started /> }.into_any(),
-                Some(url) => view! { <Finish started=started url=url /> }.into_any(),
-            }}
+            <DropboxLink />
             <Guide />
         </Row>
     }
 }
 
-/// The App key and "Link Dropbox".
+/// The App key, or the code step while a sign-in waits, with the error of the last try.
 #[component]
-fn Begin(started: RwSignal<Option<String>>) -> impl IntoView {
-    let app = use_app();
-    let key = RwSignal::new(String::new());
-    let busy = RwSignal::new(false);
-    let submit = move |event: SubmitEvent| {
-        event.prevent_default();
-        let app_key = key.get_untracked().trim().to_owned();
-        if app_key.is_empty() || busy.get_untracked() {
-            return;
-        }
-        busy.set(true);
-        spawn_local(async move {
-            match app.call(&DropboxBegin { app_key }).await {
-                Ok(start) => started.set(Some(start.authorize_url)),
-                Err(error) => app.toasts.error(&error),
-            }
-            busy.set(false);
-        });
-    };
+pub fn DropboxLink(
+    /// Whether linking is the view's main action.
+    #[prop(optional, into)]
+    main: Signal<bool>,
+) -> impl IntoView {
+    let linking = use_linking();
+    let moved = StoredValue::new(false);
     view! {
-        <form class="wa-inline-form" on:submit=submit>
-            <TextField label="App key" value=key autocomplete="off" />
-            <Button submit=true variant=ButtonStyle::Tonal icon="add_link" attr:disabled=move || busy.get()>
-                "Link Dropbox"
-            </Button>
-        </form>
+        <div class="wa-dropbox">
+            {move || {
+                let entering = linking.entering.get();
+                let autofocus = moved.get_value();
+                moved.set_value(true);
+                if entering {
+                    view! { <EnterCode /> }.into_any()
+                } else {
+                    view! { <EnterKey main=main autofocus=autofocus /> }.into_any()
+                }
+            }}
+        </div>
     }
 }
 
-/// Open Dropbox, allow, paste the code, Finish.
+/// The App key and "Link Dropbox"; or on to the code, if a sign-in still waits.
 #[component]
-fn Finish(started: RwSignal<Option<String>>, url: String) -> impl IntoView {
+fn EnterKey(main: Signal<bool>, autofocus: bool) -> impl IntoView {
     let app = use_app();
-    let code = RwSignal::new(String::new());
-    let busy = RwSignal::new(false);
+    let linking = use_linking();
+    let busy = linking.attempt.busy;
     let submit = move |event: SubmitEvent| {
         event.prevent_default();
-        let typed = code.get_untracked().trim().to_owned();
-        if typed.is_empty() || busy.get_untracked() {
-            return;
+        linking.begin(app);
+    };
+    let style = move || {
+        if main.get() {
+            ButtonStyle::Filled
+        } else {
+            ButtonStyle::Tonal
         }
-        busy.set(true);
-        spawn_local(async move {
-            match app.call(&DropboxFinish { code: typed }).await {
-                Ok(status) => {
-                    app.sync.set(Some(status));
-                    started.set(None);
-                    app.toasts.show("Dropbox is linked.");
-                },
-                Err(error) => app.toasts.error(&error),
-            }
-            busy.set(false);
-        });
+    };
+    view! {
+        <form class="wa-inline-form" on:submit=submit>
+            <TextField
+                label="App key"
+                value=linking.key
+                kind=FieldKind::Exact
+                autocomplete="off"
+                autofocus=autofocus
+                class="wa-dropbox__key"
+                error=Signal::derive(move || linking.refused.get())
+                described_by=Signal::derive(move || linking.attempt.error.get().map(|_why| ERROR.to_owned()))
+            />
+            {move || view! {
+                <Button submit=true variant=style() icon="add_link" attr:disabled=move || busy.get()>
+                    "Link Dropbox"
+                </Button>
+            }}
+            <Show when=move || linking.is_waiting()>
+                <Button variant=ButtonStyle::Text on:click=move |_| linking.enter_code()>"I have a code"</Button>
+            </Show>
+        </form>
+        <AttemptError attempt=linking.attempt id=ERROR />
+    }
+}
+
+/// Allow access in the browser, paste the code, Connect. Coming back to the app focuses
+/// the code.
+#[component]
+fn EnterCode() -> impl IntoView {
+    let app = use_app();
+    let linking = use_linking();
+    let busy = linking.attempt.busy;
+    focus_on_return();
+    let submit = move |event: SubmitEvent| {
+        event.prevent_default();
+        linking.finish(app);
     };
     view! {
         <form class="wa-dropbox" on:submit=submit>
             <ol class="wa-steps">
-                <li>"Open Dropbox and allow access."</li>
-                <li>"Paste the code Dropbox shows, then finish."</li>
+                <li>"Allow access on the Dropbox page in your browser."</li>
+                <li>"Copy the code it shows, come back and paste it here."</li>
             </ol>
-            <Button variant=ButtonStyle::Outlined icon="ios_share" on:click=move |_| backend::open_external(&url)>
-                "Open Dropbox"
-            </Button>
             <div class="wa-inline-form">
-                <TextField label="Code from Dropbox" value=code autocomplete="off" />
-                <Button submit=true attr:disabled=move || busy.get()>"Finish"</Button>
-                <Button variant=ButtonStyle::Text on:click=move |_| started.set(None)>"Cancel"</Button>
+                <TextField
+                    label="Code from Dropbox"
+                    value=linking.code
+                    kind=FieldKind::Exact
+                    autocomplete="off"
+                    autofocus=true
+                    class="wa-dropbox__code"
+                    error=Signal::derive(move || linking.refused.get())
+                    described_by=Signal::derive(move || linking.attempt.error.get().map(|_why| ERROR.to_owned()))
+                />
+                <Button submit=true attr:disabled=move || busy.get()>
+                    {move || if busy.get() { "Connecting…" } else { "Connect" }}
+                </Button>
             </div>
+            <AttemptError attempt=linking.attempt id=ERROR />
+            <div class="wa-dropbox__more">
+                <Button
+                    variant=ButtonStyle::Text
+                    icon="ios_share"
+                    on:click=move |_| linking.begin(app)
+                    attr:disabled=move || busy.get()
+                >
+                    "Open Dropbox again"
+                </Button>
+                <Button
+                    variant=ButtonStyle::Text
+                    on:click=move |_| linking.change_key()
+                    attr:disabled=move || busy.get()
+                >
+                    "Change App key"
+                </Button>
+            </div>
+            <p class="wa-dropbox__note">
+                "Opening it again starts over: use the code from the newest page. Earlier codes stop working."
+            </p>
+            <details class="wa-guide" prop:open=move || linking.unopened.get()>
+                <summary>"The browser did not open?"</summary>
+                <p class="wa-dropbox__note">"Open this address in any browser. It keeps the current code valid:"</p>
+                {move || linking.page.get().map(|url| view! { <Address url=url /> })}
+            </details>
         </form>
     }
 }
 
-/// How to make the Dropbox app and find its key.
-#[component]
-fn Guide() -> impl IntoView {
-    let open_console = |event: MouseEvent| {
-        event.prevent_default();
-        backend::open_external(CONSOLE);
+/// Focuses the code field whenever the writer comes back to the app.
+fn focus_on_return() {
+    let back = || {
+        if document().visibility_state() == VisibilityState::Visible {
+            focus::return_to(".wa-dropbox__code");
+        }
     };
-    view! {
-        <details class="wa-guide">
-            <summary>"How to get an App key"</summary>
-            <ol class="wa-steps">
-                <li>"Open the " <a href=CONSOLE on:click=open_console>"Dropbox App Console"</a> " and choose Create app."</li>
-                <li>"Pick Scoped access, then App folder, and give it a name."</li>
-                <li>"Under Permissions, tick files.content.read, files.content.write and files.metadata.read, then Submit."</li>
-                <li>"Under Settings, copy the App key. Writer Aid never needs the secret."</li>
-            </ol>
-        </details>
-    }
+    let focused = window_event_listener(ev::focus, move |_| back());
+    let shown = window_event_listener(ev::visibilitychange, move |_| back());
+    on_cleanup(move || {
+        focused.remove();
+        shown.remove();
+    });
 }

@@ -10,7 +10,7 @@ flowchart LR
     engine -->|"scan, write_atomic"| local[("working copy")]
     engine -->|"save after each step"| state[("SyncState JSON")]
     engine -->|"Remote trait"| remotes
-    engine -->|"theirs"| sink["ConflictSink (app: conflict copy)"]
+    engine -->|"check, inspect, keep"| sink["ConflictSink (app: fence, key, copies)"]
     subgraph remotes
         folder["FolderRemote"]
         memory["MemoryRemote (tests)"]
@@ -22,11 +22,16 @@ flowchart LR
 
 | File | What lives there |
 |---|---|
-| `engine.rs` | `sync_once`, `SyncReport`, `ConflictSink`, per-path dispatch |
-| `engine/steps.rs`, `engine/merge.rs` | One-sided steps; both-changed cases and sync-tool conflict files |
+| `engine.rs`, `engine/sink.rs` | `sync_once`/`sync_until` (`ROUND_LIMIT`), `SyncReport`, per-path dispatch; `ConflictSink`, `Content` |
+| `engine/objects.rs` | Every path in order; a path that fails alone, or is past the deadline, waits |
+| `lineage.rs`, `lineage/stamp.rs` | `Lineage`, `Dot`, `Relation`: proof of which version is built on which (ADR 0013) |
+| `engine/plan.rs` | The table deciding between two versions |
+| `engine/steps.rs`, `engine/merge.rs` | Transfers; objects both sides hold |
+| `engine/header.rs`, `engine/shadow.rs` | `vault.json`, first and last; sync-tool conflict files |
 | `layout.rs` | Which paths sync; mapping `*.sync-conflict-*` / `(conflicted copy)` names back |
 | `local.rs`, `state.rs` | Working-copy access; the persisted three-way base |
-| `remote.rs`, `error.rs` | `Remote`, `RemoteEntry`, `Expect`; `SyncError` (alias `RemoteError`) |
+| `remote.rs`, `error.rs` | `Remote`, `RemoteEntry`, `Expect`; `SyncError` (alias `RemoteError`, names files, never their folders) |
+| `versioned.rs` | `Versioned`, `FORMAT_DIR`: the place seen through this format's folder `v2/`; notices other formats |
 | `folder.rs`, `memory.rs` | Folder remote (SHA-256 revisions); in-memory remote with `Fault` injection |
 | `http.rs` | `Http` trait, `HttpResponse`, `UreqHttp` (HTTPS only, timeouts, no gzip) |
 | `dropbox.rs`, `dropbox/` | Dropbox remote, API shapes, PKCE sign-in, wiped and redacted tokens |
@@ -34,10 +39,27 @@ flowchart LR
 
 ## Invariants
 
+- **A missing file is never a deletion** (ADR 0012): it is restored. `Remote::delete` is only
+  called for sync-tool conflict files, after their content is stored. Never add another caller.
+- **Only this format's folder of a place** (`Versioned`, `v2/`) is listed, read or written; a
+  new format gets its own (`v3/`). The app wraps every remote it syncs or checks in it.
+- A remote without `vault.json` is `Vanished` before any change, unless `may_start_empty`:
+  then our header goes up first, before any object.
+  Downloaded bytes are used only after `check`; header bytes are fetched again at the end.
+- **No proof, no silent replacement.** Only `Relation` (never a clock, the base or a rev)
+  lets a version replace another without `keep`; this includes uploads. `keep` makes sure
+  an exact copy exists now. It is downloaded and compared (`there`) before the last remote
+  version goes; afterwards `keep` and `still` run again, as the writer may have acted.
+- A stamp has one parent: the version a writer changed. Never claim a version that lost.
+- `FolderRemote` never creates its root.
 - **Never overwrite blindly.** Every `put` carries an `Expect`; every `delete` a revision.
 - Only layout paths sync (`vault.json`, `pages|snapshots|devices/<id>.wa`); the rest is ignored.
-- Both sides changed a file: theirs goes to the sink first, then ours is uploaded.
-  `vault.json` never reaches the sink: the remote version wins and the report says so.
+- Two headers that both changed are merged by the sink; neither passphrase is dropped.
+- A sink that answers `Conflict` leaves that path for a later round.
+- A file one side cannot read or write (`RemoteEntry::unreadable`, `Io` naming it,
+  `Unreadable`) is left alone, never taken as missing, and named in `SyncReport::failed`;
+  the others go on. Only an unreadable `vault.json` stops the round.
+- What cannot be guaranteed is listed in the architecture doc: keep that list honest.
 - `SyncState` is saved with `write_atomic` after every completed step.
 - Errors carry paths and short reasons only, never bodies or tokens. Tokens are wiped on drop
   and print as `<redacted>`; `HttpResponse` debug shows sizes, not bodies.
@@ -46,8 +68,13 @@ flowchart LR
 ## Tests
 
 - `testkit::contract` runs the same checks on every remote (folder, memory, Dropbox fake).
-- `engine/model.rs`: two replicas, one `MemoryRemote`, random writes, deletes, syncs and faults;
-  both replicas must equal the remote and no unreplaced write may be lost.
+- `engine/model.rs` (with `model_world.rs`, `model_texts.rs`, `model_harm.rs`, `model_remote.rs`):
+  three devices and one remote with real lineage, edited and purged copies, joins that set
+  versions aside, through losses on either side, stale edits, backups, clones, edits with
+  bad stamps, locked rounds, cuts, faults and wrong locations. No text of any
+  place may be lost or leave the remote, unless a writer replaced it there and the replacement
+  still exists. `race_tests.rs`, `order_tests.rs`: changes during remote calls, order of steps. Never add an excuse. More cases:
+  `WA_MODEL_CASES=150000 cargo test -p wa-sync --release --locked --lib engine::model` (~1 h).
 - Other crates use `MemoryRemote` (`fail_next(Fault::…)`) to test their sync loop.
 
 ## Gate

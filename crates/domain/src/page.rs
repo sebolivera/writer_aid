@@ -10,6 +10,10 @@ use crate::rank::Rank;
 use crate::slug::{FieldKey, KindKey};
 use crate::time::Timestamp;
 
+/// Unknown keys of a stored object, kept as JSON. Every stored struct has them, so what a
+/// newer app version adds survives an edit by this one (ADR 0014).
+pub type Extra = BTreeMap<String, serde_json::Value>;
+
 /// One page of the vault: a scene, a character sheet, a note, a template…
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Page {
@@ -19,6 +23,9 @@ pub struct Page {
     pub meta: PageMeta,
     /// The text, in Markdown with `[[links]]`, `TK` markers and `%%comments%%`.
     pub body: String,
+    /// Keys this version does not know; written back untouched.
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 /// Page metadata. Unknown keys written by newer app versions are kept in [`PageMeta::extra`].
@@ -60,7 +67,7 @@ pub struct PageMeta {
     pub trashed: Option<Timestamp>,
     /// Keys this version does not know; written back untouched.
     #[serde(flatten)]
-    pub extra: BTreeMap<String, serde_json::Value>,
+    pub extra: Extra,
 }
 
 /// Drafting status of a manuscript page, shown as a colored dot.
@@ -104,12 +111,15 @@ pub enum PageRecord {
 }
 
 /// Marker left by a permanent deletion.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Tombstone {
     /// The deleted page.
     pub id: PageId,
     /// When it was deleted.
     pub deleted: Timestamp,
+    /// Keys this version does not know; written back untouched.
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 #[cfg(test)]

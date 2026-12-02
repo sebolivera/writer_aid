@@ -5,13 +5,13 @@ use std::fs;
 use tempfile::TempDir;
 use wa_api::{
     ApiError, Binder, ConnectFolder, DisconnectRemote, GetPage, GetSession, LockVault, PageView,
-    RecoverVault, RemoteKind, SaveBody, SessionState, SyncNow, SyncPhase, TreeNode, UnlockVault,
-    Wiki,
+    RecoverVault, RemoteKind, SessionState, SyncNow, SyncPhase, TreeNode, UnlockVault, Wiki,
 };
 use wa_domain::PageId;
 use wa_sync::SyncError;
 use wa_workspace::demo_page_id;
 
+use super::join::write;
 use super::{Device, PASSPHRASE, contains, files_under};
 use crate::error::AppError;
 use crate::fence::Fence;
@@ -25,12 +25,7 @@ fn connect(device: &Device, remote: &TempDir) -> Result<wa_api::SyncStatus, ApiE
 }
 
 fn save(device: &Device, id: PageId, body: &str) {
-    device
-        .ask(&SaveBody {
-            id,
-            body: body.to_owned(),
-        })
-        .unwrap();
+    write(device, id, body);
 }
 
 fn conflict_copy(nodes: &[TreeNode]) -> Option<PageId> {
@@ -106,15 +101,16 @@ fn two_devices_converge_and_keep_both_sides_of_a_conflict() {
 }
 
 #[test]
-fn a_file_deleted_on_the_remote_leaves_the_workspace() {
+fn a_file_missing_on_a_folder_remote_is_put_back() {
     let remote = tempfile::tempdir().unwrap();
     let (_laptop, phone) = pair(&remote);
     let id = demo_page_id("s_lamp");
-    let file = remote.path().join("pages").join(format!("{id}.wa"));
-    fs::remove_file(file).unwrap();
+    let pages = remote.path().join(wa_sync::FORMAT_DIR).join("pages");
+    fs::remove_dir_all(&pages).unwrap();
     phone.ask(&SyncNow).unwrap();
-    let gone = phone.ask(&GetPage { id });
-    assert!(matches!(gone, Err(ApiError::NotFound)), "{gone:?}");
+    assert!(phone.ask(&GetPage { id }).is_ok(), "still here");
+    let file = pages.join(format!("{id}.wa"));
+    assert!(file.is_file(), "and there again");
 }
 
 #[test]

@@ -84,7 +84,7 @@ pub fn PageScreen() -> impl IntoView {
                 on:focusout=move |_| typing.set(false)
             ></div>
         </div>
-        <Show when=move || typing.get() && app.window.get() == WindowClass::Compact>
+        <Show when=move || typing.get() && (app.window.get() == WindowClass::Compact || app.keyboard.get())>
             <ThumbBar editor=editor />
         </Show>
         <Show when=move || app.window.get() != WindowClass::Expanded>

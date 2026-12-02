@@ -51,6 +51,7 @@ mod tests {
             id: id(number),
             meta,
             body: String::new(),
+            extra: wa_domain::Extra::new(),
         };
         pages.entry(id(number)).or_insert(page)
     }

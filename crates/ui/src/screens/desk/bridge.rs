@@ -192,6 +192,7 @@ mod tests {
             page: PageId::from_bytes([7; 16]),
             cursor: 42,
             at: Timestamp::from_millis(1),
+            extra: wa_domain::Extra::new(),
         };
         let noted = Some(PageId::from_bytes([8; 16]));
         let all = |_id: PageId| true;
@@ -200,14 +201,14 @@ mod tests {
             cursor: Some(42),
         };
         assert_eq!(
-            resume(Some(last), noted, &pages, all),
+            resume(Some(last.clone()), noted, &pages, all),
             Some(to_last),
             "last open"
         );
         let gone = |id: PageId| id != last.page;
         let to_note = noted.map(|page| Resume { page, cursor: None });
         assert_eq!(
-            resume(Some(last), noted, &pages, gone),
+            resume(Some(last.clone()), noted, &pages, gone),
             to_note,
             "trashed last page"
         );

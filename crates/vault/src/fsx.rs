@@ -11,25 +11,41 @@ use std::path::{Path, PathBuf};
 /// # Errors
 /// Returns the underlying I/O error; the previous file (if any) is untouched.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let (parent, temp_path) = write_temp(path, bytes, ".tmp-write", false)?;
+    let (parent, temp_path) = write_temp(path, bytes, ".tmp-write", Folders::Shared)?;
     fs::rename(&temp_path, path)?;
     sync_folder(parent)
 }
 
-/// Like [`write_atomic`], but only if `path` does not exist yet; the check and the write
-/// are one step, so of two concurrent callers exactly one succeeds.
+/// Like [`write_atomic`], but never creates a folder: fails if the parent is missing.
+///
+/// # Errors
+/// Returns the underlying I/O error; the previous file (if any) is untouched.
+pub fn write_existing(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let (parent, temp_path) = write_temp(path, bytes, ".tmp-write", Folders::Existing)?;
+    fs::rename(&temp_path, path)?;
+    sync_folder(parent)
+}
+
+/// Like [`write_atomic`], but only if `path` does not exist yet: of several concurrent
+/// callers, in any process, exactly one succeeds.
+///
+/// The check and the rename happen under a lock on the folder, which the system drops when
+/// the process ends, so a crash leaves at most a temp file. No hard link: Android forbids
+/// them. Without folder locks (some network file systems) it fails and writes nothing.
 ///
 /// # Errors
 /// [`io::ErrorKind::AlreadyExists`] if `path` exists; other I/O errors.
 pub fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let thread = std::thread::current().id();
-    let suffix = format!(".tmp-new-{}-{thread:?}", std::process::id());
-    let (parent, temp_path) = write_temp(path, bytes, &suffix, false)?;
-    let linked = fs::hard_link(&temp_path, path);
-    let removed = fs::remove_file(&temp_path);
-    linked?;
-    removed?;
-    sync_folder(parent)
+    let parent = parent_of(path)?;
+    make_folders(parent, Folders::Shared)?;
+    let folder = File::open(parent)?;
+    folder.lock()?;
+    if fs::symlink_metadata(path).is_ok() {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    let (_parent, temp_path) = write_temp(path, bytes, ".tmp-new", Folders::Existing)?;
+    fs::rename(&temp_path, path)?;
+    folder.sync_all()
 }
 
 /// Like [`write_atomic`], but on Unix only the owner may read the file (0600) and the
@@ -38,38 +54,44 @@ pub fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// # Errors
 /// Returns the underlying I/O error; the previous file (if any) is untouched.
 pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let (parent, temp_path) = write_temp(path, bytes, ".tmp-write", true)?;
+    let (parent, temp_path) = write_temp(path, bytes, ".tmp-write", Folders::Private)?;
     fs::rename(&temp_path, path)?;
     sync_folder(parent)
 }
 
-/// Writes and syncs `bytes` to a temp file next to `path`, owner-only if `private`.
+/// How a write treats missing folders, and who may read what it creates.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Folders {
+    /// Created with the default permissions.
+    Shared,
+    /// Created, like the file, for the owner only.
+    Private,
+    /// Never created.
+    Existing,
+}
+
+/// Writes and syncs `bytes` to a temp file next to `path`.
 fn write_temp<'a>(
     path: &'a Path,
     bytes: &[u8],
     suffix: &str,
-    private: bool,
+    mode: Folders,
 ) -> io::Result<(&'a Path, PathBuf)> {
-    let parent = path
-        .parent()
-        .ok_or_else(|| io::Error::other("path has no parent folder"))?;
-    let mut folders = fs::DirBuilder::new();
-    folders.recursive(true);
+    let parent = parent_of(path)?;
+    make_folders(parent, mode)?;
     let mut options = OpenOptions::new();
     #[cfg(unix)]
-    if private {
-        use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
-        folders.mode(0o700);
+    if mode == Folders::Private {
+        use std::os::unix::fs::OpenOptionsExt as _;
         options.mode(0o600);
     }
-    folders.create(parent)?;
     let file_name = path
         .file_name()
         .ok_or_else(|| io::Error::other("path has no file name"))?;
     let mut temp_name = file_name.to_os_string();
     temp_name.push(suffix);
     let temp_path = parent.join(temp_name);
-    if private {
+    if mode == Folders::Private {
         remove_optional(&temp_path)?;
     }
     let mut temp = options
@@ -80,6 +102,27 @@ fn write_temp<'a>(
     temp.write_all(bytes)?;
     temp.sync_all()?;
     Ok((parent, temp_path))
+}
+
+fn parent_of(path: &Path) -> io::Result<&Path> {
+    path.parent()
+        .ok_or_else(|| io::Error::other("path has no parent folder"))
+}
+
+/// Creates `parent` if it is missing and `mode` allows it.
+fn make_folders(parent: &Path, mode: Folders) -> io::Result<()> {
+    let mut folders = fs::DirBuilder::new();
+    folders.recursive(true);
+    #[cfg(unix)]
+    if mode == Folders::Private {
+        use std::os::unix::fs::DirBuilderExt as _;
+        folders.mode(0o700);
+    }
+    if mode != Folders::Existing && !parent.is_dir() {
+        folders.create(parent)?;
+        parent.parent().map_or(Ok(()), sync_folder)?;
+    }
+    Ok(())
 }
 
 fn sync_folder(parent: &Path) -> io::Result<()> {
@@ -114,53 +157,4 @@ pub fn remove_optional(path: &Path) -> io::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::io;
-
-    use super::{read_optional, remove_optional, write_atomic, write_new};
-
-    #[test]
-    fn writes_reads_and_removes() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("nested").join("file.wa");
-        write_atomic(&path, b"first").unwrap();
-        write_atomic(&path, b"second").unwrap();
-        assert_eq!(
-            read_optional(&path).unwrap().as_deref(),
-            Some(&b"second"[..]),
-            "last write wins"
-        );
-        remove_optional(&path).unwrap();
-        remove_optional(&path).unwrap();
-        assert_eq!(read_optional(&path).unwrap(), None, "file is gone");
-    }
-
-    #[test]
-    fn write_new_never_replaces() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("vault.json");
-        write_new(&path, b"first").unwrap();
-        let again = write_new(&path, b"second").unwrap_err();
-        assert_eq!(again.kind(), io::ErrorKind::AlreadyExists, "refused");
-        assert_eq!(
-            read_optional(&path).unwrap().as_deref(),
-            Some(&b"first"[..]),
-            "kept"
-        );
-        let left = std::fs::read_dir(dir.path()).unwrap().count();
-        assert_eq!(left, 1, "no temp file left behind");
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn private_files_and_folders_are_owner_only() {
-        use std::os::unix::fs::PermissionsExt as _;
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("new").join("notes.md");
-        super::write_private(&path, b"plain").unwrap();
-        let mode =
-            |file: &std::path::Path| std::fs::metadata(file).unwrap().permissions().mode() & 0o777;
-        assert_eq!(mode(&path), 0o600, "file");
-        assert_eq!(mode(path.parent().unwrap()), 0o700, "folder");
-    }
-}
+mod tests;

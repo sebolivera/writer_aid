@@ -4,7 +4,7 @@ use serde_json::Value;
 use wa_api::{
     AllTitles, ApiError, Binder, Call, Capture, CompileManuscript, CreatePage, ExportMarkdown,
     FileCapture, FreezeDraft, GetBridge, GetPage, ListInbox, ListSnapshots, LooseEnds, MovePage,
-    PurgePage, Request, RestorePage, RestoreSnapshot, SaveBodySince, SaveMeta, SearchText,
+    PurgePage, RefreshPage, Request, RestorePage, RestoreSnapshot, SaveBody, SaveMeta, SearchText,
     SearchTitles, SetBridge, SetLastOpen, TakeSnapshot, TrashPage, WeekStats, Wiki, decode_args,
     encode_reply,
 };
@@ -20,7 +20,8 @@ pub(crate) fn handle(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiEr
         Wiki::NAME => run(request, |Wiki| Ok(pages::wiki(cx.state))),
         GetPage::NAME => run(request, |c: GetPage| pages::get(cx.state, c.id)),
         CreatePage::NAME => run(request, |c: CreatePage| pages::create(cx, &c)),
-        SaveBodySince::NAME => run(request, |c: SaveBodySince| pages::save_body(cx, c)),
+        RefreshPage::NAME => run(request, |c: RefreshPage| pages::get(cx.state, c.id)),
+        SaveBody::NAME => run(request, |c: SaveBody| pages::save_body(cx, c)),
         SaveMeta::NAME => run(request, |c: SaveMeta| pages::save_meta(cx, c)),
         MovePage::NAME => run(request, |c: MovePage| organize::move_page(cx, &c)),
         TrashPage::NAME => run(request, |c: TrashPage| organize::trash(cx, c.id)),

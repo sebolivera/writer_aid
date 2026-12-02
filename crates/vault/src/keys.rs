@@ -8,12 +8,13 @@ use wa_domain::VaultId;
 use zeroize::Zeroizing;
 
 use crate::error::VaultError;
+use crate::header::Profile;
 
 /// Length of every symmetric key in this crate.
 pub(crate) const KEY_LEN: usize = 32;
 
-const OBJECTS_INFO: &[u8] = b"writer-aid/v1/objects";
-const CHECK_INFO: &[u8] = b"writer-aid/v1/check";
+const OBJECTS_INFO: &[u8] = b"writer-aid/v2/objects";
+const CHECK_INFO: &[u8] = b"writer-aid/v2/check";
 
 /// The random 256-bit vault key; wiped from RAM on drop, deliberately not `Debug`.
 pub(crate) struct MasterKey(Zeroizing<[u8; KEY_LEN]>);
@@ -39,22 +40,37 @@ impl MasterKey {
         &self.0
     }
 
-    /// The envelope key of the vault `vault`.
-    pub(crate) fn object_key(&self, vault: &VaultId) -> Result<ObjectKey, VaultError> {
-        self.subkey(vault, OBJECTS_INFO).map(ObjectKey)
+    /// The envelope key of the vault `vault`. The profile is part of every subkey, so no
+    /// key of a real vault ever opens a synthetic one, or the other way round.
+    pub(crate) fn object_key(
+        &self,
+        vault: &VaultId,
+        profile: Profile,
+    ) -> Result<ObjectKey, VaultError> {
+        self.subkey(vault, OBJECTS_INFO, profile).map(ObjectKey)
     }
 
-    /// First 16 bytes of SHA-256 of the check subkey: tells a right key from a wrong one.
-    pub(crate) fn key_check(&self, vault: &VaultId) -> Result<[u8; 16], VaultError> {
-        let check = self.subkey(vault, CHECK_INFO)?;
+    /// First 16 bytes of SHA-256 of the check subkey: tells a right key and
+    /// profile from wrong ones.
+    pub(crate) fn key_check(
+        &self,
+        vault: &VaultId,
+        profile: Profile,
+    ) -> Result<[u8; 16], VaultError> {
+        let check = self.subkey(vault, CHECK_INFO, profile)?;
         let digest: [u8; 32] = Sha256::digest(check.as_slice()).into();
         digest.first_chunk::<16>().copied().ok_or(VaultError::Kdf)
     }
 
-    fn subkey(&self, vault: &VaultId, info: &[u8]) -> Result<Zeroizing<[u8; KEY_LEN]>, VaultError> {
+    fn subkey(
+        &self,
+        vault: &VaultId,
+        info: &[u8],
+        profile: Profile,
+    ) -> Result<Zeroizing<[u8; KEY_LEN]>, VaultError> {
         let mut okm = Zeroizing::new([0_u8; KEY_LEN]);
         Hkdf::<Sha256>::new(Some(vault.as_bytes()), self.0.as_slice())
-            .expand(info, okm.as_mut_slice())
+            .expand_multi_info(&[info, &[profile.byte()]], okm.as_mut_slice())
             .map_err(|_err| VaultError::Kdf)?;
         Ok(okm)
     }
@@ -84,13 +100,14 @@ mod tests {
     use wa_domain::VaultId;
 
     use super::{MasterKey, random_bytes};
+    use crate::header::Profile::{Real, Synthetic};
 
     #[test]
     fn subkeys_depend_on_vault_and_purpose() {
         let master = MasterKey::from_bytes(&[7; 32]);
         let first = VaultId::from_bytes([1; 16]);
         let second = VaultId::from_bytes([2; 16]);
-        let objects = master.object_key(&first).unwrap();
+        let objects = master.object_key(&first, Real).unwrap();
         assert_ne!(
             objects.as_bytes(),
             master.as_bytes(),
@@ -98,13 +115,23 @@ mod tests {
         );
         assert_ne!(
             objects.as_bytes(),
-            master.object_key(&second).unwrap().as_bytes(),
+            master.object_key(&second, Real).unwrap().as_bytes(),
             "vault id salts the subkey"
         );
         assert_ne!(
-            master.key_check(&first).unwrap(),
-            master.key_check(&second).unwrap(),
+            master.key_check(&first, Real).unwrap(),
+            master.key_check(&second, Real).unwrap(),
             "key check is per vault"
+        );
+        assert_ne!(
+            objects.as_bytes(),
+            master.object_key(&first, Synthetic).unwrap().as_bytes(),
+            "the profile is part of the objects key"
+        );
+        assert_ne!(
+            master.key_check(&first, Real).unwrap(),
+            master.key_check(&first, Synthetic).unwrap(),
+            "and of the key check"
         );
     }
 

@@ -20,7 +20,7 @@ use crate::screens::search::Search;
 use crate::screens::settings::SettingsScreen;
 use crate::screens::unlock::Unlock;
 use crate::screens::wiki::WikiScreen;
-use crate::state::{AppState, use_app};
+use crate::state::{AppState, BackHook, Linking, use_app};
 use crate::{platform, start, theme};
 
 /// The whole app.
@@ -28,8 +28,11 @@ use crate::{platform, start, theme};
 pub fn App() -> impl IntoView {
     let app = AppState::new(start::theme(&start::search()));
     provide_context(app);
+    provide_context(Linking::default());
     theme::follow(app);
-    platform::start(app);
+    let on_back = BackHook::default();
+    provide_context(on_back);
+    platform::start(app, on_back);
     app.refresh_session();
     app.load_settings();
     view! {

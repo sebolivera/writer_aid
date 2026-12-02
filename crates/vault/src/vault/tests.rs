@@ -36,7 +36,7 @@ fn tempdir() -> tempfile::TempDir {
 }
 
 #[test]
-fn objects_round_trip_list_and_delete() {
+fn objects_round_trip_and_are_listed() {
     let dir = tempfile::tempdir().unwrap();
     let (vault, _) = synthetic(dir.path());
     let page = PageId::from_bytes([1; 16]);
@@ -50,12 +50,6 @@ fn objects_round_trip_list_and_delete() {
         vault.list(ObjectKind::Page).unwrap(),
         vec![*page.as_bytes()],
         "listed"
-    );
-    vault.delete(ObjectKind::Page, &page).unwrap();
-    vault.delete(ObjectKind::Page, &page).unwrap();
-    assert!(
-        vault.list(ObjectKind::Page).unwrap().is_empty(),
-        "deleted twice, still fine"
     );
     let secret = vault.write(ObjectKind::Secret, &page, CANARY);
     assert!(

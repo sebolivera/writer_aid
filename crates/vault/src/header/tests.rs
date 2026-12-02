@@ -34,7 +34,7 @@ fn json_round_trips() {
     );
     let text = String::from_utf8(json).unwrap();
     for field in [
-        "\"format\": 1",
+        "\"format\": 2",
         "\"profile\": \"synthetic\"",
         "\"type\": \"passphrase\"",
         "\"algorithm\": \"argon2id\"",
@@ -46,14 +46,13 @@ fn json_round_trips() {
 
 #[test]
 fn rejects_other_formats_and_garbage() {
-    let newer = Header::parse(b"{\"format\": 2, \"anything\": []}");
-    assert!(
-        matches!(newer, Err(VaultError::UnsupportedFormat)),
-        "newer format"
-    );
+    let newer = Header::parse(b"{\"format\": 3, \"anything\": []}");
+    assert!(matches!(newer, Err(VaultError::NewerFormat)), "newer");
+    let old = Header::parse(b"{\"format\": 1, \"anything\": []}");
+    assert!(matches!(old, Err(VaultError::OldFormat)), "older");
     assert!(is_bad(b"not json"), "garbage");
     assert!(is_bad(b"{}"), "no format");
-    assert!(is_bad(b"{\"format\": 1}"), "format only");
+    assert!(is_bad(b"{\"format\": 2}"), "format only");
 }
 
 #[test]
@@ -67,7 +66,7 @@ fn rejects_edited_fields() {
         ("\"version\": 19", "\"version\": 16"),
         ("\"profile\": \"synthetic\"", "\"profile\": \"demo\""),
         ("\"type\": \"passphrase\"", "\"type\": \"keystore\""),
-        ("\"format\": 1,", "\"format\": 1, \"extra\": true,"),
+        ("\"format\": 2,", "\"format\": 2, \"extra\": true,"),
     ] {
         let edited = text.replace(from, to);
         assert_ne!(edited, text, "{from} is in the header");
@@ -114,24 +113,11 @@ fn real_profile_needs_the_floor() {
 }
 
 #[test]
-fn only_cheap_synthetic_headers_look_synthetic() {
+fn the_profile_is_bound_to_the_vault_key() {
     let (header, master) = sample();
-    assert!(header.looks_synthetic(), "made by a development build");
-    let real = Header::fresh(VaultId::from_bytes([5; 16]), Profile::Real, &master)
-        .unwrap()
-        .with_passphrase(&master, &SecretString::from("pass"), KdfParams::default())
-        .unwrap();
-    assert!(!real.looks_synthetic(), "a real header");
-    let text = String::from_utf8(real.to_json().unwrap()).unwrap();
-    let flipped = text.replace("\"real\"", "\"synthetic\"");
-    let tampered = Header::parse(flipped.as_bytes()).unwrap();
-    assert_eq!(
-        tampered.profile(),
-        Profile::Synthetic,
-        "profile flipped by hand"
-    );
-    assert!(
-        !tampered.looks_synthetic(),
-        "its keyslot still has real costs"
-    );
+    let text = String::from_utf8(header.to_json().unwrap()).unwrap();
+    let flipped = Header::parse(text.replace("synthetic", "real").as_bytes()).unwrap();
+    assert!(!flipped.accepts(&master).unwrap(), "not even the words fit");
+    let pass = flipped.unlock(&SecretString::from("pass"));
+    assert!(matches!(pass, Err(VaultError::BadSecret)), "nor passphrase");
 }

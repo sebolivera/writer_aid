@@ -33,7 +33,7 @@ cargo xtask demo           # UI in the browser with synthetic data
 cd crates/app && cargo tauri dev   # desktop app
 ```
 
-Sync with Dropbox: [Dropbox setup](docs/guides/dropbox-setup.md). Android: `cargo xtask android install` (uses `adb install -r`).
+Sync with Dropbox: [Dropbox setup](docs/guides/dropbox-setup.md). Android: [build, sign, install](docs/guides/android.md).
 
 ## Status
 

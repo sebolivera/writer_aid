@@ -156,6 +156,11 @@ fn put_back(app: AppState, state: PageState, editor: EditorRef, snapshot: Snapsh
     state.flush(app, editor);
     spawn_local(async move {
         saver::settled().await;
+        if saver::unsaved(id) {
+            app.toasts
+                .show("Not restored: this page has changes that could not be saved yet.");
+            return;
+        }
         match app.call(&RestoreSnapshot { snapshot }).await {
             Ok(()) => {
                 state.open(app, editor, id, None);

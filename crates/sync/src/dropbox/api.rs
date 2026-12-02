@@ -121,26 +121,23 @@ pub(super) fn parse<T: DeserializeOwned>(bytes: &[u8], what: &str) -> Result<T, 
 /// The files of a listing page; folders are skipped.
 ///
 /// Paths come from `path_lower`: vault file names are lowercase, and a case change made
-/// in the Dropbox web UI must not turn a file into an unknown one.
-pub(super) fn files(entries: Vec<Entry>) -> Result<Vec<RemoteEntry>, SyncError> {
-    let missing = |what: &str| SyncError::Protocol(format!("listed file without {what}"));
-    entries
-        .into_iter()
-        .filter(|entry| entry.tag == "file")
-        .map(|entry| {
-            let lower = entry
-                .path_lower
-                .as_deref()
-                .and_then(|text| text.strip_prefix('/'));
-            let path = lower.ok_or_else(|| missing("path"))?.to_owned();
-            let rev = entry.rev.ok_or_else(|| missing("rev"))?;
-            Ok(RemoteEntry {
-                path,
+/// in the Dropbox web UI must not turn a file into an unknown one. A file listed without
+/// a revision is unreadable; one without a path cannot be placed, and is left out.
+pub(super) fn files(entries: Vec<Entry>) -> Vec<RemoteEntry> {
+    let files = entries.into_iter().filter(|entry| entry.tag == "file");
+    let placed = files.filter_map(|entry| {
+        let lower = entry.path_lower.as_deref()?.strip_prefix('/')?.to_owned();
+        Some(match entry.rev {
+            Some(rev) => RemoteEntry {
+                path: lower,
                 rev,
                 size: entry.size,
-            })
+                unreadable: false,
+            },
+            None => RemoteEntry::unreadable(lower),
         })
-        .collect()
+    });
+    placed.collect()
 }
 
 /// Passes a success through and turns anything else into the matching error.

@@ -1,10 +1,25 @@
 //! The stack of open dialogs, sheets and menus, so the Android back button closes the top one.
 
+use std::rc::Rc;
+
 use leptos::prelude::{
-    Effect, Get, GetValue, RwSignal, SetValue, StoredValue, UpdateValue, on_cleanup,
+    Effect, Get, GetValue, LocalStorage, RwSignal, SetValue, StoredValue, UpdateValue, on_cleanup,
 };
 #[cfg(not(feature = "demo"))]
 use leptos::prelude::{Set, WithValue};
+
+/// A screen's own Back; `true` leaves the app.
+pub type OnBack = Rc<dyn Fn() -> bool>;
+
+/// The Back of the screen that has its own (the unlock screen), shared through context.
+#[derive(Clone, Copy, Debug)]
+pub struct BackHook(pub StoredValue<Option<OnBack>, LocalStorage>);
+
+impl Default for BackHook {
+    fn default() -> Self {
+        Self(StoredValue::new_local(None))
+    }
+}
 
 /// Open overlays, newest last, each with the way to close it.
 #[derive(Clone, Copy, Debug, Default)]

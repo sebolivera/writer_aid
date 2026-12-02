@@ -119,6 +119,7 @@ impl Remote for MemoryRemote {
             path: path.clone(),
             rev: stored.rev.clone(),
             size: u64::try_from(stored.bytes.len()).unwrap_or(u64::MAX),
+            unreadable: false,
         });
         Ok(entries.collect())
     }

@@ -22,9 +22,15 @@ pub enum VaultError {
     /// `vault.json` is malformed or inconsistent.
     #[error("the vault header is malformed")]
     BadHeader,
-    /// `vault.json` uses a format this version does not know.
-    #[error("the vault format is not supported by this version")]
-    UnsupportedFormat,
+    /// `vault.json` has an older format that this version never opens or changes.
+    #[error(
+        "this vault was made by an old test version of the app. It was not opened or changed. \
+         Move its folder away to start a new vault, and sync to a new, empty place"
+    )]
+    OldFormat,
+    /// `vault.json` has a format from a later version of the app.
+    #[error("this vault needs a newer version of the app. It was not opened or changed")]
+    NewerFormat,
     /// An encrypted object was altered, truncated, or belongs to another object or vault.
     #[error("an encrypted object is damaged or misplaced")]
     Damaged,

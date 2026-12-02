@@ -12,13 +12,15 @@ page shows how the pieces fit.
 | list pane, `/wiki` | `screens/wiki.rs` | `WikiPane` by kind; `WikiScreen` card grid (`cards`) on wide windows |
 
 - `page/session.rs` (`PageState`) holds the loaded page and its edited metadata; `open` flushes
-  the previous page first. `saver.rs` sends one save at a time, newest text per page.
+  the previous page first. `saver.rs` sends one save at a time and decides what is shown.
 - `page/editor.rs` (`EditorRef`) binds `globalThis.WaEditor`; `mount.rs` mounts it once its
   node exists and sets `app.before_lock` to a flush.
 - `?at=<byte offset>` places the cursor (`setCursor`) on open, and again when only `?at`
   changes on the same page.
-- The thumb bar (`.wa-thumbbar.wa-page-thumbs`) shows on compact windows while the editor has
-  focus; it sits on `--wa-keyboard-inset` + `--wa-inset-bottom` and hides the bottom bar.
+- The thumb bar (`.wa-thumbbar.wa-page-thumbs`) shows while the editor has focus on compact
+  windows, and on any window while the keyboard is up; it sits on `--wa-keyboard-inset` +
+  `--wa-inset-bottom` and hides the bottom bar. With the keyboard up only the text and the bar
+  show; a window under 400 px tall (a phone in landscape) also hides the page bar.
 - `page/changes.rs` counters tell the binder, wiki and snapshot lists to reload.
 - Styles: `style/app-writing.css` (imports `app-writing-*.css`), linked by `index.html`.
 
@@ -27,7 +29,7 @@ page shows how the pieces fit.
 | Route | Module | What |
 |---|---|---|
 | `/` | `screens/desk.rs` | Greeting, bridge note, week, inbox and loose-end cards, recent pages, Stop for today |
-| `/sync` | `screens/desk/sync.rs` | `SyncScreen`: status, Sync now, conflict copies (also a dialog from the desk, `/?sync`) |
+| `/sync` | `screens/desk/sync.rs` | `SyncScreen`: status, Sync now, conflict copies, files sync could not reach (also a dialog from the desk, `/?sync`) |
 | `/search` | `screens/search.rs` | Titles, Text and Loose ends tabs over one field (`?q=`, `?tab=`) |
 | `/inbox` | `screens/inbox.rs` | Captures newest first; "File into…" (`inbox/file.rs`) |
 | `/capture` | `screens/capture.rs` | One box; after saving goes back (or to the desk) |
@@ -38,6 +40,36 @@ page shows how the pieces fit.
 - `search/kit.rs`: page addresses (`page_href`, `page_at`), kind icons, query parameters,
   highlighted snippets.
 - Styles: `style/app-tools.css` (imports `app-tools-*.css`), linked by `index.html`.
+
+## Unlock and joining
+
+`screens/unlock.rs` picks the part by step, session and whether a remote is set.
+
+| Part | When |
+|---|---|
+| `welcome`, `create`, `words` | No vault, no remote |
+| `join` | "Join my existing vault": Dropbox, plus a folder on desktop |
+| `finish` | No vault but a remote: progress, or Try again / link again / recover / disconnect |
+| `locked`, `recover` | A vault; "Vault found" if it just arrived |
+
+- `flow.rs`: steps, `part()` (what shows) and `Flow`, the state that outlives each part, so a
+  running create always delivers its words. Making a vault ignores session news.
+- `back.rs`: `back()` is the one rule for the Back arrow (`title.rs`) and the system Back
+  (`BackHook`). It stays on the 24 words, during calls and on an unfinished join; only
+  Welcome and Locked leave the app. Welcome offers a sign-in that still waits for its code.
+- `state/linking.rs`: the Dropbox sign-in, shared by every form. Each form calls `resume` once
+  when it appears: `DropboxPending` decides between the code and the key. `ApiError::Locked`
+  keeps the code for after the unlock; after another failure the backend is asked again.
+- Shared with Settings, in `settings/sync/`: `DropboxLink`, `Console`, `Address` and `FindKey`
+  (`guide.rs`), `AttemptError`, `DisconnectButton` (`Stopping::Join` in a join), `connect_folder`.
+- `finish::way` picks the main action: Try again, or Link Dropbox when access is lost.
+- `paused.rs`: sync stopped at an empty or disconnected location. Never offer deleting,
+  creating, disconnecting or linking again there.
+- Settings offers "Connect Dropbox again" from an error until a sync works, and while a
+  sign-in waits; `/sync` shows the reason and links there.
+- `platform/focus.rs`: a new step focuses its title or first field, a refused form its first
+  invalid field. Errors, and the typed field with its button, scroll into view.
+- `backend::preview()` is the demo's `?join=` state, always `None` in the app.
 
 ## Safe areas
 

@@ -1,5 +1,5 @@
 //! The Tauri host: `invoke("call", { request })`, app events, the Android back button,
-//! and the opener and dialog plugins when the app registers them.
+//! and the dialog plugin when the app registers it. It never opens web pages: Rust does.
 
 use js_sys::{JSON, Reflect};
 use serde::Serialize;
@@ -30,9 +30,6 @@ extern "C" {
 
     #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "app"], js_name = exit, catch)]
     async fn tauri_exit(code: i32) -> Result<JsValue, JsValue>;
-
-    #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "opener"], js_name = openUrl, catch)]
-    async fn tauri_open_url(url: &str) -> Result<JsValue, JsValue>;
 
     #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "dialog"], js_name = open, catch)]
     async fn tauri_dialog_open(options: JsValue) -> Result<JsValue, JsValue>;
@@ -95,18 +92,6 @@ pub fn exit() {
     });
 }
 
-/// Opens `url` in the system browser, or in a new window without the opener plugin.
-pub fn open_url(url: &str) {
-    let url = url.to_owned();
-    spawn_local(async move {
-        if tauri_open_url(&url).await.is_err()
-            && let Some(window) = web_sys::window()
-        {
-            let _opened = window.open_with_url_and_target(&url, "_blank");
-        }
-    });
-}
-
 /// Whether the app registered the dialog plugin (native folder picker).
 pub fn has_folder_picker() -> bool {
     has(&["dialog", "open"])
@@ -116,6 +101,11 @@ pub fn has_folder_picker() -> bool {
 pub fn pick_folder(title: &str) -> LocalFuture<Option<String>> {
     let options = to_js(&serde_json::json!({ "directory": true, "title": title }));
     Box::pin(async move { tauri_dialog_open(options?).await.ok()?.as_string() })
+}
+
+/// Screenshot states exist only in the demo: always `None`.
+pub const fn preview() -> Option<String> {
+    None
 }
 
 /// Whether `window.__TAURI__.<path…>` exists.

@@ -1,7 +1,7 @@
 //! `snapshot.take`, `snapshot.list`, `snapshot.restore` and `draft.freeze`.
 
 use wa_api::{ApiError, SnapshotInfo};
-use wa_domain::{Behavior, Page, PageId, PageMeta, Snapshot, SnapshotId, count_words};
+use wa_domain::{Behavior, Extra, PageId, Snapshot, SnapshotId, count_words};
 
 use crate::ctx::Ctx;
 use crate::state::{State, fresh};
@@ -16,6 +16,7 @@ pub(crate) fn take(cx: &mut Ctx<'_>, id: PageId, label: String) -> Result<Snapsh
         taken: cx.now,
         meta: page.meta.clone(),
         body: page.body.clone(),
+        extra: Extra::new(),
     };
     let taken = snapshot.id;
     cx.put_snapshot(snapshot)?;
@@ -53,20 +54,14 @@ pub(crate) fn restore(cx: &mut Ctx<'_>, id: SnapshotId) -> Result<(), ApiError> 
     cx.state.page(snapshot.page)?;
     let label = format!("Before restoring “{}”", snapshot.label);
     take(cx, snapshot.page, label)?;
-    let current = cx.state.page(snapshot.page)?;
-    let meta = PageMeta {
-        title: snapshot.meta.title,
-        status: snapshot.meta.status,
-        synopsis: snapshot.meta.synopsis,
-        fields: snapshot.meta.fields,
-        updated: cx.now,
-        ..current.meta.clone()
-    };
-    cx.put_page(Page {
-        id: snapshot.page,
-        meta,
-        body: snapshot.body,
-    })
+    let mut page = cx.state.page(snapshot.page)?.clone();
+    page.meta.title = snapshot.meta.title;
+    page.meta.status = snapshot.meta.status;
+    page.meta.synopsis = snapshot.meta.synopsis;
+    page.meta.fields = snapshot.meta.fields;
+    page.meta.updated = cx.now;
+    page.body = snapshot.body;
+    cx.put_page(page)
 }
 
 /// Snapshots every manuscript page not in the trash under one label; answers how many.

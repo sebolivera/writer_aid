@@ -8,23 +8,25 @@ use leptos::prelude::{
 use leptos::task::spawn_local;
 use wa_api::{ApiError, RecoverVault};
 
-use super::Step;
 use super::create::{NewPassphrase, Pair};
+use super::flow::Flow;
 use super::rules::{self, PHRASE_WORDS};
-use crate::components::{Button, ButtonStyle, FieldKind, TextField};
+use super::title::StepTitle;
+use crate::components::{Button, FieldKind, TextField};
+use crate::platform::focus;
 use crate::state::{AppState, use_app};
 
 /// The recovery form.
 #[component]
 pub fn Recover(
-    /// The screen's step.
-    step: RwSignal<Step>,
+    /// The screen's state.
+    flow: Flow,
 ) -> impl IntoView {
     let app = use_app();
     let phrase = RwSignal::new(String::new());
     let pair = Pair::default();
     let wrong = RwSignal::new(false);
-    let busy = RwSignal::new(false);
+    let busy = flow.recovering;
     let words = Memo::new(move |_| phrase.with(|text| rules::recovery_words(text)));
     let short = move || pair.tried.get() && words.with(Vec::len) != PHRASE_WORDS;
     let support = move || {
@@ -37,6 +39,9 @@ pub fn Recover(
     let submit = move |event: SubmitEvent| {
         event.prevent_default();
         let passphrase = pair.checked();
+        if short() {
+            focus::first_invalid();
+        }
         if let Some(new_passphrase) = passphrase.filter(|_text| !short() && !busy.get_untracked()) {
             let call = RecoverVault {
                 phrase: words.get_untracked(),
@@ -47,7 +52,7 @@ pub fn Recover(
     };
     view! {
         <form class="wa-unlock__step" on:submit=submit aria-labelledby="wa-recover-title">
-            <h2 class="wa-unlock__title" id="wa-recover-title">"Recover with 24 words"</h2>
+            <StepTitle flow=flow id="wa-recover-title" title="Recover with 24 words" />
             <p class="wa-unlock__text">"Type or paste the words in order, then choose a new passphrase."</p>
             <TextField
                 label="Recovery words"
@@ -63,7 +68,6 @@ pub fn Recover(
                 <Button submit=true attr:disabled=move || busy.get()>
                     {move || if busy.get() { "Recovering…" } else { "Recover" }}
                 </Button>
-                <Button variant=ButtonStyle::Text on:click=move |_| step.set(Step::Start)>"Back"</Button>
             </div>
         </form>
     }
@@ -84,7 +88,10 @@ fn recover(
                 phrase.set(String::new());
                 app.refresh_session();
             },
-            Err(ApiError::BadSecret) => wrong.set(true),
+            Err(ApiError::BadSecret) => {
+                wrong.set(true);
+                focus::first_invalid();
+            },
             Err(error) => app.toasts.error(&error),
         }
         busy.set(false);

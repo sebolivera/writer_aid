@@ -31,8 +31,10 @@ flowchart TD
 | `Workspace::open(loaded, me, device_name, store)` | Unlock: index what the vault held (`Loaded`) |
 | `Workspace::create_new(me, device_name, store, now)` | New vault: starter templates, "My Book" › "Chapter 1" › "Scene 1" |
 | `Workspace::demo(store, now)`, `demo_page_id(key)` | Feature `demo`: `fixtures/demo/demo.json` with stable FNV-1a ids |
-| `Workspace::handle(request, now)` | Answer one call (27 names, see `dispatch.rs`) |
-| `add_conflict_copy(theirs, now)` | Sync conflict: their version as a new page after ours, tagged `conflict` |
+| `Workspace::handle(request, now)` | Answer one call (28 names, see `dispatch.rs`) |
+| `add_conflict_copy(id, version, now)` | Keeps a version as page `id` after the original, tagged `conflict`; false if `id` was ever used |
+| `is_copy_of`, `take_copies()` | Whether a copy still holds a version; copies made by saves |
+| `bury(id, now)` | Writes the tombstone again for a purged page that came back |
 | `apply_page`, `apply_snapshot`, `apply_device` | Sync already stored a newer file: update memory only |
 | `store()`, `store_mut()` | The store (pending counts live there) |
 | `Store`, `StoreError`, `MemoryStore`, `Loaded` | The storage port and its in-memory version |
@@ -58,11 +60,16 @@ flowchart TD
   parent is missing, trashed or not manuscript; a sync cycle is cut, never hidden.
 - Trash marks a page and its descendants with one time; restore brings back those trashed
   with it; purge (trashed pages only) leaves tombstones for it and its trashed descendants.
-- Words today: gains from `page.save_body` on this device, on the day given by the UTC offset
+- Words today: gains from `page.save_text` on this device, on the day given by the UTC offset
   of the first `stats.week` after unlock (fixed until lock; UTC before it). Other calls never count words.
-- `page.save_body` with `base` (`SaveBodySince`): if sync replaced the page after `base`, the
-  synced version becomes a conflict copy first, then the editor's text is saved. `State::synced`
-  marks pages whose current version came from sync, so local meta saves are never conflicts.
+- A save to a page that is gone here (purged elsewhere, unreadable, unknown) is stored at once
+  in one new page tagged `conflict` (`calls/pages/rescue.rs`), answered as `Saved.moved_to`;
+  later saves to it land there by the usual rules, after a lock too: its id is derived from
+  the gone page, this device and a counter, so nothing has to remember it.
+- `page.save_text`: unless the page holds exactly `base`, it becomes a conflict copy first, and
+  the save goes through `put_unrelated` (no lineage parent). `page.save_details` changes only
+  what differs from `base`, per value and sheet field; a value changed on both sides does the
+  same. No clocks, nothing remembered. `is_copy_of` says when a copy counts; retries reuse it.
 - Ties: siblings sharing a rank (left by sync) are re-ranked by `tree::untie` before a page is
   placed after/before one of them (`page.create`, `page.move`, conflict copies); `ties.rs` tests it.
 - An empty `bridge.set` hides older notes from other devices.

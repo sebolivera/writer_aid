@@ -10,6 +10,7 @@ loads it with a classic `<script>` before the wasm calls it. No logging anywhere
 |---|---|
 | `mount(el, configJson, onEvent) → handle` | Creates an empty editor inside `el` |
 | `setDoc(h, doc)` | Shows `doc` with a fresh undo history; drops pending events; same text is a no-op |
+| `updateDoc(h, doc)` | Changes only what differs (`diff.ts`): cursor, scrolling and undo stay; after a sync |
 | `getDoc(h) → string` | Full text (`""` for an unknown handle) |
 | `setConfig(h, partialJson)` | Merges settings; invalid values are ignored |
 | `setTitles(h, titlesJson)` | `[{id, title, kind, aliases}]`; order = suggestion order for an empty `[[` |

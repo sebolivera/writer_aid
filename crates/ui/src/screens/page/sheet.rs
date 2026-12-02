@@ -111,13 +111,8 @@ fn subtitle(state: PageState) -> String {
 /// One field, by its type.
 #[component]
 fn Field(state: PageState, def: FieldDef) -> impl IntoView {
-    let FieldDef {
-        key,
-        label,
-        ty,
-        help,
-    } = def;
-    match ty {
+    let (key, label, help) = (def.key, def.label, def.help);
+    match def.ty {
         FieldType::Text => {
             EitherOf5::A(view! { <TextValue state=state key=key label=label help=help /> })
         },

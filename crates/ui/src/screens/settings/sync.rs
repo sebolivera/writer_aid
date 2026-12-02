@@ -1,6 +1,11 @@
-//! Sync: the status with Sync now and Disconnect, or linking a folder (desktop) or Dropbox.
+//! Sync: the status with Sync now and Disconnect (and linking Dropbox again when it fails),
+//! or linking a folder (desktop) or Dropbox.
 
+pub mod attempt;
+pub mod disconnect;
 pub mod dropbox;
+pub mod guide;
+pub mod paused;
 
 use core::fmt::Write as _;
 
@@ -9,18 +14,26 @@ use leptos::prelude::{
     Set, With, component, view,
 };
 use leptos::task::spawn_local;
-use wa_api::{ConnectFolder, DisconnectRemote, RemoteKind, SyncNow, SyncStatus};
+use wa_api::{ConnectFolder, RemoteKind, SyncNow, SyncPhase, SyncStatus};
 
+use self::attempt::AttemptError;
+use self::disconnect::DisconnectButton;
+use self::dropbox::DropboxLink;
+use self::paused::{PausedNotice, is_paused};
+
+use super::super::desk::sync::local_only;
 use super::folder::FolderField;
 use super::row::{Row, Section};
 use crate::components::{Button, ButtonStyle, Dialog, SyncChip, last_synced};
 use crate::platform;
-use crate::state::use_app;
+use crate::state::attempt::{Attempt, connected, sentence};
+use crate::state::{AppState, use_app, use_linking};
 
 /// The sync section.
 #[component]
 pub fn SyncSection() -> impl IntoView {
     let app = use_app();
+    use_linking().resume(app);
     let remote = Memo::new(move |_| {
         app.sync
             .with(|s| s.as_ref().map_or(RemoteKind::None, |s| s.remote))
@@ -35,7 +48,7 @@ pub fn SyncSection() -> impl IntoView {
             <div class="wa-setting">
                 <div class="wa-setting__text">
                     <span class="wa-setting__title">{title}</span>
-                    <span class="wa-setting__detail">{move || app.sync.with(|s| describe(s.as_ref()))}</span>
+                    <span class="wa-setting__detail">{move || app.sync.with(|s| describe(s.as_ref(), platform::is_android()))}</span>
                 </div>
                 <div class="wa-setting__control"><SyncChip /></div>
             </div>
@@ -44,20 +57,29 @@ pub fn SyncSection() -> impl IntoView {
                     {(!platform::is_android()).then(|| view! { <FolderLink /> })}
                     <dropbox::Dropbox />
                 }.into_any(),
-                RemoteKind::Folder | RemoteKind::Dropbox => view! { <Connected /> }.into_any(),
+                RemoteKind::Folder | RemoteKind::Dropbox => view! {
+                    <PausedNotice />
+                    <Reconnect />
+                    <Connected />
+                }.into_any(),
             }}
         </Section>
     }
 }
 
 /// One line about the sync status.
-fn describe(status: Option<&SyncStatus>) -> String {
+fn describe(status: Option<&SyncStatus>, android: bool) -> String {
     let Some(status) = status.filter(|status| status.remote != RemoteKind::None) else {
-        return "Your vault stays on this device. Link a folder or Dropbox to write on more than one.".to_owned();
+        return local_only(android, "");
     };
     let mut line = last_synced(Some(status)).unwrap_or_else(|| "Not synced yet".to_owned());
     if status.pending > 0 {
         let _written = write!(line, " · {} waiting", status.pending);
+    }
+    if let SyncPhase::Error(why) = &status.phase
+        && !is_paused(status)
+    {
+        let _written = write!(line, " · {}", sentence(why));
     }
     if status.conflicts > 0 {
         let _written = write!(line, " · {} conflict copies to review", status.conflicts);
@@ -65,11 +87,45 @@ fn describe(status: Option<&SyncStatus>) -> String {
     line
 }
 
+/// Whether Dropbox may need a new sign-in: it failed, or this device has no access yet. Not
+/// while sync is paused: linking again is no way out of that.
+pub fn needs_link(status: &SyncStatus) -> bool {
+    status.remote == RemoteKind::Dropbox
+        && matches!(status.phase, SyncPhase::Error(_))
+        && !is_paused(status)
+}
+
+/// Linking Dropbox again, from a failed sync until one works, and while a sign-in waits for
+/// its code (neither a retry nor a lock may take away a half-typed code).
+#[component]
+fn Reconnect() -> impl IntoView {
+    let app = use_app();
+    let linking = use_linking();
+    let failed = Memo::new(move |before: Option<&bool>| {
+        app.sync.with(|status| match status {
+            Some(status) if needs_link(status) => true,
+            Some(status) if status.phase == SyncPhase::Idle || is_paused(status) => false,
+            Some(_) | None => before.copied().unwrap_or(false),
+        })
+    });
+    let needed = Memo::new(move |_| failed.get() || linking.is_waiting());
+    move || {
+        needed.get().then(|| view! {
+            <Row
+                title="Connect Dropbox again"
+                detail="Sync cannot use Dropbox now. If Sync now keeps failing, link it again with the same App key as your other devices. Your pages stay here."
+                stack=true
+            >
+                <DropboxLink />
+            </Row>
+        })
+    }
+}
+
 /// Sync now, and Disconnect after a confirmation.
 #[component]
 fn Connected() -> impl IntoView {
     let app = use_app();
-    let confirm = RwSignal::new(false);
     let busy = RwSignal::new(false);
     let sync_now = move |_| {
         busy.set(true);
@@ -81,34 +137,13 @@ fn Connected() -> impl IntoView {
             busy.set(false);
         });
     };
-    let disconnect = move |_| {
-        confirm.set(false);
-        spawn_local(async move {
-            match app.call(&DisconnectRemote).await {
-                Ok(status) => {
-                    app.sync.set(Some(status));
-                    app.toasts.show("Sync is off on this device.");
-                },
-                Err(error) => app.toasts.error(&error),
-            }
-        });
-    };
     view! {
         <div class="wa-setting wa-setting--actions">
             <Button variant=ButtonStyle::Tonal icon="sync" on:click=sync_now attr:disabled=move || busy.get()>
                 "Sync now"
             </Button>
-            <Button variant=ButtonStyle::Text on:click=move |_| confirm.set(true)>"Disconnect"</Button>
+            <DisconnectButton />
         </div>
-        <Dialog open=confirm headline="Stop syncing?" icon="cloud_off">
-            <p class="wa-dialog__body">
-                "This device stops syncing and forgets its access. Your files stay where they are."
-            </p>
-            <div class="wa-dialog__actions">
-                <Button variant=ButtonStyle::Text on:click=move |_| confirm.set(false)>"Cancel"</Button>
-                <Button variant=ButtonStyle::Text on:click=disconnect>"Disconnect"</Button>
-            </div>
-        </Dialog>
     }
 }
 
@@ -118,19 +153,8 @@ fn FolderLink() -> impl IntoView {
     let app = use_app();
     let open = RwSignal::new(false);
     let path = RwSignal::new(String::new());
-    let connect = move |_| {
-        let chosen = path.get_untracked();
-        if chosen.trim().is_empty() {
-            return;
-        }
-        open.set(false);
-        spawn_local(async move {
-            match app.call(&ConnectFolder { path: chosen }).await {
-                Ok(status) => app.sync.set(Some(status)),
-                Err(error) => app.toasts.error(&error),
-            }
-        });
-    };
+    let attempt = Attempt::default();
+    let connect = move |_| connect_folder(app, attempt, path, move || open.set(false));
     view! {
         <Row title="A folder" detail="Syncthing, a Dropbox folder or a USB stick: any folder kept in step.">
             <Button variant=ButtonStyle::Outlined icon="folder" on:click=move |_| open.set(true)>
@@ -141,11 +165,67 @@ fn FolderLink() -> impl IntoView {
             <p class="wa-dialog__body">
                 "Only encrypted files with random names go there. Pick an empty folder, or the one your other device uses."
             </p>
-            <FolderField value=path picker_title="Choose the sync folder" />
+            <FolderField value=path picker_title="Choose the sync folder" attempt=attempt />
+            <AttemptError attempt=attempt id="wa-folder-error" />
             <div class="wa-dialog__actions">
                 <Button variant=ButtonStyle::Text on:click=move |_| open.set(false)>"Cancel"</Button>
-                <Button variant=ButtonStyle::Text on:click=connect>"Connect"</Button>
+                <Button variant=ButtonStyle::Text on:click=connect attr:disabled=move || attempt.busy.get()>
+                    "Connect"
+                </Button>
             </div>
         </Dialog>
+    }
+}
+
+/// Makes the folder at `path` the remote; `done` runs once it is.
+pub fn connect_folder(
+    app: AppState,
+    attempt: Attempt,
+    path: RwSignal<String>,
+    done: impl FnOnce() + 'static,
+) {
+    let path = path.get_untracked().trim().to_owned();
+    if path.is_empty() {
+        return;
+    }
+    attempt.run(app, &ConnectFolder { path }, move |status| {
+        if let Ok(status) = status {
+            done();
+            connected(app, status);
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use wa_api::{RemoteKind, SyncPhase, SyncProblem, SyncStatus};
+
+    use super::{describe, needs_link};
+
+    #[test]
+    fn a_dropbox_without_access_says_so_and_can_be_linked_again() {
+        let mut status = SyncStatus {
+            remote: RemoteKind::Dropbox,
+            phase: SyncPhase::Error("Dropbox needs to be connected again".to_owned()),
+            pending: 0,
+            conflicts: 0,
+            last_success: None,
+            problem: None,
+            other_versions: false,
+            failed_files: Vec::new(),
+        };
+        assert!(needs_link(&status), "Dropbox failed");
+        let paused = SyncStatus {
+            problem: Some(SyncProblem::LocationMissing),
+            ..status.clone()
+        };
+        assert!(!needs_link(&paused), "linking again would not help");
+        let line = describe(Some(&status), false);
+        assert!(line.contains("needs to be connected again."), "{line}");
+        status.phase = SyncPhase::Offline;
+        assert!(!needs_link(&status), "offline passes by itself");
+        status.phase = SyncPhase::Error("full".to_owned());
+        status.remote = RemoteKind::Folder;
+        assert!(!needs_link(&status), "a folder has no sign-in");
     }
 }

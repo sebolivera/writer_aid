@@ -1,7 +1,7 @@
 //! One call's access to the workspace: its state, the store and the current time.
 
 use wa_api::ApiError;
-use wa_domain::{DeviceState, Page, PageId, Snapshot, Timestamp, Tombstone};
+use wa_domain::{DeviceState, Extra, Page, PageId, Snapshot, Timestamp, Tombstone};
 
 use crate::state::State;
 use crate::store::Store;
@@ -23,11 +23,19 @@ impl Ctx<'_> {
         Ok(())
     }
 
+    /// Saves a page over a version its writer had not seen, which must be kept as a copy.
+    pub(crate) fn put_unrelated(&mut self, page: Page) -> Result<(), ApiError> {
+        self.store.put_unrelated(&page)?;
+        self.state.commit(page);
+        Ok(())
+    }
+
     /// Deletes a page for good, leaving a tombstone so the deletion syncs.
     pub(crate) fn purge(&mut self, id: PageId) -> Result<(), ApiError> {
         let tombstone = Tombstone {
             id,
             deleted: self.now,
+            extra: Extra::new(),
         };
         self.store.put_tombstone(&tombstone)?;
         self.state.forget(id);

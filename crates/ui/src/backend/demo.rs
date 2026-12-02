@@ -2,6 +2,11 @@
 //! session, device settings and sync status, so every screen works without the app.
 //!
 //! The session starts unlocked; `?locked` starts it locked and `?novault` with no vault.
+//! `?join=form|empty|cut|found` shows a join: its form, a remote without a vault, one cut
+//! short, or the vault just found; `?join=code` waits for the code. Unlocked: `?join=lost`
+//! must link Dropbox again, `?join=paused` shows sync stopped at an empty location (and
+//! `?join=gone` the same during a join). `?others` shows a place that also holds a vault of
+//! another version of the app, `?failed` a file the last sync could not read.
 //! Any non-empty passphrase unlocks. Nothing leaves the tab.
 
 pub mod device;
@@ -11,7 +16,7 @@ use core::future::ready;
 use std::cell::RefCell;
 
 use serde_json::Value;
-use wa_api::{ApiError, Request, SessionState, Settings, SyncStatus};
+use wa_api::{ApiError, DropboxStart, Request, SessionState, Settings, SyncStatus};
 use wa_domain::Timestamp;
 use wa_workspace::{MemoryStore, Workspace};
 
@@ -29,6 +34,10 @@ pub struct Demo {
     settings: Settings,
     /// The faked sync remote.
     sync: SyncStatus,
+    /// Whether the faked remote holds no vault, so joining is refused.
+    empty_remote: bool,
+    /// The fake Dropbox sign-in waiting for its code.
+    pending: Option<DropboxStart>,
 }
 
 thread_local! {
@@ -47,13 +56,6 @@ pub fn send(request: &Request) -> LocalFuture<Result<Value, ApiError>> {
     })))
 }
 
-/// Opens `url` in a new browser tab.
-pub fn open_url(url: &str) {
-    if let Some(window) = web_sys::window() {
-        let _opened = window.open_with_url_and_target(url, "_blank");
-    }
-}
-
 /// The browser demo has no native folder picker.
 pub const fn has_folder_picker() -> bool {
     false
@@ -64,13 +66,39 @@ pub fn pick_folder(_title: &str) -> LocalFuture<Option<String>> {
     Box::pin(ready(None))
 }
 
+/// Whether the address has `?name`.
+fn flag(name: &str) -> bool {
+    let search = crate::start::search();
+    crate::start::pairs(&search).any(|(key, _value)| key == name)
+}
+
+/// The join state `?join=` asks to show.
+pub fn preview() -> Option<String> {
+    let search = crate::start::search();
+    crate::start::pairs(&search)
+        .find(|(key, _value)| *key == "join")
+        .map(|(_key, value)| value.to_owned())
+}
+
 impl Demo {
     fn new(now: Timestamp) -> Self {
+        let session = start_session();
+        let preview = preview();
         Self {
             workspace: Workspace::demo(MemoryStore::default(), now).ok(),
-            session: start_session(),
+            sync: SyncStatus {
+                other_versions: flag("others"),
+                failed_files: if flag("failed") {
+                    vec!["pages/0000000000000000000000000z.wa".to_owned()]
+                } else {
+                    Vec::new()
+                },
+                ..device::starting_sync(session, preview.as_deref(), now)
+            },
+            pending: (preview.as_deref() == Some("code")).then(|| device::sign_in("preview")),
+            empty_remote: preview.as_deref() == Some("empty"),
+            session,
             settings: Settings::default(),
-            sync: device::synced_dropbox(now),
         }
     }
 
@@ -95,19 +123,18 @@ impl Demo {
 
 /// The session the address bar asks for: `?locked`, `?novault`, else unlocked.
 fn start_session() -> SessionState {
-    let search = web_sys::window()
-        .and_then(|window| window.location().search().ok())
-        .unwrap_or_default();
-    session_for(&search)
+    session_for(&crate::start::search())
 }
 
 /// The session a query string asks for.
 fn session_for(search: &str) -> SessionState {
     let mut state = SessionState::Unlocked;
-    for (key, _value) in crate::start::pairs(search) {
+    for (key, value) in crate::start::pairs(search) {
         match key {
             "locked" => state = SessionState::Locked,
-            "novault" => state = SessionState::NoVault,
+            "join" if matches!(value, "lost" | "paused") => state = SessionState::Unlocked,
+            "join" if value == "found" => state = SessionState::Locked,
+            "novault" | "join" => state = SessionState::NoVault,
             _ => {},
         }
     }
@@ -134,5 +161,9 @@ mod tests {
             SessionState::NoVault,
             "no vault"
         );
+        let joining = session_for("?join=cut?theme=dark");
+        assert_eq!(joining, SessionState::NoVault, "joining");
+        let found = session_for("?join=found");
+        assert_eq!(found, SessionState::Locked, "joined");
     }
 }

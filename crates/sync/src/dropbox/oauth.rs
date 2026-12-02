@@ -102,6 +102,7 @@ pub fn exchange_code(
     Ok(Tokens {
         access: AccessToken::new(reply.access_token),
         refresh: RefreshToken::new(refresh),
+        account: reply.account_id.filter(|id| !id.is_empty()),
     })
 }
 
@@ -143,6 +144,8 @@ struct TokenReply {
     access_token: String,
     #[serde(default)]
     refresh_token: Option<String>,
+    #[serde(default)]
+    account_id: Option<String>,
 }
 
 /// Posts a form to the token endpoint and wipes the reply once parsed.
@@ -205,6 +208,7 @@ mod tests {
         let tokens = exchange_code(&mut fake, APP_KEY, &format!(" {CODE}\n"), &pkce).unwrap();
         assert_eq!(tokens.access.secret(), "access-1", "access token");
         assert_eq!(tokens.refresh.secret(), "refresh-0", "refresh token");
+        assert_eq!(tokens.account.as_deref(), Some("dbid:test"), "account");
         let access = refresh(&mut fake, APP_KEY, &tokens.refresh).unwrap();
         assert_eq!(access.secret(), "access-2", "refreshed");
     }

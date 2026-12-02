@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{PageId, SnapshotId};
-use crate::page::PageMeta;
+use crate::page::{Extra, PageMeta};
 use crate::time::Timestamp;
 
 /// A frozen copy of one page. Never modified after creation.
@@ -21,4 +21,7 @@ pub struct Snapshot {
     pub meta: PageMeta,
     /// Text at that moment.
     pub body: String,
+    /// Keys this version does not know; written back untouched.
+    #[serde(flatten)]
+    pub extra: Extra,
 }

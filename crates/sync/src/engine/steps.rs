@@ -1,148 +1,115 @@
-//! Steps for a path that changed on one side only.
+//! Transfers of one object: fetch, download, upload, install.
 
 use super::{Round, ours, skip, still};
 use crate::encode::content_hash;
 use crate::error::SyncError;
 use crate::local;
-use crate::remote::{Expect, RemoteEntry};
+use crate::remote::Expect;
 use crate::state::Base;
 
-/// Only the local side changed: upload the file, or delete the remote copy.
-pub(super) fn push(
-    round: &mut Round<'_>,
-    path: &str,
-    scanned: Option<&str>,
-    remote: Option<&RemoteEntry>,
-) -> Result<(), SyncError> {
-    match (scanned, remote) {
-        (Some(hash), Some(entry)) => upload(round, path, hash, &Expect::Rev(entry.rev.clone())),
-        (Some(hash), None) => upload(round, path, hash, &Expect::Absent),
-        (None, Some(entry)) => delete_remote(round, path, &entry.rev),
-        (None, None) => round.state.clear_base(path),
-    }
-}
-
-/// Uploads the local file if it still matches the scan.
-pub(super) fn upload(
-    round: &mut Round<'_>,
-    path: &str,
-    scanned: &str,
-    expect: &Expect,
-) -> Result<(), SyncError> {
-    let Some(bytes) = ours(round, path, scanned)? else {
-        skip(round, path);
-        return Ok(());
+/// Uploads a file the remote does not have, if it still matches the scan.
+pub(super) fn upload(round: &mut Round<'_>, path: &str, scanned: &str) -> Result<(), SyncError> {
+    let sent = match ours(round, path, scanned)? {
+        Some(bytes) => put(round, path, &bytes, &Expect::Absent)?,
+        None => false,
     };
-    send(round, path, &bytes, expect)
+    if !sent {
+        skip(round, path);
+    }
+    Ok(())
 }
 
-/// Puts `bytes` and records the new base; a remote conflict leaves the path for later.
+/// Replaces the remote file at `rev`, which ours is built on or which is kept there.
 pub(super) fn send(
     round: &mut Round<'_>,
     path: &str,
     bytes: &[u8],
-    expect: &Expect,
+    rev: String,
 ) -> Result<(), SyncError> {
+    if !put(round, path, bytes, &Expect::Rev(rev))? {
+        skip(round, path);
+    }
+    Ok(())
+}
+
+/// Puts `bytes` and records the new base; false on a remote conflict.
+pub(super) fn put(
+    round: &mut Round<'_>,
+    path: &str,
+    bytes: &[u8],
+    expect: &Expect,
+) -> Result<bool, SyncError> {
     match round.remote.put(path, bytes, expect) {
         Ok(rev) => {
-            round.state.set_base(
-                path,
-                Base {
-                    hash: content_hash(bytes),
-                    rev,
-                },
-            )?;
+            agree(round, path, bytes, rev)?;
             round.report.uploaded.push(path.to_owned());
-            Ok(())
+            Ok(true)
         },
-        Err(SyncError::Conflict(_) | SyncError::NotFound(_)) => {
-            skip(round, path);
-            Ok(())
-        },
+        Err(SyncError::Conflict(_) | SyncError::NotFound(_)) => Ok(false),
         Err(err) => Err(err),
     }
 }
 
-fn delete_remote(round: &mut Round<'_>, path: &str, rev: &str) -> Result<(), SyncError> {
+/// Makes `bytes` ours without agreeing with the remote; a later round uploads them.
+pub(super) fn replace(round: &mut Round<'_>, path: &str, bytes: &[u8]) -> Result<(), SyncError> {
+    local::write(round.root, path, bytes)?;
+    round.sink.installed(path);
+    round.report.merged.push(path.to_owned());
+    Ok(())
+}
+
+/// Downloads a file this device does not have.
+pub(super) fn download(round: &mut Round<'_>, path: &str) -> Result<(), SyncError> {
+    let Some((theirs, rev)) = fetch(round, path)? else {
+        return Ok(());
+    };
     if !still(round, path, None)? {
         skip(round, path);
         return Ok(());
     }
-    match round.remote.delete(path, rev) {
-        Ok(()) | Err(SyncError::NotFound(_)) => {
-            round.state.clear_base(path)?;
-            round.report.deleted_remote.push(path.to_owned());
-            Ok(())
-        },
-        Err(SyncError::Conflict(_)) => {
-            skip(round, path);
-            Ok(())
-        },
-        Err(err) => Err(err),
-    }
+    install(round, path, &theirs, rev)
 }
 
-/// Only the remote side changed: download the file, or delete the local copy.
-pub(super) fn pull(
+/// Writes checked remote bytes into the working copy and records them as the base.
+pub(super) fn install(
     round: &mut Round<'_>,
     path: &str,
-    scanned: Option<&str>,
-    on_remote: bool,
+    theirs: &[u8],
+    rev: String,
 ) -> Result<(), SyncError> {
-    if on_remote {
-        download(round, path, scanned)
-    } else {
-        delete_local(round, path, scanned)
-    }
-}
-
-/// Downloads the remote file over a local file that still matches the scan.
-pub(super) fn download(
-    round: &mut Round<'_>,
-    path: &str,
-    scanned: Option<&str>,
-) -> Result<(), SyncError> {
-    let Some((theirs, rev)) = fetch(round, path)? else {
-        return Ok(());
-    };
-    if !still(round, path, scanned)? {
-        skip(round, path);
-        return Ok(());
-    }
-    local::write(round.root, path, &theirs)?;
-    round.state.set_base(
-        path,
-        Base {
-            hash: content_hash(&theirs),
-            rev,
-        },
-    )?;
+    local::write(round.root, path, theirs)?;
+    round.sink.installed(path);
+    agree(round, path, theirs, rev)?;
     round.report.downloaded.push(path.to_owned());
     Ok(())
 }
 
-/// A downloaded file and its revision, or `None` when it vanished since the listing.
+/// Records that both sides hold `bytes`, at `rev` on the remote.
+pub(super) fn agree(
+    round: &mut Round<'_>,
+    path: &str,
+    bytes: &[u8],
+    rev: String,
+) -> Result<(), SyncError> {
+    let hash = content_hash(bytes);
+    round.state.set_base(path, Base { hash, rev })
+}
+
+/// A downloaded file and its revision, or `None` when it was left for later.
 pub(super) type Fetched = Option<(Vec<u8>, String)>;
 
-/// Gets a remote file; a file that vanished since the listing is skipped.
+/// Gets and checks a remote file; one that vanished or may not be used is skipped.
 pub(super) fn fetch(round: &mut Round<'_>, path: &str) -> Result<Fetched, SyncError> {
-    match round.remote.get(path) {
+    let checked = round.remote.get(path).and_then(|(theirs, rev)| {
+        round.sink.check(path, &theirs)?;
+        Ok((theirs, rev))
+    });
+    match checked {
         Ok(found) => Ok(Some(found)),
-        Err(SyncError::NotFound(_)) => {
+        Err(SyncError::NotFound(_) | SyncError::Conflict(_)) => {
             skip(round, path);
             Ok(None)
         },
         Err(err) => Err(err),
     }
-}
-
-fn delete_local(round: &mut Round<'_>, path: &str, scanned: Option<&str>) -> Result<(), SyncError> {
-    if !still(round, path, scanned)? {
-        skip(round, path);
-        return Ok(());
-    }
-    local::remove(round.root, path)?;
-    round.state.clear_base(path)?;
-    round.report.deleted_local.push(path.to_owned());
-    Ok(())
 }

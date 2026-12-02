@@ -1,28 +1,23 @@
 //! Shared test helpers: a recording sink, a device replica and the remote contract.
 
+mod sink;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use wa_vault::fsx::{read_optional, remove_optional, write_atomic};
 
+use self::sink::stamped;
+pub(crate) use self::sink::{DAMAGED, GONE, Kept, Key, Starts, built, passphrases, record, text};
+use crate::layout::HEADER;
+use crate::lineage::{Dot, Lineage};
 use crate::{
-    ConflictSink, Expect, Remote, RemoteEntry, SyncError, SyncReport, SyncState, sync_once,
+    ConflictSink as _, Expect, Remote, RemoteEntry, SyncError, SyncReport, SyncState, sync_once,
 };
 
 /// The vault path of test page `n`.
 pub(crate) fn page(n: usize) -> String {
     format!("pages/{n:026}.wa")
-}
-
-/// A sink that keeps every version it is handed.
-#[derive(Debug, Default)]
-pub(crate) struct Kept(pub(crate) Vec<(String, Vec<u8>)>);
-
-impl ConflictSink for Kept {
-    fn on_conflict(&mut self, path: &str, theirs: &[u8]) -> Result<(), SyncError> {
-        self.0.push((path.to_owned(), theirs.to_vec()));
-        Ok(())
-    }
 }
 
 /// One device: working copy, sync state file and sink.
@@ -32,17 +27,33 @@ pub(crate) struct Replica {
     pub(crate) state_file: PathBuf,
     pub(crate) state: SyncState,
     pub(crate) kept: Kept,
+    /// What this session wrote last, by path: the chains it may go on with.
+    session: BTreeMap<String, Vec<u8>>,
 }
 
 impl Replica {
+    /// A device that holds a vault.
     pub(crate) fn new(dir: &Path, name: &str) -> Self {
+        let replica = Self::joining(dir, name);
+        replica.write(HEADER, b"h");
+        replica
+    }
+
+    /// A device without a vault.
+    pub(crate) fn joining(dir: &Path, name: &str) -> Self {
         let state_file = dir.join(format!("{name}.state.json"));
         let state = SyncState::load(&state_file).unwrap();
         Self {
             root: dir.join(name),
             state_file,
             state,
-            kept: Kept::default(),
+            kept: Kept {
+                versions: Vec::new(),
+                starts: Starts::Empty,
+                key: Key::Open,
+                root: dir.join(name),
+            },
+            session: BTreeMap::new(),
         }
     }
 
@@ -50,9 +61,79 @@ impl Replica {
         sync_once(&self.root, remote, &mut self.state, &mut self.kept)
     }
 
-    /// Loads the state again from disk, as after a restart.
+    /// Edits `path` as the app does: built on what is there, going on with a chain only
+    /// if this session wrote exactly that.
+    pub(crate) fn edit(&mut self, path: &str, text: &str) {
+        let shown = self.read(path);
+        let going_on = shown
+            .as_ref()
+            .filter(|it| self.session.get(path) == Some(*it));
+        let own = going_on
+            .and_then(|it| Lineage::of(&record(it)).next())
+            .unwrap_or_else(|| Dot::fresh().unwrap());
+        let version = stamped(text, shown.as_deref(), own);
+        self.write(path, &version);
+        self.session.insert(path.to_owned(), version);
+    }
+
+    /// Imports what was set aside, as the app does once the vault is open.
+    pub(crate) fn import(&mut self) {
+        if self.kept.key != Key::Open {
+            return;
+        }
+        for (file, path, version) in self.kept.set_aside() {
+            let here = self.read(&path).unwrap_or_default();
+            let lineage = |bytes: &[u8]| Lineage::of(&record(bytes));
+            let (held, found) = (lineage(&here), lineage(&version));
+            let live = !here.is_empty() && !text(&here).starts_with(GONE);
+            if text(&version).starts_with(GONE) {
+                if live && !found.covers(&held) {
+                    self.kept.keep(&path, &here, &version).unwrap();
+                }
+                if live {
+                    self.edit(&path, &text(&version));
+                }
+            } else if here.is_empty() || !(held.covers(&found) || held.content() == found.content())
+            {
+                self.kept.keep(&path, &version, &here).unwrap();
+            }
+            remove_optional(&file).unwrap();
+        }
+    }
+
+    /// The text of `path` in the working copy.
+    pub(crate) fn text(&self, path: &str) -> Option<String> {
+        self.read(path).as_deref().map(text)
+    }
+
+    /// Syncs until a round is quiet, which must be soon.
+    pub(crate) fn settle(&mut self, remote: &mut dyn Remote) {
+        for _ in 0..6 {
+            if self.sync(remote).unwrap().is_empty() {
+                return;
+            }
+        }
+        panic!("the rounds never became quiet");
+    }
+
+    /// Loads the state again from disk and starts a new session, as after a restart.
     pub(crate) fn restart(&mut self) {
+        self.session.clear();
         self.state = SyncState::load(&self.state_file).unwrap();
+    }
+
+    /// The saved base, as a backup would hold it.
+    pub(crate) fn base(&self) -> Option<Vec<u8>> {
+        read_optional(&self.state_file).unwrap()
+    }
+
+    /// Replaces the saved base and restarts on it.
+    pub(crate) fn set_base(&mut self, base: Option<Vec<u8>>) {
+        match base {
+            Some(bytes) => write_atomic(&self.state_file, &bytes).unwrap(),
+            None => remove_optional(&self.state_file).unwrap(),
+        }
+        self.restart();
     }
 
     pub(crate) fn write(&self, path: &str, bytes: &[u8]) {
@@ -69,7 +150,7 @@ impl Replica {
 
     /// Every synced file of the working copy.
     pub(crate) fn files(&self) -> BTreeMap<String, Vec<u8>> {
-        let paths = crate::local::scan(&self.root).unwrap().into_keys();
+        let paths = crate::local::scan(&self.root).unwrap().hashes.into_keys();
         paths
             .map(|path| (path.clone(), self.read(&path).unwrap()))
             .collect()
@@ -86,6 +167,7 @@ pub(crate) fn contract(remote: &mut dyn Remote) {
         path: file.to_owned(),
         rev: rev.to_owned(),
         size,
+        unreadable: false,
     };
     assert!(listed.contains(&entry(&path, &second, 3)), "page listed");
     assert!(

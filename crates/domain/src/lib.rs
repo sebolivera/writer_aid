@@ -28,7 +28,7 @@ pub use ids::{
 pub use kind::{Behavior, FieldDef, FieldType, TemplateSpec, builtin, template_for};
 pub use links::{Link, LinkTarget, find_links, link_markup};
 pub use markers::{LooseEnd, LooseEndKind, loose_ends, strip_comments};
-pub use page::{FieldValue, Page, PageMeta, PageRecord, Status, Tombstone};
+pub use page::{Extra, FieldValue, Page, PageMeta, PageRecord, Status, Tombstone};
 pub use rank::{Rank, RankError};
 pub use slug::{FieldKey, KEY_MAX_LEN, KeyError, KindKey};
 pub use snapshot::Snapshot;

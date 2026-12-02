@@ -4,11 +4,10 @@ use std::rc::Rc;
 
 use leptos::prelude::{Callback, GetUntracked};
 use leptos::task::spawn_local;
-use wa_api::{CreatePage, GetPage, MovePage, RestorePage, SaveMeta, TrashPage};
+use wa_api::{CreatePage, EditableMeta, GetPage, MovePage, RestorePage, SaveMeta, TrashPage};
 use wa_domain::{PageId, Status};
 
 use crate::screens::page::changes;
-use crate::screens::page::session::editable;
 use crate::state::AppState;
 
 /// Goes to an address inside the app.
@@ -47,9 +46,12 @@ pub fn set_status(app: AppState, id: PageId, status: Status) {
     spawn_local(async move {
         let saved = match app.call(&GetPage { id }).await {
             Ok(view) => {
-                let mut meta = editable(&view.page);
+                let base = EditableMeta::of(&view.page.meta);
+                let mut meta = base.clone();
                 meta.status = Some(status);
-                app.call(&SaveMeta { id, meta }).await.map(|_saved| ())
+                app.call(&SaveMeta { id, meta, base })
+                    .await
+                    .map(|_saved| ())
             },
             Err(error) => Err(error),
         };

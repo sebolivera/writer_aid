@@ -15,7 +15,7 @@ const PAGE: Address = Address {
 
 fn key(byte: u8) -> ObjectKey {
     MasterKey::from_bytes(&[byte; 32])
-        .object_key(&VaultId::from_bytes([1; 16]))
+        .object_key(&VaultId::from_bytes([1; 16]), crate::Profile::Synthetic)
         .unwrap()
 }
 
@@ -163,7 +163,7 @@ fn nonces_are_fresh_and_plaintext_hidden() {
         "payload not visible"
     );
     assert_eq!(Address::peek(&first), Some(PAGE), "peek reads the address");
-    assert_eq!(Address::peek(b"WAV1"), None, "short input has no address");
+    assert_eq!(Address::peek(b"WAV2"), None, "short input has no address");
 }
 
 #[test]

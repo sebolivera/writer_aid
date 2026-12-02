@@ -2,7 +2,7 @@
 
 use crate::util::say;
 
-const COMMANDS: [(&str, &str); 16] = [
+const COMMANDS: [(&str, &str); 19] = [
     ("help", "list commands"),
     (
         "quick",
@@ -15,6 +15,10 @@ const COMMANDS: [(&str, &str); 16] = [
     ("budget", "suppression counts against quality/budget.toml"),
     ("sizes", "file length limits from quality/limits.toml"),
     ("dep-age", "locked crates must be at least 14 days old"),
+    (
+        "fixtures",
+        "released golden fixtures equal the commit that added them (full git history)",
+    ),
     ("commit-msg <file>", "Conventional Commits check"),
     ("editor", "build the CodeMirror island and vendor it"),
     ("demo", "serve the UI with demo data on :8080"),
@@ -23,7 +27,12 @@ const COMMANDS: [(&str, &str); 16] = [
         "headless screenshots from crates/ui/shots.toml",
     ),
     ("android build", "debug APK for x86_64 and aarch64"),
-    ("android install", "adb install the APK"),
+    ("android install", "adb install the debug APK"),
+    (
+        "android release --ks PATH [--alias NAME]",
+        "signed APK for real vaults: target/android/writer-aid.apk",
+    ),
+    ("android install-release", "adb install that signed APK"),
     (
         "android run",
         "boot the wa_phone emulator and launch the app",

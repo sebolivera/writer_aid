@@ -22,21 +22,28 @@ sequenceDiagram
 | File | Calls | Handled by |
 |---|---|---|
 | `session.rs` | `session.status`, `vault.create/unlock/recover/lock` | app |
-| `pages.rs` | `binder.tree`, `wiki.list`, `page.get/create/save_body/save_meta`; `SaveBodySince` (same name, adds `base`) replaces `SaveBody` | workspace |
+| `pages.rs` | `binder.tree`, `wiki.list`, `page.get/refresh/create/save_text/save_details`; saves carry `base`, the exact value the writer saw; `page.refresh` is not activity | workspace |
 | `organize.rs` | `page.move/trash/restore/purge`, `pages.titles` | workspace |
 | `find.rs` | `search.titles`, `search.text`, `loose_ends.list` | workspace |
 | `inbox.rs` | `inbox.capture/list/file` | workspace |
 | `history.rs` | `snapshot.take/list/restore`, `draft.freeze` | workspace |
 | `progress.rs` | `stats.week`, `bridge.get/set/last_open` | workspace |
-| `sync.rs` | `sync.now/connect_folder/dropbox_begin/dropbox_finish/disconnect` | app |
+| `sync.rs` | `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/dropbox_console/disconnect/unreadable_versions` | app |
 | `settings.rs` | `settings.get/set` | app |
 | `export.rs` | `export.markdown`, `export.compile` (workspace), `export.to_folder` (app) | both |
+
+`saving.rs` is the save queue, shared by the UI and the app's tests. **A base moves only when
+that exact value is shown, or a save of that exact value succeeds**; text and base wait together.
+A reply with `Saved.moved_to` (the page was purged elsewhere) moves what waits to that page
+(`finished_with`); `SyncStatus.other_versions` says the place holds another format's vault;
+`failed_files` names (by vault path) files the last round could not read or write.
 
 ## Invariants
 
 - A `NAME` is never reused for a different shape. Breaking change = new name.
 - Replies and errors never carry passphrases; `ApiError` messages never carry writing.
-- Types are plain data (serde). No logic here beyond `Request::new`, `decode_args`, `encode_reply`.
+- What the UI must react to is a typed value (`SyncStatus.problem`), never the wording of a message.
+- Types are plain data (serde). No logic here beyond `saving` and `Request::new`, `decode_args`, `encode_reply`.
 
 ## Add a call (recipe)
 

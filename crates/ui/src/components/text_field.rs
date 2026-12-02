@@ -1,5 +1,6 @@
 //! Outlined text fields: one line, a passphrase, or several lines.
 
+use leptos::attr::custom::custom_attribute;
 use leptos::html;
 use leptos::prelude::{
     AddAnyAttr, AnyView, AriaAttributes, BindAttribute, ClassAttribute, Effect, ElementChild, Get,
@@ -19,6 +20,8 @@ pub enum FieldKind {
     Text,
     /// A passphrase: hidden, with a show/hide button, never spell-checked.
     Password,
+    /// One line typed exactly, such as a key, code or path: never corrected.
+    Exact,
     /// Several lines (a `<textarea>`).
     Multiline,
     /// Several lines of secret words, such as a recovery phrase: no spell check.
@@ -42,6 +45,9 @@ pub fn TextField(
     /// Shows the field as an error.
     #[prop(optional, into)]
     error: MaybeProp<bool>,
+    /// The id of another element that explains an error.
+    #[prop(optional, into)]
+    described_by: MaybeProp<String>,
     /// Leading icon name.
     #[prop(optional)]
     icon: Option<&'static str>,
@@ -65,6 +71,7 @@ pub fn TextField(
         shown,
         invalid,
         support,
+        described_by,
         autocomplete,
     };
     if autofocus {
@@ -100,55 +107,61 @@ struct Control {
     shown: RwSignal<bool>,
     invalid: Signal<bool>,
     support: MaybeProp<String>,
+    described_by: MaybeProp<String>,
     autocomplete: Option<&'static str>,
 }
 
 impl Control {
     fn view(self, support_id: String) -> AnyView {
-        let Self {
-            kind,
-            value,
-            shown,
-            invalid,
-            support,
-            autocomplete,
-        } = self;
-        let described = move || support.get().map(|_text| support_id.clone());
+        let (kind, value, autocomplete) = (self.kind, self.value, self.autocomplete);
+        let invalid = move || aria_bool(self.invalid.get());
+        let (support, other) = (self.support, self.described_by);
+        let described =
+            move || describe(support.get().map(|_text| support_id.clone()), other.get());
         let plain = matches!(kind, FieldKind::Text | FieldKind::Multiline);
         let spellcheck = (!plain).then_some("false");
         let autocapitalize = (!plain).then_some("off");
+        let autocorrect = autocapitalize;
         if matches!(kind, FieldKind::Multiline | FieldKind::Words) {
             return view! {
                 <textarea
+                    {..custom_attribute("autocorrect", autocorrect)}
                     class="wa-field__input"
                     placeholder=" "
                     rows="4"
                     autocomplete=autocomplete
                     spellcheck=spellcheck
                     autocapitalize=autocapitalize
-                    aria-invalid=move || aria_bool(invalid.get())
+                    aria-invalid=invalid
                     aria-describedby=described
                     bind:value=value
                 ></textarea>
             }
             .into_any();
         }
-        let hidden = move || kind == FieldKind::Password && !shown.get();
+        let hidden = move || kind == FieldKind::Password && !self.shown.get();
         view! {
             <input
+                {..custom_attribute("autocorrect", autocorrect)}
                 class="wa-field__input"
                 placeholder=" "
                 type=move || if hidden() { "password" } else { "text" }
                 autocomplete=autocomplete
                 spellcheck=spellcheck
                 autocapitalize=autocapitalize
-                aria-invalid=move || aria_bool(invalid.get())
+                aria-invalid=invalid
                 aria-describedby=described
                 bind:value=value
             />
         }
         .into_any()
     }
+}
+
+/// The `aria-describedby` value of the elements that describe a field, if any.
+fn describe(support: Option<String>, other: Option<String>) -> Option<String> {
+    let ids: Vec<_> = support.into_iter().chain(other).collect();
+    (!ids.is_empty()).then(|| ids.join(" "))
 }
 
 /// Focuses the input inside a field, once it is in the page.
@@ -158,5 +171,18 @@ fn focus_input(field: Option<web_sys::HtmlDivElement>) {
         .and_then(|input| input.dyn_into::<HtmlElement>().ok());
     if let Some(input) = input {
         let _focused: Result<(), JsValue> = input.focus();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::describe;
+
+    #[test]
+    fn a_field_names_everything_that_describes_it() {
+        let id = |text: &str| Some(text.to_owned());
+        assert_eq!(describe(None, None), None, "nothing");
+        assert_eq!(describe(id("a"), id("b")), id("a b"), "both");
+        assert_eq!(describe(None, id("b")), id("b"), "only the error");
     }
 }

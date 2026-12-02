@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use wa_api::ApiError;
 use wa_domain::{PageId, SnapshotId};
 
-use super::{at, call, call_at, create, fresh, id_of, ok, write};
+use super::{at, call, call_at, create, fresh, id_of, ok, seen, write};
 
 fn labels(list: &Value) -> Vec<&str> {
     list.as_array()
@@ -54,11 +54,8 @@ fn restoring_puts_back_the_text_and_keeps_the_present() {
     );
     let meta = json!({"title": "Renamed", "status": "final", "synopsis": "new", "tags": ["kept"],
         "aliases": [], "fields": {}});
-    ok(
-        &mut ws,
-        "page.save_meta",
-        json!({"id": scene, "meta": meta}),
-    );
+    let args = seen(&ws, json!({"id": scene, "meta": meta}));
+    ok(&mut ws, "page.save_details", args);
     write(&mut ws, &scene, "New text that replaced it.");
     let restore = json!({"snapshot": old});
     call_at(&mut ws, "snapshot.restore", restore, at(1_000)).unwrap();

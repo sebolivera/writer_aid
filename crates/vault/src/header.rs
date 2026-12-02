@@ -1,8 +1,10 @@
 //! The vault header `vault.json`: identity, profile and keyslots, in plain JSON.
 
+pub(crate) mod merge;
 #[cfg(test)]
 mod tests;
 
+use core::cmp::Ordering;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use secrecy::SecretString;
@@ -15,7 +17,8 @@ use crate::kdf::KdfParams;
 use crate::keys::MasterKey;
 use crate::keyslot::{self, Keyslot};
 
-const FORMAT: u32 = 1;
+/// The one format this version reads and writes; see ADR 0014 before changing it.
+const FORMAT: u32 = 2;
 
 /// Largest `vault.json` accepted from disk.
 pub(crate) const MAX_HEADER_LEN: usize = 64 << 10;
@@ -63,13 +66,15 @@ impl Header {
     /// Parses the bytes of `vault.json`.
     ///
     /// # Errors
-    /// [`VaultError::UnsupportedFormat`] for another format version,
+    /// [`VaultError::OldFormat`] or [`VaultError::NewerFormat`] for another format,
     /// [`VaultError::BadHeader`] for anything malformed.
     pub fn parse(bytes: &[u8]) -> Result<Self, VaultError> {
         let probe: FormatProbe =
             serde_json::from_slice(bytes).map_err(|_err| VaultError::BadHeader)?;
-        if probe.format != FORMAT {
-            return Err(VaultError::UnsupportedFormat);
+        match probe.format.cmp(&FORMAT) {
+            Ordering::Less => return Err(VaultError::OldFormat),
+            Ordering::Greater => return Err(VaultError::NewerFormat),
+            Ordering::Equal => {},
         }
         let header: Self = serde_json::from_slice(bytes).map_err(|_err| VaultError::BadHeader)?;
         if header.keyslots.is_empty() || !header.keyslots.iter().all(Keyslot::is_valid) {
@@ -88,16 +93,6 @@ impl Header {
         self.profile
     }
 
-    /// Whether this header was made by a development build: marked synthetic, and every
-    /// keyslot below the cost floor that real vaults must meet.
-    ///
-    /// The profile is plain JSON, not bound to the vault key, so this is a consistency
-    /// check for the dev-vault fence, not proof.
-    pub fn looks_synthetic(&self) -> bool {
-        self.profile == Profile::Synthetic
-            && self.keyslots.iter().all(|slot| !slot.costs().meets_floor())
-    }
-
     /// When the vault was created.
     pub const fn created(&self) -> Timestamp {
         Timestamp::from_millis(self.created_ms)
@@ -114,7 +109,7 @@ impl Header {
             .map_or(0, |elapsed| {
                 i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
             });
-        let key_check = Hex(master.key_check(&vault_id)?);
+        let key_check = Hex(master.key_check(&vault_id, profile)?);
         Ok(Self {
             format: FORMAT,
             vault_id,
@@ -156,9 +151,9 @@ impl Header {
         Err(VaultError::BadSecret)
     }
 
-    /// Whether `master` is this vault's key, according to the key check.
+    /// Whether `master` and the profile are this vault's, according to the key check.
     pub(crate) fn accepts(&self, master: &MasterKey) -> Result<bool, VaultError> {
-        Ok(master.key_check(&self.vault_id)? == self.key_check.0)
+        Ok(master.key_check(&self.vault_id, self.profile)? == self.key_check.0)
     }
 
     /// The pretty-printed JSON written to `vault.json`.

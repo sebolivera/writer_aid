@@ -11,16 +11,18 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 | `vault.rs` | `Vault`: the one public entry point (single `impl`, thin methods) |
 | `vault/peek.rs` | `open_object`: decrypt bytes as a given object, no file touched |
 | `vault/recover.rs` | header to keep or rebuild when unlocking with the phrase |
-| `envelope.rs` | `ObjectKind`, envelope v1 seal/open, address checks |
+| `envelope.rs` | `ObjectKind`, envelope v2 seal/open, address checks |
 | `padding.rs` | Padmé sizes, `MAX_PAYLOAD` |
 | `header.rs` | `Header` (`vault.json`), `Profile`; unlock against `key_check` |
+| `header/merge.rs` | `merge_headers` (keeps every passphrase), `same_vault` |
 | `keyslot.rs` | passphrase keyslot wrap/unwrap, keyslot AAD |
 | `kdf.rs` | `KdfParams`: floor, `calibrate`, `fast_insecure`, bounded Argon2id |
 | `keys.rs` | vault key, HKDF subkeys, cipher, randomness |
 | `recovery.rs` | `RecoveryPhrase` (BIP39 English; `recovery/english.txt` is the official list) |
 | `layout.rs` | paths, listing (`<id>.wa` only), bounded reads |
+| `survey.rs` | `has_objects`, `has_foreign_objects`, `named_vault`: told without a key |
 | `hex.rs` | lowercase hex for `vault.json` |
-| `fsx.rs` | atomic writes, `write_new` (never replaces), `write_private` (0600/0700, exports); **public API used by `wa-sync`: keep it stable** |
+| `fsx.rs` | atomic writes, `write_new` (never replaces; locks the folder, no hard link: Android forbids them), `write_existing` (never creates folders), `write_private` (0600/0700, exports); **public API used by `wa-sync`: keep it stable** |
 | `vectors.rs` | fixed test vectors, mirrored in the format doc |
 | `fuzzing.rs` | entry points for `fuzz/`, compiled only with `--cfg fuzzing` |
 
@@ -28,7 +30,7 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 
 `Vault::create(dir, pass, profile, kdf) -> (Vault, RecoveryPhrase)`, `exists`,
 `read_header` (profile before unlock), `unlock`, `recover`, `change_passphrase`,
-`reread_header` (after sync replaced `vault.json`), `profile`, `vault_id`, `dir`, `write/read/delete::<K>(kind, &Id<K>, …)`,
+`reread_header` (after sync replaced `vault.json`), `profile`, `vault_id`, `dir`, `write/read::<K>(kind, &Id<K>, …)` (there is no delete, see ADR 0012),
 `list(kind) -> Vec<[u8; 16]>`, free fn `open_object(&Vault, kind, &Id<K>, sealed)`, `seal/open` for device-local secrets.
 Decrypted bytes come back as `Zeroizing<Vec<u8>>`. Dropping a `Vault` is locking it.
 
@@ -38,11 +40,14 @@ Decrypted bytes come back as `Zeroizing<Vec<u8>>`. Dropping a `Vault` is locking
   `MasterKey`/`ObjectKey` have no `Debug`; `Vault` and `RecoveryPhrase` redact.
 - Every write goes through `fsx::write_atomic`; every read is size-bounded. `create` writes
   `vault.json` with `write_new`, so of two racing creates exactly one wins.
-- `Header::looks_synthetic`: profile synthetic and every keyslot below the floor. Format 1 does
-  not bind the profile to the vault key, so it is a consistency check, not proof.
+- The profile is part of every subkey, so one changed by hand fits neither passphrase nor words.
+- Another format, older or newer, is refused before anything is written (`OldFormat`,
+  `NewerFormat`, `is_other_format`).
 - Tampering of any kind is `VaultError::Damaged` or `BadSecret`, never a panic.
 - The floor (64 MiB, t = 3) is never lowered; `fast_insecure` is synthetic-only.
-- Format change = new magic or `format`, updated doc and vectors, old version still read.
+- **Any change to what is stored:** first read [ADR 0014](../../docs/adr/0014-vault-format-2.md)
+  and [the guide](../../docs/guides/change-the-vault-format.md). Golden fixtures are only added
+  (pinned in code; `cargo xtask fixtures` checks them against the commit that added them).
 - Tests use synthetic vaults in temp dirs only. Never point this crate at real data.
 
 ## Commands
@@ -59,4 +64,4 @@ Decrypted bytes come back as `Zeroizing<Vec<u8>>`. Dropping a `Vault` is locking
 
 - `chacha20poly1305`, `argon2` and `hmac` run without their `zeroize` features, so
   their internal key copies are not wiped; argon2 runs without `parallel` (p = 4 is serial).
-- No rollback detection per file (format 1 has no counters).
+- No rollback detection per file (format 2 has no counters).

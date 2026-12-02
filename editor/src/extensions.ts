@@ -17,6 +17,11 @@ import { appearance, editorTheme } from "./theme";
 
 const markdown = new LanguageSupport(markdownLanguage);
 
+/** Space kept between the cursor and the edges when scrolling to it (above the thumb bar). */
+export const caretMargin = { top: 24, bottom: 32 };
+
+const margins = EditorView.scrollMargins.of(() => caretMargin);
+
 const prose = EditorView.contentAttributes.of({
   spellcheck: "true",
   autocorrect: "on",
@@ -33,6 +38,7 @@ export function baseExtensions(emit: Emit, onUpdate: (update: ViewUpdate) => voi
     history(),
     EditorView.lineWrapping,
     prose,
+    margins,
     editorTheme,
     pills,
     markers,

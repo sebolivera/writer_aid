@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use wa_domain::{
-    Behavior, FieldKey, FieldValue, KindKey, Page, PageId, Status, TemplateSpec, Timestamp,
+    Behavior, FieldKey, FieldValue, KindKey, Page, PageId, PageMeta, Status, TemplateSpec,
+    Timestamp,
 };
 
 use crate::Call;
@@ -115,6 +116,19 @@ impl Call for GetPage {
     type Reply = PageView;
 }
 
+/// Like [`GetPage`], but sent by the UI on its own after a sync round: it does not count
+/// as activity, so it never delays the auto-lock.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RefreshPage {
+    /// The page.
+    pub id: PageId,
+}
+
+impl Call for RefreshPage {
+    const NAME: &'static str = "page.refresh";
+    type Reply = PageView;
+}
+
 /// Creates a page. The body starts from the kind's template skeleton.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CreatePage {
@@ -140,46 +154,34 @@ pub struct Saved {
     pub words: u32,
     /// New update time.
     pub updated: Timestamp,
+    /// The page was gone here (purged on another device), so the save went into this new
+    /// page tagged `conflict`. Later saves of that page belong there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moved_to: Option<PageId>,
 }
 
-/// Replaces the body (autosave).
+/// Replaces the body (autosave), never dropping a text the writer has not seen.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SaveBody {
     /// The page.
     pub id: PageId,
     /// The full new body.
     pub body: String,
+    /// The exact body this one was typed over: as put on screen, or as last saved.
+    ///
+    /// If the page holds any other body, that version is kept as a conflict copy first.
+    /// Missing reads as empty, so it never allows a replacement without a copy.
+    #[serde(default)]
+    pub base: String,
 }
 
 impl Call for SaveBody {
-    const NAME: &'static str = "page.save_body";
-    type Reply = Saved;
-}
-
-/// Replaces the body (autosave), keeping a version sync brought in after `base`.
-///
-/// Same call name as [`SaveBody`], which it replaces: `base` missing reads as `None`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SaveBodySince {
-    /// The page.
-    pub id: PageId,
-    /// The full new body.
-    pub body: String,
-    /// The page's `updated` when the editor loaded it, then the last [`Saved::updated`].
-    ///
-    /// If sync replaced the page after it, that version is kept as a conflict copy.
-    /// `None` skips the check.
-    #[serde(default)]
-    pub base: Option<Timestamp>,
-}
-
-impl Call for SaveBodySince {
-    const NAME: &'static str = SaveBody::NAME;
+    const NAME: &'static str = "page.save_text";
     type Reply = Saved;
 }
 
 /// The metadata a writer edits directly.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EditableMeta {
     /// Title.
     pub title: String,
@@ -195,16 +197,36 @@ pub struct EditableMeta {
     pub fields: BTreeMap<FieldKey, FieldValue>,
 }
 
-/// Replaces the editable metadata.
+impl EditableMeta {
+    /// What the form shows for `meta`.
+    pub fn of(meta: &PageMeta) -> Self {
+        Self {
+            title: meta.title.clone(),
+            status: meta.status,
+            synopsis: meta.synopsis.clone(),
+            tags: meta.tags.clone(),
+            aliases: meta.aliases.clone(),
+            fields: meta.fields.clone(),
+        }
+    }
+}
+
+/// Saves the values that differ between `base` and `meta`; all others stay as they are.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SaveMeta {
     /// The page.
     pub id: PageId,
-    /// New values.
+    /// The form as it is now.
     pub meta: EditableMeta,
+    /// The exact form the writer changed: as put on screen, or as last saved.
+    ///
+    /// If a value changed both here and in the page, the page's version is kept as a
+    /// conflict copy first. Missing reads as blank, so it never hides a value.
+    #[serde(default)]
+    pub base: EditableMeta,
 }
 
 impl Call for SaveMeta {
-    const NAME: &'static str = "page.save_meta";
+    const NAME: &'static str = "page.save_details";
     type Reply = Saved;
 }

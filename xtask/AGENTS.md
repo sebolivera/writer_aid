@@ -14,11 +14,14 @@ Gates fail with a non-zero exit; tool-missing errors point to `cargo xtask setup
 | `budget` | Suppression counts vs `quality/budget.toml` (prints "lower budget to N") |
 | `sizes` | Code ≤ 250 lines, docs ≤ 150, per `quality/limits.toml` |
 | `dep-age` | Locked crates ≥ 14 days old via the crates.io sparse index; `supply-chain/dep-age-allowlist.toml` |
+| `fixtures` | Each fixture in `RELEASED` is tracked and equals the commit that first added it; no pin changes or leaves; fails without full git history |
 | `commit-msg <file>` | Conventional Commits header check (used by `.githooks`) |
 | `editor` | pnpm install + build, vendor `wa-editor.js` into `crates/ui/vendor` |
 | `demo` | `editor`, then `trunk serve --features demo` on :8080 |
 | `shots [--only NAME]` | Headless Chrome screenshots from `crates/ui/shots.toml` to `target/shots/` |
 | `android build\|install\|run\|shot NAME` | Debug APK, adb install, emulator `wa_phone`, screenshot |
+| `android release --ks PATH [--alias NAME]` | Signed aarch64 release APK at `target/android/writer-aid.apk`; apksigner asks for the password, the keystore must be outside the repo; unverified output is deleted on every failure |
+| `android install-release` | `adb install -r` of exactly that APK; never uninstalls (`install` only picks debug APKs) |
 | `setup` | Set `core.hooksPath`, check tool versions from `quality/tools.toml` |
 | `tokens` | Design tokens (owned by the design agent) |
 
@@ -30,7 +33,8 @@ flowchart TD
     B --> C[clippy wasm32 wa-ui]
     C --> D[budget]
     D --> E[sizes]
-    E --> F[typos]
+    E --> E2[fixtures]
+    E2 --> F[typos]
     F --> G[docs -D warnings]
     G --> H[nextest ci profile]
     H --> I[doctests]

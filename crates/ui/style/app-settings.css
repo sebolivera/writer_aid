@@ -126,6 +126,10 @@ ol.wa-steps {
   cursor: pointer;
 }
 
+.wa-guide > .wa-btn {
+  margin-top: var(--wa-space-2);
+}
+
 .wa-inline-form,
 .wa-folder {
   display: flex;
@@ -150,6 +154,70 @@ ol.wa-steps {
   justify-items: start;
   gap: var(--wa-space-3);
   width: 100%;
+}
+
+.wa-dropbox__more {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.wa-dropbox__note {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+}
+
+/* A web address to select or copy. */
+.wa-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-1) var(--wa-space-2);
+  margin-block: var(--wa-space-2);
+}
+
+.wa-address__text {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  font: 0.875rem / 1.5 var(--wa-font-mono);
+  user-select: all;
+}
+
+/* Sync stopped itself: calm, but not to be missed. */
+.wa-paused {
+  display: grid;
+  gap: var(--wa-space-2);
+  padding: var(--wa-space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  border: 2px solid var(--md-sys-color-error);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-body-medium);
+}
+
+.wa-paused__title > .wa-icon {
+  flex: none;
+  color: var(--md-sys-color-error);
+}
+
+.wa-paused__title {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-2);
+  font: var(--wa-type-title-medium);
+}
+
+ul.wa-paused__checks {
+  display: grid;
+  gap: var(--wa-space-1);
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+
+.wa-attempt__error {
+  color: var(--md-sys-color-error);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
 }
 
 .wa-compiled {

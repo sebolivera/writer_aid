@@ -19,6 +19,8 @@ extern "C" {
     fn wa_mount(el: &HtmlElement, config: &str, on_event: &JsValue) -> Result<u32, JsValue>;
     #[wasm_bindgen(js_namespace = WaEditor, js_name = setDoc, catch)]
     fn wa_set_doc(handle: u32, doc: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(js_namespace = WaEditor, js_name = updateDoc, catch)]
+    fn wa_update_doc(handle: u32, doc: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(js_namespace = WaEditor, js_name = getDoc, catch)]
     fn wa_get_doc(handle: u32) -> Result<String, JsValue>;
     #[wasm_bindgen(js_namespace = WaEditor, js_name = setConfig, catch)]
@@ -118,10 +120,17 @@ impl EditorRef {
     }
 
     /// Shows `doc` with a fresh undo history; pending events of the old text are dropped.
-    pub fn show(self, doc: &str) {
-        if let Some(handle) = self.handle() {
-            let _shown: Result<(), JsValue> = wa_set_doc(handle, doc);
-        }
+    /// False if an editor is there but still shows something else.
+    pub fn show(self, doc: &str) -> bool {
+        self.handle()
+            .is_none_or(|handle| wa_set_doc(handle, doc).is_ok())
+    }
+
+    /// Changes the text to `doc`, keeping the cursor and the scroll position in place;
+    /// false as for [`EditorRef::show`].
+    pub fn update(self, doc: &str) -> bool {
+        self.handle()
+            .is_none_or(|handle| wa_update_doc(handle, doc).is_ok())
     }
 
     /// Applies settings (theme, typeface, size, focus mode, typewriter).

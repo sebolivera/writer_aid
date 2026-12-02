@@ -5,16 +5,48 @@
 
 use leptos::either::EitherOf3;
 use leptos::prelude::{
-    Callback, ClassAttribute, CollectView, Effect, ElementChild, Get, GetValue, IntoView,
-    OnAttribute, RwSignal, Set, SetValue, StoredValue, With, component, view,
+    AriaAttributes, Callback, ClassAttribute, CollectView, Effect, ElementChild, Get, GetValue,
+    IntoView, OnAttribute, RwSignal, Set, SetValue, StoredValue, With, component, view,
 };
 use leptos::task::spawn_local;
 use wa_api::{GetPage, RestorePage, TitleEntry, TrashPage};
 use wa_domain::PageId;
 
-use super::super::super::search::kit::{page_href, page_mark};
+use super::super::super::search::kit::{count, page_href, page_mark};
 use crate::backend::LocalFuture;
+use crate::components::Icon;
 use crate::state::{AppState, use_app};
+
+/// A desk card while conflict copies wait; "Review" opens the panel.
+#[component]
+pub fn ConflictsCard(
+    /// Whether the panel is open.
+    open: RwSignal<bool>,
+) -> impl IntoView {
+    let app = use_app();
+    let waiting = move || {
+        let named = app.titles.with(|titles| candidates(titles).len());
+        let reported = app.sync.with(|status| {
+            status
+                .as_ref()
+                .map_or(0, |s| usize::try_from(s.conflicts).unwrap_or(usize::MAX))
+        });
+        named.max(reported)
+    };
+    move || {
+        let copies = waiting();
+        (copies > 0).then(|| view! {
+            <section class="wa-card wa-desk__card wa-desk__card--conflicts" aria-label="Conflict copies">
+                <h3 class="wa-desk__card-title"><Icon name="sync_problem" />"Conflict copies"</h3>
+                <p class="wa-desk__figure">{count(copies, "copy to review", "copies to review")}</p>
+                <p class="wa-desk__card-text">"Two devices changed the same page. Both versions are kept."</p>
+                <div class="wa-desk__card-actions">
+                    <button type="button" class="wa-btn wa-btn--text" on:click=move |_| open.set(true)>"Review"</button>
+                </div>
+            </section>
+        })
+    }
+}
 
 /// How sync titles a conflict copy.
 pub const SUFFIX: &str = "(conflict copy)";

@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 use wa_api::ApiError;
-use wa_domain::{PageRecord, Snapshot, SnapshotId, Tombstone};
+use wa_domain::{PageId, PageRecord, Snapshot, SnapshotId, Tombstone};
 
 use super::{NOW, at, call, create, fresh, id_of, ok, pid, reopened, titles, write};
 use crate::{Loaded, MemoryStore, StoreError};
@@ -49,7 +49,11 @@ fn conflict_copies_sit_right_after_the_original() {
     create(&mut ws, "scene", "Scene 2", &chapter);
     let mut theirs = ws.state.pages[&pid(&ws, "Scene 1")].clone();
     theirs.body = "Their version.".to_owned();
-    let copy = ws.add_conflict_copy(theirs, at(1)).unwrap();
+    let copy = PageId::from_bytes([9; 16]);
+    let added = ws.add_conflict_copy(copy, theirs.clone(), at(1)).unwrap();
+    assert!(added, "a new copy");
+    let again = ws.add_conflict_copy(copy, theirs.clone(), at(2)).unwrap();
+    assert!(!again, "never twice");
     let tree = ok(&mut ws, "binder.tree", Value::Null);
     let scenes = titles(&tree[0]["children"][0]["children"], "page");
     assert_eq!(
@@ -60,6 +64,9 @@ fn conflict_copies_sit_right_after_the_original() {
     let stored = &ws.store().pages[&copy];
     assert_eq!(stored.meta.tags, ["conflict"], "tagged for review");
     assert_eq!(stored.body, "Their version.", "their text is kept");
+    ws.bury(copy, at(3)).unwrap();
+    let purged = ws.add_conflict_copy(copy, theirs, at(4)).unwrap();
+    assert!(!purged, "nor after it was purged");
 }
 
 #[test]
@@ -83,6 +90,7 @@ fn applied_changes_update_memory_without_writing() {
         taken: NOW,
         meta: theirs.meta,
         body: theirs.body,
+        extra: wa_domain::Extra::new(),
     };
     ws.apply_snapshot(snapshot);
     let list = ok(&mut ws, "snapshot.list", json!({"id": scene}));
@@ -90,6 +98,7 @@ fn applied_changes_update_memory_without_writing() {
     ws.apply_page(PageRecord::Gone(Box::new(Tombstone {
         id: scene,
         deleted: NOW,
+        extra: wa_domain::Extra::new(),
     })));
     assert_eq!(
         call(&mut ws, "page.get", json!({"id": scene})),
@@ -106,7 +115,7 @@ fn a_failing_store_leaves_memory_unchanged() {
     ws.store_mut().refuse = true;
     let failed = call(
         &mut ws,
-        "page.save_body",
+        "page.save_text",
         json!({"id": scene, "body": "lost?"}),
     );
     assert!(

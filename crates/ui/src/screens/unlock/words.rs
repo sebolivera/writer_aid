@@ -34,7 +34,7 @@ pub fn Words(
     };
     view! {
         <section class="wa-unlock__step" aria-labelledby="wa-words-title">
-            <h2 class="wa-unlock__title" id="wa-words-title">"Your 24 recovery words"</h2>
+            <h2 class="wa-unlock__title" id="wa-words-title" tabindex="-1">"Your 24 recovery words"</h2>
             <p class="wa-unlock__text">
                 "If you forget the passphrase, these words are the only way back in. Write them on paper, in order, and keep it somewhere safe."
             </p>

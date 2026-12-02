@@ -1,85 +1,98 @@
 //! The unlock screen (`/unlock`), outside the shell.
 //!
-//! No vault: a welcome, then creating one
-//! (passphrase, then the 24 recovery words). Locked: the passphrase, or the recovery words
+//! No vault: a welcome, then creating one (passphrase, then the 24 recovery words) or
+//! joining the one of another device (Dropbox or a folder). A join keeps its own screen
+//! until the vault has arrived. Locked: the passphrase, or the recovery words
 //! with a new passphrase. Once the vault is open it returns to where the writer was.
 
+pub mod back;
 pub mod create;
+pub mod finish;
+pub mod flow;
+pub mod join;
 pub mod locked;
 pub mod recover;
 pub mod rules;
+pub mod title;
 pub mod welcome;
 pub mod words;
 
+use std::rc::Rc;
+
 use leptos::prelude::{
     ClassAttribute, Effect, ElementChild, Get, GetUntracked, IntoAny, IntoView, Memo, RwSignal,
-    Set, Show, With, component, view,
+    Set, SetValue, Show, Track, With, component, on_cleanup, use_context, view,
 };
 use leptos_router::NavigateOptions;
 use leptos_router::hooks::use_navigate;
-use wa_api::SessionState;
+use wa_api::{RemoteKind, SessionState};
 
+use self::flow::{Flow, Part, Step, part};
+use crate::backend;
 use crate::components::Icon;
-use crate::state::{AppState, use_app};
-
-/// Which part of the screen shows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Step {
-    /// The welcome (no vault) or the passphrase (locked).
-    Start,
-    /// Choosing the passphrase of a new vault.
-    Create,
-    /// The new vault's recovery words.
-    Words,
-    /// Recovering with the 24 words.
-    Recover,
-}
-
-impl Step {
-    /// Whether an open vault sends the writer on: not while making a new one.
-    pub const fn may_leave(self) -> bool {
-        matches!(self, Self::Start | Self::Recover)
-    }
-}
+use crate::platform::focus;
+use crate::state::{AppState, BackHook, use_app, use_linking};
 
 /// The unlock screen.
 #[component]
 pub fn Unlock() -> impl IntoView {
     let app = use_app();
-    let step = RwSignal::new(Step::Start);
-    let words = RwSignal::new(Vec::<String>::new());
+    let linking = use_linking();
+    let flow = Flow::default();
+    let step = flow.step;
+    show_preview(flow);
     leave_when_open(app, step);
+    greet_arrival(app, flow);
+    if let Some(BackHook(on_back)) = use_context::<BackHook>() {
+        on_back.set_value(Some(Rc::new(move || flow.go_back(app, linking))));
+        on_cleanup(move || on_back.set_value(None));
+    }
     let shown = Memo::new(move |_| {
-        (
-            step.get(),
-            app.session.with(|s| s.as_ref().map(|s| s.state)),
-        )
+        let state = app.session.with(|s| s.as_ref().map(|s| s.state));
+        let joining = app
+            .sync
+            .with(|s| s.as_ref().is_some_and(|s| s.remote != RemoteKind::None));
+        part(step.get(), state, joining)
     });
+    Effect::new(move |before: Option<()>| {
+        shown.track();
+        if before.is_some() {
+            focus::step_title();
+        }
+    });
+    let compact = move || !matches!(shown.get(), Part::Welcome | Part::Locked | Part::Nothing);
     let synthetic = move || {
         app.session
             .with(|s| s.as_ref().is_some_and(|s| s.synthetic))
     };
     view! {
-        <main class="wa-unlock">
+        <main class="wa-unlock" class:wa-unlock--compact=compact>
             <div class="wa-unlock__panel">
                 <Brand />
                 {move || match shown.get() {
-                    (Step::Create, _) => view! { <create::Create step=step words=words /> }.into_any(),
-                    (Step::Words, _) => view! { <words::Words words=words /> }.into_any(),
-                    (Step::Recover, _) => view! { <recover::Recover step=step /> }.into_any(),
-                    (Step::Start, Some(SessionState::NoVault)) => {
-                        view! { <welcome::Welcome step=step /> }.into_any()
-                    },
-                    (Step::Start, Some(SessionState::Locked)) => {
-                        view! { <locked::Locked step=step /> }.into_any()
-                    },
-                    (Step::Start, Some(SessionState::Unlocked) | None) => ().into_any(),
+                    Part::Welcome => view! { <welcome::Welcome step=step /> }.into_any(),
+                    Part::Create => view! { <create::Create flow=flow /> }.into_any(),
+                    Part::Words => view! { <words::Words words=flow.words /> }.into_any(),
+                    Part::Join => view! { <join::Join flow=flow /> }.into_any(),
+                    Part::Finish => view! { <finish::FinishJoin flow=flow /> }.into_any(),
+                    Part::Locked => view! { <locked::Locked flow=flow /> }.into_any(),
+                    Part::Recover => view! { <recover::Recover flow=flow /> }.into_any(),
+                    Part::Nothing => ().into_any(),
                 }}
                 <Show when=synthetic>
                     <p class="wa-unlock__demo">"Synthetic demo vault"</p>
                 </Show>
             </div>
         </main>
+    }
+}
+
+/// Starts where the demo's `?join=` asks.
+fn show_preview(flow: Flow) {
+    match backend::preview().as_deref() {
+        Some("form" | "empty" | "code") => flow.step.set(Step::Join),
+        Some("found") => flow.joined.set(true),
+        Some(_) | None => {},
     }
 }
 
@@ -120,18 +133,17 @@ fn leave_when_open(app: AppState, step: RwSignal<Step>) {
     });
 }
 
-#[cfg(test)]
-mod tests {
-    use super::Step;
-
-    #[test]
-    fn a_new_vault_stays_until_its_words_are_kept() {
-        assert!(
-            !Step::Create.may_leave(),
-            "the create call may still be running"
-        );
-        assert!(!Step::Words.may_leave(), "the words are on screen");
-        assert!(Step::Start.may_leave(), "a plain unlock");
-        assert!(Step::Recover.may_leave(), "a recovery");
-    }
+/// When a vault arrives on a device without one, goes to the passphrase and says so. Never
+/// from a vault being made here: its words come first.
+fn greet_arrival(app: AppState, flow: Flow) {
+    Effect::new(move |before: Option<Option<SessionState>>| {
+        let now = app.session.with(|s| s.as_ref().map(|s| s.state));
+        let arrived =
+            before.flatten() == Some(SessionState::NoVault) && now == Some(SessionState::Locked);
+        if arrived && flow.step.get_untracked().may_leave() {
+            flow.joined.set(true);
+            flow.step.set(Step::Start);
+        }
+        now
+    });
 }

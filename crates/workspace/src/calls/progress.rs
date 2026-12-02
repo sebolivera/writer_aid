@@ -28,7 +28,7 @@ pub(crate) fn bridge(state: &State) -> (Option<BridgeNote>, Option<LastOpen>) {
     let last = state
         .devices
         .values()
-        .filter_map(|device| device.last_open)
+        .filter_map(|device| device.last_open.clone())
         .max_by_key(|open| open.at);
     (note, last)
 }
@@ -45,6 +45,7 @@ pub(crate) fn set_bridge(
             text,
             written,
             page,
+            extra: wa_domain::Extra::new(),
         });
     })
 }
@@ -53,7 +54,14 @@ pub(crate) fn set_bridge(
 pub(crate) fn last_open(cx: &mut Ctx<'_>, page: PageId, cursor: u32) -> Result<(), ApiError> {
     cx.state.page(page)?;
     let at = cx.now;
-    cx.update_device(|device| device.last_open = Some(LastOpen { page, cursor, at }))
+    cx.update_device(|device| {
+        device.last_open = Some(LastOpen {
+            page,
+            cursor,
+            at,
+            extra: wa_domain::Extra::new(),
+        });
+    })
 }
 
 /// The Markdown export, built in memory.

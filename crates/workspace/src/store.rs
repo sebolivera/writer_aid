@@ -1,7 +1,9 @@
 //! The storage port: every change leaves the workspace through a [`Store`].
 
 use core::fmt;
+use core::hash::{Hash as _, Hasher as _};
 use std::collections::BTreeMap;
+use std::hash::DefaultHasher;
 
 use wa_api::ApiError;
 use wa_domain::{DeviceId, DeviceState, Page, PageId, Snapshot, SnapshotId, Tombstone};
@@ -15,6 +17,21 @@ pub trait Store {
     /// # Errors
     /// Returns a [`StoreError`] if the page could not be saved.
     fn put_page(&mut self, page: &Page) -> Result<(), StoreError>;
+
+    /// Saves a page that is not built on the version it replaces, because its writer had
+    /// not seen that one. The caller kept that version as a copy; the new one must not
+    /// claim it, or the claim could outlive the copy (ADR 0013).
+    ///
+    /// # Errors
+    /// Returns a [`StoreError`] if the page could not be saved.
+    fn put_unrelated(&mut self, page: &Page) -> Result<(), StoreError>;
+
+    /// The id of conflict copy number `attempt` of the version of `page` stored now: the
+    /// same on every device that keeps this version.
+    ///
+    /// # Errors
+    /// Returns a [`StoreError`] if no version of the page is known.
+    fn copy_id(&self, page: PageId, attempt: u32) -> Result<PageId, StoreError>;
 
     /// Replaces a page by the marker of its permanent deletion.
     ///
@@ -70,6 +87,8 @@ pub struct MemoryStore {
     pub writes: usize,
     /// When `true`, every write fails, to exercise error paths.
     pub refuse: bool,
+    /// How many more writes succeed; `None` for all of them.
+    pub accept_only: Option<usize>,
 }
 
 impl MemoryStore {
@@ -77,14 +96,16 @@ impl MemoryStore {
     pub fn loaded(&self) -> Loaded {
         Loaded {
             pages: self.pages.values().cloned().collect(),
-            tombstones: self.tombstones.values().copied().collect(),
+            tombstones: self.tombstones.values().cloned().collect(),
             snapshots: self.snapshots.values().cloned().collect(),
             devices: self.devices.values().cloned().collect(),
         }
     }
 
     fn accept(&mut self) -> Result<(), StoreError> {
-        if self.refuse {
+        let full = self.accept_only == Some(0);
+        self.accept_only = self.accept_only.map(|left| left.saturating_sub(1));
+        if self.refuse || full {
             return Err(StoreError::Write(
                 "this memory store refuses writes".to_owned(),
             ));
@@ -102,10 +123,27 @@ impl Store for MemoryStore {
         Ok(())
     }
 
+    fn put_unrelated(&mut self, page: &Page) -> Result<(), StoreError> {
+        self.put_page(page)
+    }
+
+    fn copy_id(&self, page: PageId, attempt: u32) -> Result<PageId, StoreError> {
+        let held = self.pages.get(&page);
+        let held = held.ok_or_else(|| StoreError::Write("no such page".to_owned()))?;
+        let half = |salt: u8| {
+            let mut hasher = DefaultHasher::new();
+            (salt, page.as_bytes(), &held.body, attempt).hash(&mut hasher);
+            format!("{:?}", held.meta).hash(&mut hasher);
+            u128::from(hasher.finish())
+        };
+        let id = (half(0) << 64_u32) | half(1);
+        Ok(PageId::from_bytes(id.to_be_bytes()))
+    }
+
     fn put_tombstone(&mut self, tombstone: &Tombstone) -> Result<(), StoreError> {
         self.accept()?;
         self.pages.remove(&tombstone.id);
-        self.tombstones.insert(tombstone.id, *tombstone);
+        self.tombstones.insert(tombstone.id, tombstone.clone());
         Ok(())
     }
 
@@ -131,6 +169,7 @@ impl fmt::Debug for MemoryStore {
             .field("devices", &self.devices.len())
             .field("writes", &self.writes)
             .field("refuse", &self.refuse)
+            .field("accept_only", &self.accept_only)
             .finish()
     }
 }

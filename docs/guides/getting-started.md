@@ -42,7 +42,7 @@ Installs the pinned tools (`trunk`, `tauri-cli`, `wasm-bindgen-cli`, `cargo-deny
 4. Create an emulator (Android 14 or newer, API 29+ is the floor) in Device Manager and start it.
 5. `cargo xtask android build`, then `cargo xtask android install`.
 
-On a real phone, enable USB debugging and use the same install command (`adb install -r`, exempt from Google's 2027 developer verification). More: [android guide](android.md).
+Debug builds cannot open a real vault. For your phone, use `cargo xtask android release --ks PATH`, then `install-release`: [android guide](android.md).
 
 ## Troubleshooting
 

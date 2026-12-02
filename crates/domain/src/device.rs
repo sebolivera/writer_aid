@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{DeviceId, PageId};
+use crate::page::Extra;
 use crate::time::{DayKey, Timestamp};
 
 /// Everything one device records about the writer's sessions.
@@ -26,6 +27,9 @@ pub struct DeviceState {
     /// Where the writer stopped on this device.
     #[serde(default)]
     pub last_open: Option<LastOpen>,
+    /// Keys this version does not know; written back untouched.
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 /// The note answering "what happens next?" when a session ends.
@@ -38,10 +42,13 @@ pub struct BridgeNote {
     /// The page the writer was on, if any.
     #[serde(default)]
     pub page: Option<PageId>,
+    /// Keys this version does not know; written back untouched.
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 /// Where a session stopped, so the next one can resume there.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LastOpen {
     /// The page that was open.
     pub page: PageId,
@@ -49,6 +56,9 @@ pub struct LastOpen {
     pub cursor: u32,
     /// When the session stopped.
     pub at: Timestamp,
+    /// Keys this version does not know; written back untouched.
+    #[serde(flatten)]
+    pub extra: Extra,
 }
 
 /// Writing progress for the current week, summed over all devices.

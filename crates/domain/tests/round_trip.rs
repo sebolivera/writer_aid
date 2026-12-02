@@ -1,0 +1,84 @@
+//! Every stored struct keeps keys it does not know, at every level, and every enum refuses
+//! variants it does not know (ADR 0014). Add each new stored type here. The `lineage` stamp
+//! of every record is audited the same way in `wa-sync` (`lineage/tests.rs`) and the app
+//! (`tests/lineage_bad.rs`, and the fixture `format-2-a`).
+
+#[cfg(test)]
+mod tests {
+    use serde::Serialize;
+    use serde::de::DeserializeOwned;
+    use serde_json::{Value, json};
+    use wa_domain::{DeviceState, PageRecord, Snapshot};
+
+    const ID: &str = "00000000000000000000000001";
+
+    fn meta() -> Value {
+        let fields = json!({
+            "a": {"type": "text", "value": "x"}, "b": {"type": "number", "value": 1},
+            "c": {"type": "choice", "value": "x"}, "d": {"type": "link", "value": ID},
+            "e": {"type": "links", "value": [ID]}});
+        let field = |ty: Value| json!({"key": "k", "label": "L", "ty": ty, "help": "", "later": 1});
+        let sheet = [
+            json!({"type": "text"}),
+            json!({"type": "number"}),
+            json!({"type": "choice", "options": ["x"]}),
+            json!({"type": "link", "kind": "scene"}),
+            json!({"type": "links", "kind": null}),
+        ];
+        let template = json!({"kind": "poem", "behavior": "note", "icon": "x",
+            "fields": sheet.map(field), "later": {"deep": [1]}});
+        json!({"kind": "template", "title": "T", "parent": ID, "rank": "V", "status": "draft",
+            "synopsis": "S", "tags": ["t"], "aliases": ["a"], "fields": fields,
+            "template": template, "created": 1, "updated": 2, "trashed": 3,
+            "later": {"deep": [1]}})
+    }
+
+    fn records() -> [Value; 4] {
+        [
+            json!({"state": "live", "id": ID, "meta": meta(), "body": "B", "later": {"deep": [1]}}),
+            json!({"state": "gone", "id": ID, "deleted": 1, "later": 1}),
+            json!({"id": ID, "page": ID, "label": "L", "taken": 1, "meta": meta(), "body": "B",
+                "later": 1}),
+            json!({"device": ID, "name": "N", "days": {"20783": 5}, "later": 1,
+                "bridge": {"text": "T", "written": 1, "page": ID, "later": 1},
+                "last_open": {"page": ID, "cursor": 1, "at": 1, "later": 1}}),
+        ]
+    }
+
+    fn back<T: DeserializeOwned + Serialize>(record: &Value) -> Option<Value> {
+        let read = serde_json::from_value::<T>(record.clone()).ok()?;
+        serde_json::to_value(read).ok()
+    }
+
+    /// Reads `record` as the type it is and writes it back.
+    fn round_trip(kind: usize, record: &Value) -> Option<Value> {
+        match kind {
+            0 | 1 => back::<PageRecord>(record),
+            2 => back::<Snapshot>(record),
+            _ => back::<DeviceState>(record),
+        }
+    }
+
+    #[test]
+    fn unknown_keys_survive_at_every_level_of_every_record() {
+        for (kind, record) in records().iter().enumerate() {
+            assert_eq!(round_trip(kind, record).as_ref(), Some(record), "{kind}");
+        }
+    }
+
+    #[test]
+    fn unknown_variants_are_refused_wherever_they_are() {
+        let changes = [
+            ("/state", json!("archived")),
+            ("/meta/status", json!("polished")),
+            ("/meta/fields/a/type", json!("date")),
+            ("/meta/template/behavior", json!("timeline")),
+            ("/meta/template/fields/0/ty/type", json!("date")),
+        ];
+        for (at, to) in changes {
+            let mut record = records()[0].clone();
+            *record.pointer_mut(at).unwrap() = to;
+            assert_eq!(round_trip(0, &record), None, "{at}");
+        }
+    }
+}

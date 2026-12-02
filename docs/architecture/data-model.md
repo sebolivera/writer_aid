@@ -25,7 +25,7 @@ classDiagram
         +Timestamp created
         +Timestamp updated
         +Option~Timestamp~ trashed
-        +extra : unknown keys, kept as JSON
+        +extra : unknown keys, as in every type
     }
     class TemplateSpec {
         +KindKey kind
@@ -97,10 +97,10 @@ different reasons ([ADR 0004](../adr/0004-one-file-per-page.md)).
 | One per page, named by its id | `PageRecord`: the page, or its tombstone | Whoever edits that page; a move rewrites only the moved page |
 | One per snapshot | `Snapshot` | The device that took it, once; never changed |
 | One per device | `DeviceState`: words per day, bridge note, last position | That device only |
-| `vault.json` | Vault id, profile, keyslots (no secrets in clear) | Any device changing the passphrase; the last write wins and sync keeps the remote's on a clash |
+| `vault.json` | Vault id, profile, keyslots (no secrets in clear) | Any device changing the passphrase; if two change it at once, sync merges the keyslots and both passphrases work |
 
 Tree order lives on the child (`parent` + `rank`), never in a list on the parent.
-Two devices editing the *same* page is the only clash; `wa-sync` keeps a conflict copy.
+Two devices editing the *same* page is the usual clash; sync keeps a conflict copy.
 
 ## Links
 
@@ -133,14 +133,18 @@ makes the brackets plain text. Export rewrites id links to the exported file nam
   Pages under a trashed page count as trashed too.
 - Permanent deletion replaces the page with `PageRecord::Gone(Tombstone)`, so the
   deletion reaches every device instead of looking like a page not synced yet.
+- The app never deletes a vault file; sync restores a missing one ([ADR 0012](../adr/0012-missing-is-not-deleted.md)).
+  A tombstone wins; text it is not built on becomes a copy (purging those: [sync](sync.md)).
+- Each stored record has a `lineage` key naming the versions it is built on
+  ([ADR 0013](../adr/0013-page-lineage.md)). It is not in the types above. A save to a page
+  purged elsewhere goes into a new page tagged `conflict` (`Saved.moved_to`).
 
 ## Derived data never touches disk
 
-Backlinks, word counts, loose ends (TK and `%%comments%%`), the binder tree, search
-indexes and weekly totals are rebuilt in RAM at unlock from pages and device files.
-Pages store only what the writer typed or chose.
+Backlinks, word counts, loose ends (TK and `%%comments%%`), the binder tree, search indexes
+and weekly totals are rebuilt in RAM at unlock from pages and device files: pages store only what the writer typed or chose.
 
 ## Forward compatibility
 
-`PageMeta::extra` keeps keys written by a newer app version and writes them back
-untouched. New fields get `#[serde(default)]`; on-disk names are never renamed.
+Every stored struct keeps unknown keys in `extra` and writes them back; a record this version
+could not write back whole is never changed. Names stay. [Read the guide first](../guides/change-the-vault-format.md).

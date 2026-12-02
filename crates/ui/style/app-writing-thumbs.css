@@ -1,0 +1,73 @@
+/* The thumb bar over the keyboard, and the page while it shows. Imported by app-writing.css. */
+
+/* The thumb bar rides on the phone keyboard while the text has focus; the tools scroll
+   sideways on narrow phones, "hide keyboard" stays at the end. */
+.wa-page-thumbs {
+  bottom: calc(var(--wa-keyboard-inset, 0px) + var(--wa-inset-bottom));
+  gap: 0;
+  padding-inline: 0;
+  overflow: hidden;
+}
+
+.wa-page-thumbs__tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding-inline-start: max(var(--wa-space-1), var(--wa-inset-left));
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+/* Android's WebView still draws scrollbars, and their corner, without this. */
+.wa-page-thumbs__tools::-webkit-scrollbar,
+.wa-page-thumbs::-webkit-scrollbar {
+  display: none;
+}
+
+.wa-page-thumbs .wa-thumbbar__btn {
+  flex: 1 0 var(--wa-size-target);
+  min-width: var(--wa-size-target);
+  padding-inline: var(--wa-space-1);
+}
+
+.wa-page-thumbs .wa-page-thumbs__hide {
+  flex: none;
+  width: calc(56px + var(--wa-inset-right));
+  height: 100%;
+  padding-inline-end: var(--wa-inset-right);
+  border-inline-start: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 0;
+}
+
+.wa-app:has(.wa-page-thumbs) .wa-app__nav {
+  display: none;
+}
+
+.wa-app__main:has(> .wa-page-thumbs) {
+  padding-bottom: calc(var(--wa-size-thumbbar) + var(--wa-keyboard-inset, 0px)
+    + var(--wa-inset-bottom));
+}
+
+/* With the keyboard up, any window shows only the text and the thumb bar: a phone in
+   landscape keeps about 150 px. A short window also folds the page bar away. */
+.wa-app.wa-app--keyboard:has(.wa-page-thumbs) {
+  grid-template: "main" minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.wa-app.wa-app--keyboard:has(.wa-page-thumbs) .wa-app__main {
+  display: flex;
+  grid-area: main;
+}
+
+.wa-app.wa-app--keyboard:has(.wa-page-thumbs)
+  :is(.wa-app__rail, .wa-app__list, .wa-app__inspector, .wa-app__nav, .wa-app__fab) {
+  display: none;
+}
+
+@media (max-height: 399px) {
+  .wa-app--keyboard .wa-app__main:has(> .wa-page-thumbs) > .wa-page-bar {
+    display: none;
+  }
+}

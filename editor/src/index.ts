@@ -28,6 +28,11 @@ function setDoc(handle: number, doc: string): void {
   editors.get(handle)?.setDoc(doc);
 }
 
+/** Changes the text where it differs, keeping the cursor, scrolling and undo history. */
+function updateDoc(handle: number, doc: string): void {
+  editors.get(handle)?.updateDoc(doc);
+}
+
 /** The full text; empty for an unknown handle. */
 function getDoc(handle: number): string {
   return editors.get(handle)?.getDoc() ?? "";
@@ -68,6 +73,7 @@ function destroy(handle: number): void {
 export const WaEditor = Object.freeze({
   mount,
   setDoc,
+  updateDoc,
   getDoc,
   setConfig,
   setTitles,

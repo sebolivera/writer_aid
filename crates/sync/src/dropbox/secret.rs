@@ -72,6 +72,8 @@ pub struct Tokens {
     pub access: AccessToken,
     /// Valid until the user revokes access.
     pub refresh: RefreshToken,
+    /// The account's stable id. With the app key it names one App folder.
+    pub account: Option<String>,
 }
 
 #[cfg(test)]
@@ -83,6 +85,7 @@ mod tests {
         let tokens = Tokens {
             access: AccessToken::new("sl.access-secret".to_owned()),
             refresh: RefreshToken::new("refresh-secret".to_owned()),
+            account: None,
         };
         let shown = format!("{tokens:?} {:?}", Secret::bearer("bearer-secret"));
         assert!(!shown.contains("secret"), "redacted: {shown}");

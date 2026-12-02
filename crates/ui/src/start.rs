@@ -1,5 +1,5 @@
 //! Flags read once from the address bar: `?theme=light|dark` (for screenshots), and the
-//! demo's `?locked` and `?novault`. Both `?a&b=c` and the sloppy `?a?b=c` are accepted.
+//! demo's `?locked`, `?novault` and `?join=`. Both `?a&b=c` and the sloppy `?a?b=c` are accepted.
 
 use wa_api::Theme;
 

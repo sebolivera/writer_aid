@@ -15,7 +15,8 @@ fn no_canary_anywhere() {
     let text = "Zqxcanarytitle\nZqxcanarybody line".to_owned();
     let id = device.ask(&Capture { text }).unwrap();
     let body = "Zqxcanarysaved".to_owned();
-    device.ask(&SaveBody { id, body }).unwrap();
+    let base = String::new();
+    device.ask(&SaveBody { id, body, base }).unwrap();
     device.ask(&SyncNow).unwrap();
     device.ask(&LockVault).unwrap();
     let device = device.restart(Fence::Dev);

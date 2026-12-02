@@ -3,6 +3,7 @@
 //! [`SessionManager`] answers the calls the shell handles itself and hands the rest to the
 //! workspace. It never touches Tauri, so tests drive it on temporary folders.
 
+mod inner;
 mod reply;
 mod state;
 mod unlocked;
@@ -14,13 +15,12 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use serde_json::Value;
 use wa_api::{
     ApiError, Call, ConnectFolder, CreateVault, DisconnectRemote, DropboxBegin, DropboxFinish,
-    ExportToFolder, GetSession, GetSettings, LockVault, RecoverVault, Request, SessionState,
-    SessionStatus, SetSettings, Settings, SyncNow, SyncStatus, UnlockVault,
+    DropboxPending, ExportToFolder, GetSession, GetSettings, LockVault, RecoverVault, RefreshPage,
+    Request, SessionStatus, SetSettings, SyncNow, SyncStatus, UnlockVault, UnreadableVersions,
 };
-use wa_domain::Timestamp;
-use wa_sync::dropbox::{Pkce, RefreshToken};
 use wa_vault::Vault;
 
+pub(crate) use self::inner::{Inner, Login, Session};
 use self::reply::{reply, secret};
 pub(crate) use self::state::{check_idle, emit_session, outside_path};
 pub(crate) use self::unlocked::{Unlocked, is_open_conflict};
@@ -30,7 +30,7 @@ use crate::error::AppError;
 use crate::fence::Fence;
 use crate::files::{self, DeviceInfo};
 use crate::paths::Paths;
-use crate::sync::{self, RemoteConfig, SyncInfo};
+use crate::sync;
 
 /// What the UI hears without asking: the events `session` and `sync`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,75 +54,12 @@ pub(crate) struct SessionManager {
     pub(crate) clock: Clock,
     /// Everything that changes. Never held across a network call.
     pub(crate) inner: Mutex<Inner>,
-    /// Held for a whole sync round, and while the remote is replaced.
+    /// Held for a whole sync round, while the remote is replaced, and by `vault.create`.
     pub(crate) rounds: Mutex<()>,
-    /// Held for a whole `vault.create`, so two creates never race.
+    /// Held for a whole `vault.create`, so two creates never race. Taken before `rounds`.
     pub(crate) creating: Mutex<()>,
     notify: Notify,
     running: AtomicBool,
-}
-
-/// The mutable state behind [`SessionManager::inner`].
-pub(crate) struct Inner {
-    /// Where the session stands.
-    pub(crate) session: Session,
-    /// This device.
-    pub(crate) device: DeviceInfo,
-    /// This device's preferences.
-    pub(crate) settings: Settings,
-    /// The configured remote.
-    pub(crate) remote: RemoteConfig,
-    /// Sync bookkeeping.
-    pub(crate) sync: SyncInfo,
-    /// When the UI last called.
-    pub(crate) activity: Timestamp,
-    /// Since when the app is in the background (mobile).
-    pub(crate) background: Option<Timestamp>,
-    /// A Dropbox sign-in under way.
-    pub(crate) login: Option<Login>,
-    /// The Dropbox refresh token, while unlocked or until it can be sealed.
-    pub(crate) token: Option<RefreshToken>,
-    /// Whether `token` is sealed on disk too, so it may be dropped at lock.
-    pub(crate) token_sealed: bool,
-    /// How many times the vault was locked; a remote opened before a lock is dropped.
-    pub(crate) locks: u64,
-}
-
-/// A Dropbox sign-in between `sync.dropbox_begin` and `sync.dropbox_finish`.
-pub(crate) struct Login {
-    /// The writer's Dropbox app key.
-    pub(crate) app_key: String,
-    /// The PKCE verifier, kept in memory only.
-    pub(crate) pkce: Pkce,
-}
-
-/// Where the session stands.
-pub(crate) enum Session {
-    /// No vault on this device yet.
-    NoVault,
-    /// A vault exists; its keys are not in memory.
-    Locked,
-    /// The vault is open.
-    Unlocked(Box<Unlocked>),
-}
-
-impl Session {
-    /// The state as the UI names it.
-    pub(crate) const fn state(&self) -> SessionState {
-        match self {
-            Self::NoVault => SessionState::NoVault,
-            Self::Locked => SessionState::Locked,
-            Self::Unlocked(_) => SessionState::Unlocked,
-        }
-    }
-
-    /// The open vault, if any.
-    pub(crate) fn unlocked_mut(&mut self) -> Option<&mut Unlocked> {
-        match self {
-            Self::Unlocked(unlocked) => Some(unlocked),
-            Self::NoVault | Self::Locked => None,
-        }
-    }
 }
 
 impl SessionManager {
@@ -135,17 +72,19 @@ impl SessionManager {
             Session::NoVault
         };
         let clock = Clock::default();
+        let remote = files::read_or_default(&paths.remote(), "remote settings");
         let inner = Inner {
+            sync: sync::starting_info(&session, &remote),
             session,
             device,
             settings: crate::settings::load(&paths.settings()),
-            remote: files::read_or_default(&paths.remote(), "remote settings"),
-            sync: SyncInfo::default(),
+            remote,
             activity: clock.now(),
             background: None,
             login: None,
             token: None,
             token_sealed: false,
+            live: None,
             locks: 0,
         };
         Ok(Self {
@@ -160,9 +99,12 @@ impl SessionManager {
         })
     }
 
-    /// Answers one UI call, which counts as activity; secret-carrying requests are wiped.
+    /// Answers one UI call; secret-carrying requests are wiped. Every call counts as
+    /// activity, except the refresh the UI sends on its own after a sync round.
     pub(crate) fn handle(&self, request: Request) -> Result<Value, ApiError> {
-        state::touch(self);
+        if request.name != RefreshPage::NAME {
+            state::touch(self);
+        }
         let request = match request.name.as_str() {
             CreateVault::NAME => return secret(request, |c| vault::create(self, c)),
             UnlockVault::NAME => return secret(request, |c| vault::unlock(self, c)),
@@ -184,6 +126,12 @@ impl SessionManager {
             }),
             DropboxFinish::NAME => reply(request, |call: DropboxFinish| {
                 sync::dropbox_finish(self, &call.code)
+            }),
+            DropboxPending::NAME => {
+                reply(request, |DropboxPending| Ok(sync::dropbox_pending(self)))
+            },
+            UnreadableVersions::NAME => reply(request, |UnreadableVersions| {
+                sync::unreadable_versions(self)
             }),
             DisconnectRemote::NAME => reply(request, |DisconnectRemote| sync::disconnect(self)),
             GetSettings::NAME => reply(request, |GetSettings| Ok(state::settings(self))),

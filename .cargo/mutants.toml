@@ -1,4 +1,4 @@
 cap_lints = true
 test_tool = "nextest"
 exclude_globs = ["crates/app/**", "crates/ui/**", "xtask/**"]
-additional_cargo_test_args = ["--locked"]
+additional_cargo_test_args = ["--locked", "--profile", "ci"]

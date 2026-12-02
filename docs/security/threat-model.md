@@ -20,20 +20,23 @@ flowchart LR
 ```
 
 Plaintext exists only in the WebView and backend RAM. The WebView has no network access; only the backend talks to the remote.
+It may load only the app's own origin (plus the dev server in debug builds), and every new window is refused. Rust opens two Dropbox
+pages in the system browser: the sign-in and the fixed App Console. The UI can open nothing and has no opener permission.
 
 ## Threats
 
 | Threat | In scope | Mitigation | Residual |
 |---|---|---|---|
 | Cloud provider, its AI, breach | yes | E2EE before upload, random names, Padmé padding, App-folder scope | provider sees count, sizes, times, IP, account |
-| Tampering or rollback at the remote | yes | AEAD with AAD (vault, page, version); failure is closed | deletion can be detected, not prevented: keep backups |
+| Tampering or rollback at the remote | yes | AEAD with AAD (vault, page, version); failure is closed; a missing file is restored, a missing or foreign `vault.json` stops sync | rollback, same-vault clones, replaced keyslots, races on dumb remotes ([limits](../architecture/sync.md#what-is-not-guaranteed)): keep backups |
 | Phone assistants, screenshots, recents | yes | `FLAG_SECURE`, autofill and content capture off | accessibility services, root |
 | Google backup, device transfer | yes | no backup, `dataExtractionRules` for both modes | none known |
 | Keyboard learning, clipboard history | partly | v0.2: no-learning IME flag, secure copy | Gboard may ignore the flag |
 | Coding agents and same-user processes | partly | dev-vault fence, key never in files or env, agents denied vault path, no core dumps, auto-lock | a determined same-user process can read RAM |
 | Lost or stolen phone | yes | auto-lock, key wiped on lock, revoke Dropbox token | unlocked and seized device |
 | Weak passphrase | yes | Argon2id (m=64 MiB, t=3), diceware advice | offline guessing on stolen ciphertext |
-| Losing the work | yes (likeliest) | 24-word recovery phrase, keep-both conflicts, tombstones, plaintext export | lost phrase and passphrase: unrecoverable |
+| Losing the work | yes (likeliest) | 24-word recovery phrase, no deletion by absence ([ADR 0012](../adr/0012-missing-is-not-deleted.md)), keep-both conflicts unless [lineage](../adr/0013-page-lineage.md) proves descent, both passphrases, tombstones, plaintext export | lost phrase and passphrase: unrecoverable; text whose last copy is gone; devices with older builds ([limits](../architecture/sync.md#what-is-not-guaranteed)) |
+| Dropbox sign-in on a locked device | yes | only the PKCE verifier stays (RAM, 10 min, wiped); finishing needs an unlocked vault | a token obtained as the vault locks, or in a join, stays in RAM until unlock |
 | Supply chain | yes | [dependency policy](../adr/0007-dependency-policy.md) | zero-day in a trusted crate |
 | Logs and panics leaking text | yes | content-free logging rule, tests with canary strings | new code paths |
 

@@ -3,8 +3,11 @@
 //! Session, settings, sync, titles, toasts and overlays. Get it with [`use_app`] in a component body (never in a handler);
 //! it is `Copy`, so move it into closures and `spawn_local` blocks freely.
 
+pub mod attempt;
+pub mod linking;
 pub mod overlays;
 pub mod toasts;
+pub mod window;
 
 use std::rc::Rc;
 
@@ -19,21 +22,11 @@ use wa_api::{
 };
 use wa_domain::PageId;
 
-pub use self::overlays::Overlays;
+pub use self::linking::{Linking, use_linking};
+pub use self::overlays::{BackHook, Overlays};
 pub use self::toasts::{Toast, Toasts};
+pub use self::window::WindowClass;
 use crate::backend::{self, LocalFuture};
-
-/// Material 3 window width classes.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum WindowClass {
-    /// Under 600 px: one pane, the navigation bar.
-    #[default]
-    Compact,
-    /// 600 to 1023 px: rail, list and detail.
-    Medium,
-    /// 1024 px and wider: rail, list, detail and the inspector.
-    Expanded,
-}
 
 /// A save to finish before the vault locks (the editor sets one while a page is open).
 pub type BeforeLock = Rc<dyn Fn() -> LocalFuture<()>>;
@@ -116,6 +109,12 @@ impl AppState {
             }
             reply
         })
+    }
+
+    /// Where the session stands, if known (untracked).
+    pub fn session_state(self) -> Option<SessionState> {
+        self.session
+            .with_untracked(|status| status.as_ref().map(|s| s.state))
     }
 
     /// Whether the vault is open (tracked).

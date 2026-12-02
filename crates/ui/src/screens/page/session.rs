@@ -1,19 +1,24 @@
 //! The page on screen: what was loaded, the metadata as edited, opening and flushing.
 
 use core::time::Duration;
-use std::collections::BTreeMap;
 
 use leptos::prelude::{
     GetUntracked, GetValue, RwSignal, Set, SetValue, StoredValue, TimeoutHandle, Update,
-    UpdateValue, WithUntracked, WithValue, set_timeout_with_handle,
+    UpdateValue, WithUntracked, set_timeout_with_handle,
 };
 use leptos::task::spawn_local;
-use wa_api::{ApiError, EditableMeta, GetPage, PageView};
-use wa_domain::{Page, PageId};
+use wa_api::{ApiError, EditableMeta, GetPage, PageView, RefreshPage};
+use wa_domain::PageId;
 
 use super::editor::EditorRef;
 use super::{lastopen, saver};
 use crate::state::AppState;
+
+/// Shown when another version arrived while this one has unsaved changes.
+const CLASH: &str = "This page also changed elsewhere. Yours stays here; the other version is kept as a conflict copy.";
+/// Shown when the page was deleted for good elsewhere: what is typed goes to a new page.
+const GONE: &str =
+    "This page was deleted on another device. Anything you type here is kept in a new page.";
 
 /// How long text edits of the metadata wait before they are saved.
 const META_DELAY: Duration = Duration::from_millis(700);
@@ -52,7 +57,7 @@ impl PageState {
         Self {
             id: RwSignal::new(None),
             view: RwSignal::new(None),
-            meta: RwSignal::new(blank()),
+            meta: RwSignal::new(EditableMeta::default()),
             words: RwSignal::new(0),
             missing: RwSignal::new(false),
             pending: Pending {
@@ -70,12 +75,21 @@ impl PageState {
         self.pending.wanted.set_value(Some(id));
         self.pending.at.set_value(at);
         spawn_local(async move {
-            let reply = app.call(&GetPage { id }).await;
+            let mut before = saver::saves();
+            let mut reply = app.call(&GetPage { id }).await;
+            while saver::saves() != before {
+                before = saver::saves();
+                reply = app.call(&GetPage { id }).await;
+            }
             if self.pending.wanted.try_get_value() != Some(Some(id)) {
                 return;
             }
             match reply {
-                Ok(view) => self.show(app, editor, view),
+                Ok(view) => {
+                    self.show(app, editor, view);
+                    lastopen::remember(app, id, at.unwrap_or(0));
+                    self.reveal(editor);
+                },
                 Err(ApiError::NotFound) => {
                     self.flush(app, editor);
                     self.id.set(None);
@@ -87,21 +101,58 @@ impl PageState {
         });
     }
 
-    /// Puts a loaded page on screen; the same page again (after a restore) replaces the text.
+    /// Looks for a newer version of the page on screen, after a sync round. Text and
+    /// details without unsaved changes are brought up to date; the others stay.
+    pub fn refresh(self, app: AppState, editor: EditorRef) {
+        let Some(Some(id)) = self.id.try_get_untracked() else {
+            return;
+        };
+        let before = saver::saves();
+        spawn_local(async move {
+            let reply = app.call(&RefreshPage { id }).await;
+            let same = self.id.try_get_untracked() == Some(Some(id))
+                && self.pending.wanted.try_get_value() == Some(Some(id));
+            match reply {
+                _ if !same => {},
+                Ok(_) if saver::saves() != before => self.refresh(app, editor),
+                Ok(view) => {
+                    self.show(app, editor, view);
+                    let text = saver::text(id);
+                    if text.is_some_and(|text| !editor.update(&text)) {
+                        saver::not_shown(id);
+                    }
+                },
+                Err(ApiError::NotFound) => app.toasts.show(GONE),
+                Err(_) => {},
+            }
+        });
+    }
+
+    /// Takes in a loaded page. What the editor and the form hold goes to the queue first,
+    /// which then decides what to show: unsaved changes are never replaced.
     fn show(self, app: AppState, editor: EditorRef, view: PageView) {
-        let id = view.page.id;
-        if self.id.get_untracked() != Some(id) {
-            self.flush(app, editor);
+        self.flush(app, editor);
+        let Some(showing) = saver::load(&view.page) else {
+            return;
+        };
+        if showing.clash {
+            app.toasts.show(CLASH);
         }
-        saver::loaded(id, &view.page.body, view.page.meta.updated);
-        self.meta.set(editable(&view.page));
+        if self.meta.with_untracked(|meta| *meta != showing.meta) {
+            self.meta.set(showing.meta);
+        }
         self.words.set(view.words);
         self.missing.set(false);
-        self.id.set(Some(id));
-        self.view.set(Some(view));
-        let at = self.pending.at.with_value(|at| at.unwrap_or(0));
-        lastopen::remember(app, id, at);
-        self.reveal(editor);
+        // Setting the same value would scroll to the top and load lists, which is activity.
+        if self.id.get_untracked() != Some(view.page.id) {
+            self.id.set(Some(view.page.id));
+        }
+        if self
+            .view
+            .with_untracked(|shown| shown.as_ref() != Some(&view))
+        {
+            self.view.set(Some(view));
+        }
     }
 
     /// Puts the loaded text into the editor, and the cursor where `?at=` asked; nothing
@@ -110,13 +161,14 @@ impl PageState {
         if !editor.is_mounted() {
             return;
         }
-        let Some(Some(body)) = self
-            .view
-            .try_with_untracked(|view| view.as_ref().map(|v| v.page.body.clone()))
-        else {
+        let shown = self.id.try_get_untracked().flatten();
+        let text = shown.and_then(|id| Some((id, saver::text(id)?)));
+        let Some((id, body)) = text else {
             return;
         };
-        editor.show(&body);
+        if !editor.show(&body) {
+            saver::not_shown(id);
+        }
         if let Some(offset) = self.pending.at.try_update_value(Option::take).flatten() {
             editor.cursor_to(offset);
             editor.focus();
@@ -166,28 +218,5 @@ impl PageState {
 impl Default for PageState {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-/// The metadata a writer edits, as stored on `page`.
-pub fn editable(page: &Page) -> EditableMeta {
-    EditableMeta {
-        title: page.meta.title.clone(),
-        status: page.meta.status,
-        synopsis: page.meta.synopsis.clone(),
-        tags: page.meta.tags.clone(),
-        aliases: page.meta.aliases.clone(),
-        fields: page.meta.fields.clone(),
-    }
-}
-
-const fn blank() -> EditableMeta {
-    EditableMeta {
-        title: String::new(),
-        status: None,
-        synopsis: String::new(),
-        tags: Vec::new(),
-        aliases: Vec::new(),
-        fields: BTreeMap::new(),
     }
 }

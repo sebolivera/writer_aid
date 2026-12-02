@@ -1,5 +1,8 @@
 # Screens captured by `cargo xtask shots` (demo build; `?theme=` is appended to the route).
 # `/unlock?locked` starts the demo vault locked, `/unlock?novault` with no vault.
+# `/unlock?join=form|empty|cut|found`: joining, a remote without a vault, a join cut short, found.
+# `?join=code` waits for the Dropbox code. `?join=lost` starts unlocked with Dropbox needing a
+# new sign-in, `?join=paused` with sync stopped at an empty location (`?join=gone`: during a join).
 # `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`.
 
 [[shot]]
@@ -382,3 +385,225 @@ name = "sync-dark-desktop"
 route = "/sync"
 theme = "dark"
 viewport = "desktop"
+
+[[shot]]
+name = "sync-others-light-phone"
+route = "/sync?others"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "sync-failed-light-phone"
+route = "/sync?failed"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "sync-others-dark-desktop"
+route = "/?sync&others"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "welcome-light-phone"
+route = "/unlock?novault"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "welcome-dark-desktop"
+route = "/unlock?novault"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "join-light-desktop"
+route = "/unlock?join=form"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "join-light-phone"
+route = "/unlock?join=form"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "join-dark-desktop"
+route = "/unlock?join=form"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "join-dark-phone"
+route = "/unlock?join=form"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "join-empty-light-desktop"
+route = "/unlock?join=empty"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "join-empty-light-phone"
+route = "/unlock?join=empty"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "join-empty-dark-desktop"
+route = "/unlock?join=empty"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "join-empty-dark-phone"
+route = "/unlock?join=empty"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "join-cut-light-desktop"
+route = "/unlock?join=cut"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "join-cut-light-phone"
+route = "/unlock?join=cut"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "join-cut-dark-desktop"
+route = "/unlock?join=cut"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "join-cut-dark-phone"
+route = "/unlock?join=cut"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "join-found-light-desktop"
+route = "/unlock?join=found"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "join-found-light-phone"
+route = "/unlock?join=found"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "join-found-dark-desktop"
+route = "/unlock?join=found"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "join-found-dark-phone"
+route = "/unlock?join=found"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "relink-light-desktop"
+route = "/sync?join=lost"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "relink-light-phone"
+route = "/sync?join=lost"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "relink-dark-desktop"
+route = "/sync?join=lost"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "relink-dark-phone"
+route = "/sync?join=lost"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "join-code-light-desktop"
+route = "/unlock?join=code"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "join-code-light-phone"
+route = "/unlock?join=code"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "join-code-dark-desktop"
+route = "/unlock?join=code"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "join-code-dark-phone"
+route = "/unlock?join=code"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "paused-light-desktop"
+route = "/sync?join=paused"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "paused-light-phone"
+route = "/sync?join=paused"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "paused-dark-desktop"
+route = "/sync?join=paused"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "paused-dark-phone"
+route = "/sync?join=paused"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "join-gone-light-desktop"
+route = "/unlock?join=gone"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "join-gone-light-phone"
+route = "/unlock?join=gone"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "join-gone-dark-desktop"
+route = "/unlock?join=gone"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "join-gone-dark-phone"
+route = "/unlock?join=gone"
+theme = "dark"
+viewport = "phone"

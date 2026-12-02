@@ -1,9 +1,31 @@
 //! Session tests without a Tauri runtime: managers on temporary folders, synthetic vaults only.
 
 mod canary;
+mod copies;
+mod editor;
+mod editor_random;
 mod export;
 mod fence;
+mod golden;
+mod header;
+mod header_writes;
+pub(crate) mod join;
+mod join_interrupted;
+mod kept;
+mod lineage;
+mod lineage_bad;
 mod lock;
+mod login;
+mod missing;
+mod newer;
+mod prefix;
+mod purge;
+mod remote;
+mod rescue;
+mod review4;
+mod review4_place;
+mod screen;
+mod second;
 mod session;
 mod sync;
 

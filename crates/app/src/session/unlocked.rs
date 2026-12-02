@@ -1,16 +1,15 @@
-//! The open vault: its decrypted workspace and what lives only until the next lock.
+//! The open vault: its decrypted workspace and its open conflict copies.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use wa_domain::{Page, PageId, PageRecord};
-use wa_sync::Remote;
 use wa_vault::{ObjectKind, Vault};
 use wa_workspace::Workspace;
 
 use crate::error::AppError;
 use crate::files::DeviceInfo;
-use crate::load::{self, Object};
+use crate::load::{self, Object, Read};
 use crate::store::VaultStore;
 
 /// Tag the workspace puts on every conflict copy.
@@ -22,8 +21,11 @@ pub(crate) struct Unlocked {
     pub(crate) workspace: Workspace<VaultStore>,
     /// Conflict copies not dealt with yet.
     pub(crate) conflicts: BTreeSet<PageId>,
-    /// The remote, kept between rounds so it keeps its access token.
-    pub(crate) live: Option<Box<dyn Remote + Send>>,
+    /// Versions in `local/conflicts/` that could not be read.
+    pub(crate) unreadable: u32,
+    /// Vault files that could not be read: damaged, or from a newer app. They are never
+    /// written by an edit.
+    unread: BTreeSet<(&'static str, [u8; 16])>,
 }
 
 impl Unlocked {
@@ -33,9 +35,13 @@ impl Unlocked {
         device: &DeviceInfo,
         pending: u32,
     ) -> Result<Self, AppError> {
-        let (loaded, skipped) = load::load_all(&vault)?;
-        if skipped > 0 {
-            log::warn!("{skipped} vault files could not be read and were skipped");
+        let load::All {
+            loaded,
+            lineages,
+            skipped,
+        } = load::load_all(&vault)?;
+        if !skipped.is_empty() {
+            log::warn!("{} vault files could not be read", skipped.len());
         }
         log::info!(
             "vault read: {} pages, {} snapshots, {} devices",
@@ -49,12 +55,16 @@ impl Unlocked {
             .filter(|page| is_open_conflict(page))
             .map(|page| page.id)
             .collect();
-        let store = VaultStore::new(vault, pending);
+        let mut store = VaultStore::new(vault, pending);
+        for (object, lineage) in lineages {
+            store.holds(object, lineage);
+        }
         let workspace = Workspace::open(loaded, device.id, device.name.clone(), store);
         Ok(Self {
             workspace,
             conflicts,
-            live: None,
+            unreadable: 0,
+            unread: skipped.into_iter().map(Object::key).collect(),
         })
     }
 
@@ -63,27 +73,16 @@ impl Unlocked {
         self.workspace.store().vault()
     }
 
-    /// Rebuilds the workspace from disk, for example after sync deleted files.
-    pub(crate) fn reload(&mut self, device: &DeviceInfo) -> Result<(), AppError> {
-        self.replace_vault(self.workspace.store().shared(), device)
-    }
-
-    /// Rebuilds the workspace around `vault` (this vault, or it with a re-read header).
-    pub(crate) fn replace_vault(
-        &mut self,
-        vault: Arc<Vault>,
-        device: &DeviceInfo,
-    ) -> Result<(), AppError> {
-        let fresh = Self::load(vault, device, self.workspace.store().pending())?;
-        self.workspace = fresh.workspace;
-        self.conflicts = fresh.conflicts;
-        Ok(())
+    /// How many files of any kind could not be read.
+    pub(crate) fn unreadable_files(&self) -> u32 {
+        let files = u32::try_from(self.unread.len()).unwrap_or(u32::MAX);
+        self.unreadable.saturating_add(files)
     }
 
     /// Reads one object again and folds it into the workspace; false if it was unreadable.
     pub(crate) fn fold(&mut self, object: Object) -> bool {
         let vault = self.workspace.store().shared();
-        match object.kind {
+        let read = match object.kind {
             ObjectKind::Page => load::fold_one(&vault, object, |record: PageRecord| {
                 if let PageRecord::Live(page) = &record
                     && is_open_conflict(page)
@@ -98,7 +97,20 @@ impl Unlocked {
             ObjectKind::Device => load::fold_one(&vault, object, |device| {
                 self.workspace.apply_device(device);
             }),
-            ObjectKind::Secret => true,
+            ObjectKind::Secret => Read::Absent,
+        };
+        match read {
+            Read::Found(lineage) => {
+                self.unread.remove(&object.key());
+                self.workspace.store_mut().holds(object, lineage);
+                true
+            },
+            Read::Absent => true,
+            Read::Newer | Read::Unreadable => {
+                self.unread.insert(object.key());
+                self.workspace.store_mut().cannot_read(object);
+                false
+            },
         }
     }
 }

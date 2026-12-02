@@ -1,7 +1,7 @@
 //! `page.move`, `page.trash`, `page.restore`, `page.purge` and `pages.titles`.
 
 use wa_api::{ApiError, MovePage, TitleEntry};
-use wa_domain::{Page, PageId, PageMeta, Timestamp};
+use wa_domain::{PageId, Timestamp};
 
 use crate::ctx::Ctx;
 use crate::state::{State, invalid};
@@ -11,7 +11,7 @@ use crate::tree;
 ///
 /// Refuses pages in the trash and moves that would put a page inside itself.
 pub(crate) fn move_page(cx: &mut Ctx<'_>, call: &MovePage) -> Result<(), ApiError> {
-    let page = cx.state.live(call.id)?.clone();
+    let mut page = cx.state.live(call.id)?.clone();
     if let Some(parent) = call.parent {
         cx.state.live(parent)?;
         if tree::is_within(cx.state, parent, call.id) {
@@ -25,18 +25,10 @@ pub(crate) fn move_page(cx: &mut Ctx<'_>, call: &MovePage) -> Result<(), ApiErro
         tree::untie(cx, call.parent, Some(call.id))?;
     }
     let rank = tree::rank_before(cx.state, call.parent, call.before, Some(call.id))?;
-    let meta = PageMeta {
-        parent: call.parent,
-        rank,
-        updated: cx.now,
-        ..page.meta
-    };
-    let moved = Page {
-        id: call.id,
-        meta,
-        body: page.body,
-    };
-    cx.put_page(moved)
+    page.meta.parent = call.parent;
+    page.meta.rank = rank;
+    page.meta.updated = cx.now;
+    cx.put_page(page)
 }
 
 /// Moves a page and everything below it to the trash, all marked with the same time.
@@ -84,18 +76,10 @@ pub(crate) fn titles(state: &State) -> Vec<TitleEntry> {
 }
 
 fn set_trashed(cx: &mut Ctx<'_>, id: PageId, trashed: Option<Timestamp>) -> Result<(), ApiError> {
-    let Some(page) = cx.state.pages.get(&id) else {
+    let Some(mut page) = cx.state.pages.get(&id).cloned() else {
         return Ok(());
     };
-    let meta = PageMeta {
-        trashed,
-        updated: cx.now,
-        ..page.meta.clone()
-    };
-    let changed = Page {
-        id,
-        meta,
-        body: page.body.clone(),
-    };
-    cx.put_page(changed)
+    page.meta.trashed = trashed;
+    page.meta.updated = cx.now;
+    cx.put_page(page)
 }
