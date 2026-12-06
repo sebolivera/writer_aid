@@ -2,7 +2,7 @@
 
 use crate::util::say;
 
-const COMMANDS: [(&str, &str); 19] = [
+const COMMANDS: [(&str, &str); 20] = [
     ("help", "list commands"),
     (
         "quick",
@@ -40,6 +40,10 @@ const COMMANDS: [(&str, &str); 19] = [
     (
         "android shot NAME",
         "screenshot to target/shots/android-NAME.png",
+    ),
+    (
+        "bump X.Y.Z",
+        "set the version, close the changelog section, commit and tag a release",
     ),
     ("setup", "install git hooks and check tool versions"),
     ("tokens", "regenerate design tokens"),

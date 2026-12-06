@@ -7,6 +7,9 @@ mod android;
 mod budget;
 mod budget_rust;
 mod budget_toml;
+mod bump;
+#[cfg(test)]
+mod bump_tests;
 mod ci;
 mod commit_msg;
 mod dates;
@@ -39,6 +42,7 @@ fn main() -> ExitCode {
     let outcome: Result<(), Failure> = match command {
         "android" => android::run(rest),
         "budget" => budget::run(rest),
+        "bump" => bump::run(rest),
         "ci" => ci::run(rest),
         "commit-msg" => commit_msg::run(rest),
         "demo" => demo::run(rest),

@@ -1,31 +1,25 @@
-# Manual release: desktop bundle, SBOM, provenance and a draft GitHub release.
+# Release: builds, signs and publishes one version of the app. Published releases are never
+# deleted, so any older version can be reinstalled (docs/guides/releases.md).
 #
-# Required setup (not configured in this repo):
-#   - Environment `release` with a required reviewer.
-#   - Optional Android signing, only when the `android` input is true. Secrets
-#     of environment `release`:
-#       ANDROID_KEYSTORE_BASE64    base64 of the upload keystore
-#       ANDROID_KEYSTORE_PASSWORD  keystore password
-#       ANDROID_KEY_ALIAS          key alias
-#       ANDROID_KEY_PASSWORD       key password
-#     crates/app/gen/android must read the keystore from the environment
-#     variables ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD,
-#     ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Keys never enter the repo.
-# No caches are used here, so a poisoned cache cannot reach a release.
+# Starts on a tag pushed after `cargo xtask bump X.Y.Z`, or by hand with an existing tag
+# (to rebuild a version whose release is missing).
+#
+# Setup, once (Settings → Environments → `release`, deployment tags `v*` only):
+#   ANDROID_KEYSTORE_BASE64    base64 of the keystore the phone app was first installed with
+#   ANDROID_KEYSTORE_PASSWORD  its password
+# The APK must carry the certificate pinned in ANDROID_CERT_SHA256: Android refuses updates
+# signed with another key. No caches are used, so a poisoned cache cannot reach a release.
 name: Release
 
 on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
     inputs:
-      version:
-        description: Release tag, for example v0.1.0
+      tag:
+        description: Existing tag to build and publish, for example v0.1.0
         required: true
         type: string
-      android:
-        description: Also build a signed Android APK
-        required: false
-        default: false
-        type: boolean
 
 permissions: {}
 
@@ -36,12 +30,58 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_BUILD_WARNINGS: deny
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  ANDROID_CERT_SHA256: 263eb2b15dcd04e3ef61e14006fc27577b2b553c6d9ffabe18df9c5a27241131
 
 jobs:
-  desktop:
-    name: Desktop bundle
+  check:
+    name: Tag, versions and notes
     runs-on: ubuntu-24.04
-    environment: release
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Tag shape
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::not a release tag: $RELEASE_TAG"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - name: Versions match the tag
+        run: |
+          version="${RELEASE_TAG#v}"
+          cargo=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          tauri=$(jq -r .version crates/app/tauri.conf.json)
+          if [ "$cargo" != "$version" ] || [ "$tauri" != "$version" ]; then
+            echo "::error::tag $version, Cargo.toml $cargo, tauri.conf.json $tauri"
+            exit 1
+          fi
+      - name: Notes from the changelog
+        run: |
+          mkdir notes
+          awk -v plain="## ${RELEASE_TAG#v} " -v boxed="## [${RELEASE_TAG#v}]" \
+            'index($0, plain) == 1 || index($0, boxed) == 1 { on = 1; next }
+             on && /^## / { exit } on' \
+            CHANGELOG.md > notes/notes.md
+          if ! grep -q '[^[:space:]]' notes/notes.md; then
+            echo "::error::CHANGELOG.md has no section for ${RELEASE_TAG#v}"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: notes
+          if-no-files-found: error
+          retention-days: 7
+
+  desktop:
+    name: Desktop bundles
+    needs: check
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
       contents: read
@@ -50,18 +90,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
       - name: Install Tauri system libraries
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends --yes \
             libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
-            libxdo-dev libssl-dev patchelf
+            libxdo-dev libssl-dev patchelf rpm
       - name: Install toolchain
         run: rustup toolchain install
       - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
         with:
-          tool: cargo-auditable@0.7.7,cargo-cyclonedx@0.5.10
+          tool: cargo-auditable@0.7.7,cargo-cyclonedx@0.5.10,trunk@0.22.1,wasm-bindgen@0.2.130
           fallback: none
       - name: Install tauri-cli
         run: cargo install --locked --version 2.12.4 tauri-cli
@@ -71,18 +112,21 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.23.3
+          package-manager-cache: false
       - name: Install editor dependencies
         working-directory: editor
         run: pnpm install --frozen-lockfile
+      - name: Fetch crates for the offline UI build
+        run: cargo fetch --locked
       - name: Build bundles with cargo-auditable
         working-directory: crates/app
         run: cargo tauri build --ci --runner "$GITHUB_WORKSPACE/.github/scripts/auditable-runner.sh"
-      - name: Generate SBOM
+      - name: Collect bundles and SBOM
         run: |
           cargo cyclonedx --format json --override-filename sbom
           mkdir release-files
           cp crates/app/sbom*.json release-files/writer-aid.cdx.json
-          find target/release/bundle -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) \
+          find target/release/bundle -type f \( -name '*.deb' -o -name '*.rpm' \) \
             -exec cp {} release-files/ \;
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -90,11 +134,10 @@ jobs:
           subject-path: |
             release-files/*.deb
             release-files/*.rpm
-            release-files/*.AppImage
       - name: Attest SBOM
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: release-files/*.deb
+          subject-path: release-files/*.rpm
           sbom-path: release-files/writer-aid.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -105,7 +148,7 @@ jobs:
 
   android:
     name: Android APK
-    if: ${{ inputs.android }}
+    needs: check
     runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 90
@@ -115,12 +158,10 @@ jobs:
       attestations: write # store the attestations
     env:
       NDK_VERSION: 29.0.14206865
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
       - name: Install toolchain
         run: rustup toolchain install
@@ -134,6 +175,10 @@ jobs:
           yes | sdkmanager --licenses > /dev/null
           sdkmanager "platforms;android-36" "build-tools;37.0.0" "ndk;${NDK_VERSION}"
           echo "NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+      - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+        with:
+          tool: trunk@0.22.1,wasm-bindgen@0.2.130
+          fallback: none
       - name: Install tauri-cli
         run: cargo install --locked --version 2.12.4 tauri-cli
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -142,23 +187,43 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.23.3
+          package-manager-cache: false
       - name: Install editor dependencies
         working-directory: editor
         run: pnpm install --frozen-lockfile
-      - name: Restore signing keystore
+      - name: Fetch crates for the offline UI build
+        run: cargo fetch --locked
+      - name: Build the unsigned APK
+        working-directory: crates/app
+        run: cargo tauri android build --apk --target aarch64 --ci -- --locked
+      - name: Restore the signing keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           umask 077
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.keystore"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
-      - name: Build signed APK
-        working-directory: crates/app
-        run: cargo tauri android build --apk --target aarch64 --ci
-      - name: Collect APK
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+      - name: Align, sign and check the key
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          unsigned=crates/app/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
           mkdir release-files
-          find crates/app/gen/android/app/build/outputs/apk -name '*release*.apk' -exec cp {} release-files/ \;
+          apk="release-files/writer-aid-${RELEASE_TAG#v}.apk"
+          "$tools/zipalign" -f -P 16 4 "$unsigned" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias writer-aid \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --v4-signing-enabled false \
+            --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          digests=$("$tools/apksigner" verify --print-certs "$apk" \
+            | grep -oE 'SHA-256 digest: [0-9a-f]{64}' | cut -d' ' -f3 | sort -u)
+          if [ "$digests" != "$ANDROID_CERT_SHA256" ]; then
+            echo "::error::the APK is not signed with the pinned key; the phone would refuse it"
+            exit 1
+          fi
+      - name: Remove the keystore
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/release.keystore"
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -170,26 +235,28 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  draft-release:
-    name: Draft release
-    needs: [desktop, android]
-    if: ${{ !cancelled() && needs.desktop.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') }}
+  publish:
+    name: Publish the release
+    needs: [check, desktop, android]
     runs-on: ubuntu-24.04
-    environment: release
     timeout-minutes: 15
     permissions:
-      contents: write # create the draft release
+      contents: write # create the release
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: assets
           merge-multiple: true
-      - name: Create draft release
+      - name: Checksums
+        working-directory: assets
+        run: |
+          mv notes.md "$RUNNER_TEMP/notes.md"
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.version }}
-          RELEASE_SHA: ${{ github.sha }}
         run: |
-          gh release create "$RELEASE_TAG" --draft --target "$RELEASE_SHA" \
-            --title "$RELEASE_TAG" --generate-notes assets/*
+          gh release create "$RELEASE_TAG" --verify-tag \
+            --title "Writer Aid ${RELEASE_TAG#v}" --notes-file "$RUNNER_TEMP/notes.md" assets/*

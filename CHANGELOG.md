@@ -4,9 +4,15 @@ Notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog
 versions follow [SemVer](https://semver.org/). A new vault format is always a major change
 for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.md)).
 
-## [Unreleased]
+## Unreleased
 
-## [0.1.0] — 2026-12-06
+### Added
+
+- Release workflow: every version published on GitHub with RPM, DEB, signed APK, checksums
+  and attestations; `cargo xtask bump`; a guide to going back to an older version.
+- Renovate with a 14-day wait and a weekly dependency procedure; Dependabot version updates removed.
+
+## 0.1.0 — 2026-12-06
 
 First version for real writing, on desktop (Linux) and Android.
 
@@ -27,6 +33,3 @@ First version for real writing, on desktop (Linux) and Android.
 - A missing file is never taken as a deletion; a wiped or unplugged sync place pauses sync.
 - Unreadable or refused files are skipped and named, never deleted.
 - Golden fixtures pin every released format; CI checks they are never changed.
-
-[Unreleased]: #unreleased
-[0.1.0]: #010--2026-12-06

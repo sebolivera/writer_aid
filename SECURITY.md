@@ -23,7 +23,7 @@ Supported: the latest commit on `main` and the latest release. Nothing else.
 
 - Free and open-source tools only; every new dependency needs an ADR.
 - Every version (crates, npm packages, GitHub Actions, CI tools) must be at least
-  14 days old. Cargo, pnpm and Dependabot enforce a cooldown, and
+  14 days old. Cargo, pnpm and Renovate enforce a cooldown, and
   `cargo xtask dep-age` checks `Cargo.lock` in CI.
 - `cargo deny` gates advisories, licenses, bans, build scripts and sources.
   `cargo vet` records audits, importing public audit sets; remaining exemptions

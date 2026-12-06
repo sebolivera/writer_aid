@@ -25,6 +25,8 @@ flowchart LR
 | Research | [stack](research/2026-11-stack.md), [tooling](research/2026-11-tooling.md), [sync-crypto](research/2026-11-sync-crypto.md), [feature-debate](research/2026-11-feature-debate.md) | Evidence behind the ADRs |
 | Guides | [getting-started](guides/getting-started.md) | Set up a Fedora/Nobara machine |
 | Guides | [dropbox-setup](guides/dropbox-setup.md) | Create your own Dropbox app key |
+| Guides | [releases](guides/releases.md) | Publish a version; go back to an older one |
+| Guides | [dependency updates](guides/dependency-updates.md) | Renovate, the weekly task, security exceptions |
 | Guides | [add a call](guides/add-a-call.md), [add a page kind](guides/add-a-page-kind.md), [change the vault format](guides/change-the-vault-format.md), [add a remote](architecture/sync.md), add a screen (in `crates/ui/AGENTS.md`), [Android](guides/android.md) | Recipes for common changes |
 
 ## ADR index

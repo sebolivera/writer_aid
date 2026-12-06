@@ -1,0 +1,56 @@
+// Renovate: dependency updates. Policy: docs/guides/dependency-updates.md.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "config:recommended",
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigestsToSemver",
+  ],
+  // Every version waits 14 days (the repo rule); no PR before that.
+  minimumReleaseAge: "14 days",
+  internalChecksFilter: "strict",
+  // One batch a week, before the weekly Claude task reviews it.
+  schedule: ["before 6am on monday"],
+  prConcurrentLimit: 15,
+  prHourlyLimit: 0,
+  labels: ["dependencies"],
+  dependencyDashboard: true,
+  osvVulnerabilityAlerts: true,
+  lockFileMaintenance: {
+    enabled: true,
+    schedule: ["before 6am on monday"],
+  },
+  // Security fixes are proposed at once, but never merged by Renovate: the weekly task
+  // decides (high or critical: dated exception to the 14-day rule; otherwise wait).
+  vulnerabilityAlerts: {
+    labels: ["dependencies", "security"],
+    automerge: false,
+  },
+  packageRules: [
+    {
+      description: "Patch and minor updates of 1.x+ merge themselves once CI is green.",
+      matchUpdateTypes: ["patch", "minor", "pin", "digest"],
+      matchCurrentVersion: "!/^v?0\\./",
+      automerge: true,
+      automergeType: "pr",
+      platformAutomerge: false,
+    },
+    {
+      description: "0.x updates may break (Rust semver): the weekly task reviews them.",
+      matchCurrentVersion: "/^v?0\\./",
+      automerge: false,
+      addLabels: ["needs-review"],
+    },
+    {
+      description: "Majors: never automatic.",
+      matchUpdateTypes: ["major"],
+      automerge: false,
+      addLabels: ["needs-review"],
+    },
+    {
+      description: "Actions in one PR a week.",
+      matchManagers: ["github-actions"],
+      groupName: "GitHub Actions",
+    },
+  ],
+}
