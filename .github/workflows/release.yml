@@ -59,7 +59,7 @@ jobs:
             libxdo-dev libssl-dev patchelf
       - name: Install toolchain
         run: rustup toolchain install
-      - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-auditable@0.7.7,cargo-cyclonedx@0.5.10
           fallback: none
@@ -124,7 +124,7 @@ jobs:
           persist-credentials: false
       - name: Install toolchain
         run: rustup toolchain install
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
