@@ -57,7 +57,7 @@ fn is_elsewhere(round: &mut Round<'_>, original: &str, theirs: &[u8]) -> Result<
         return Ok(there(round, original)? == There::Same);
     }
     match decide(round, original, &mine, theirs, Standing::Edited) {
-        Plan::Wait => Ok(false),
+        Plan::Wait | Plan::Damaged => Ok(false),
         Plan::Ours => Ok(there(round, original)? == There::Same),
         Plan::Theirs => replace(round, original, theirs).map(|()| false),
         Plan::KeepTheirs => Ok(keep(round, original, theirs, &mine)? == Kept::There),

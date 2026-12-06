@@ -81,7 +81,7 @@ impl ConflictSink for Sink<'_, '_> {
                 None if is_other_format(theirs) => Err(AppError::unsupported(OTHER_FORMAT)),
                 None if self.manager.paths.vault().join(path).exists() => {
                     log::warn!("a damaged remote file was left alone");
-                    return Err(SyncError::Conflict(path.to_owned()));
+                    return Err(SyncError::unreadable(path, "damaged"));
                 },
                 None => Ok(()),
             }

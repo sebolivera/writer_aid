@@ -23,7 +23,7 @@ Each item has an acceptance check ("done when"). Tick it in the same change that
 | WA-17 | Android build | APK installs and runs on the emulator; back button walks sheet → page → home | ✓ |
 | WA-18 | Docs | Root + per-crate AGENTS.md, diagrams reviewed, recipes for page kind / remote / screen / call | ✓ |
 | WA-19 | Tour | Slide deck with desktop and phone screenshots | ✓ |
-| WA-20 | Join an existing vault from a second device | A phone with no vault joins through real Dropbox, unlocks with the same passphrase, and edits travel both ways; a cut join can be finished | |
+| WA-20 | Join an existing vault from a second device | A phone with no vault joins through real Dropbox, unlocks with the same passphrase, and edits travel both ways; a cut join can be finished | ✓ |
 
 ## Follow-ups noted during the build
 

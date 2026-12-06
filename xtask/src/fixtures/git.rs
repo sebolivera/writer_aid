@@ -1,5 +1,6 @@
 //! The few git questions the fixture gate asks, about the repository at a given root.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -11,6 +12,7 @@ fn output(root: &Path, args: &[&str]) -> Result<Output, String> {
     Command::new("git")
         .args(args)
         .current_dir(root)
+        .env("GIT_NO_REPLACE_OBJECTS", "1")
         .output()
         .map_err(|error| format!("cannot run git: {error}"))
 }
@@ -44,6 +46,10 @@ pub(super) fn full_history(root: &Path) -> Result<(), String> {
     if !same || !head.status.success() {
         return Err(format!("no git history here; {FETCH}"));
     }
+    let grafts = text(root, &["rev-parse", "--git-path", "info/grafts"])?;
+    if root.join(grafts.trim()).exists() {
+        return Err("`.git/info/grafts` exists and would rewrite history: remove it".to_owned());
+    }
     let shallow = text(root, &["rev-parse", "--is-shallow-repository"])?;
     if shallow.trim() != "false" {
         return Err(format!("this is a shallow clone; {FETCH}"));
@@ -51,18 +57,60 @@ pub(super) fn full_history(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Commits that touched `path`, oldest first; only those that added files when `added`.
-pub(super) fn commits_touching(
-    root: &Path,
-    path: &str,
-    added: bool,
-) -> Result<Vec<String>, String> {
-    let mut args = vec!["log", "--reverse", "--format=%H"];
-    if added {
-        args.push("--diff-filter=A");
+/// A commit id and the ids of its parents.
+pub(super) type Commit = (String, Vec<String>);
+
+/// Every commit reachable from HEAD with its parents, parents first; nothing is simplified.
+pub(super) fn commits(root: &Path) -> Result<Vec<Commit>, String> {
+    let args = [
+        "rev-list",
+        "--full-history",
+        "--topo-order",
+        "--reverse",
+        "--parents",
+        "HEAD",
+    ];
+    let listed = lines(&text(root, &args)?);
+    let mut found = Vec::new();
+    for line in listed {
+        let mut ids = line.split_whitespace().map(str::to_owned);
+        if let Some(id) = ids.next() {
+            found.push((id, ids.collect()));
+        }
     }
-    args.extend(["--", path]);
-    Ok(lines(&text(root, &args)?))
+    Ok(found)
+}
+
+/// The object ids of the files under `paths` in `commit`, by path.
+pub(super) fn blobs(
+    root: &Path,
+    commit: &str,
+    paths: &[&str],
+) -> Result<BTreeMap<String, String>, String> {
+    let mut args = vec!["ls-tree", "-r", "-z", "--full-tree", commit, "--"];
+    args.extend(paths);
+    let listed = text(root, &args)?;
+    let mut found = BTreeMap::new();
+    for record in listed.split('\0').filter(|record| !record.is_empty()) {
+        let Some((info, path)) = record.split_once('\t') else {
+            return Err(format!(
+                "unexpected `git ls-tree` output in commit {commit}"
+            ));
+        };
+        let id = info.split_whitespace().nth(2).unwrap_or_default();
+        found.insert(path.to_owned(), id.to_owned());
+    }
+    Ok(found)
+}
+
+/// The bytes of the object `id`.
+pub(super) fn blob(root: &Path, id: &str) -> Result<Vec<u8>, String> {
+    let out = output(root, &["cat-file", "blob", id])?;
+    if out.status.success() {
+        Ok(out.stdout)
+    } else {
+        Err(format!("cannot read object {id}"))
+    }
 }
 
 /// The bytes of `path` in `commit`, or `None` when it has no such file.

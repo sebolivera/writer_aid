@@ -178,3 +178,37 @@ fn one_unreadable_file_never_blocks_the_others() {
     let fixed = laptop.ask(&SyncNow).unwrap();
     assert!(fixed.failed_files.is_empty(), "readable again: {fixed:?}");
 }
+
+#[test]
+fn a_damaged_remote_file_over_a_local_one_is_named_and_cleared_once_fixed() {
+    let place = tempfile::tempdir().unwrap();
+    let p = place.path();
+    let (laptop, _w) = Device::created();
+    connect(&laptop, p).unwrap();
+    laptop.ask(&SyncNow).unwrap();
+    let pages = p.join("v2/pages");
+    let file = std::fs::read_dir(&pages)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let name = format!("pages/{}", file.file_name().unwrap().to_str().unwrap());
+    let good = std::fs::read(&file).unwrap();
+    let local = laptop.vault_dir().join(&name);
+    let mine = std::fs::read(&local).unwrap();
+    for damage in [good[..good.len() / 2].to_vec(), b"garbled".to_vec()] {
+        fsx::write_atomic(&file, &damage).unwrap();
+        let status = laptop.ask(&SyncNow).unwrap();
+        assert_eq!(
+            status.failed_files,
+            std::slice::from_ref(&name),
+            "{status:?}"
+        );
+        assert_eq!(std::fs::read(&file).unwrap(), damage, "never deleted");
+        assert_eq!(std::fs::read(&local).unwrap(), mine, "never installed");
+    }
+    fsx::write_atomic(&file, &good).unwrap();
+    let fixed = laptop.ask(&SyncNow).unwrap();
+    assert!(fixed.failed_files.is_empty(), "{fixed:?}");
+}

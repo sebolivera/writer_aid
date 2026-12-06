@@ -8,6 +8,8 @@ use crate::lineage::Relation;
 pub(super) enum Plan {
     /// Leave both alone for a later round.
     Wait,
+    /// Theirs is damaged: leave both alone, and name the path as failed.
+    Damaged,
     /// Theirs replaces ours: it is proven to be built on it, or lacks nothing of it.
     Theirs,
     /// Ours replaces theirs: it is proven to be built on it, or lacks nothing of it.
@@ -34,7 +36,7 @@ pub(super) const fn plan(
             Standing::Untouched | Standing::Edited | Standing::Borrowed => Plan::Wait,
         },
         (Content::Unreadable, _, _) => Plan::KeepOurs,
-        (_, Content::Unreadable, _) if yields => Plan::Wait,
+        (_, Content::Unreadable, _) if yields => Plan::Damaged,
         (Content::Live, Content::Live, Relation::TheirsBuildsOnOurs)
         | (_, Content::Gone, Relation::TheirsBuildsOnOurs) => Plan::Theirs,
         (Content::Live, Content::Live, Relation::OursBuildsOnTheirs)
@@ -108,7 +110,10 @@ mod tests {
     fn damage_never_replaces_a_readable_version() {
         for standing in STANDINGS {
             let there = plan(Live, Unreadable, Unproven, standing);
-            assert!(matches!(there, Plan::Wait | Plan::KeepTheirs), "{there:?}");
+            assert!(
+                matches!(there, Plan::Damaged | Plan::KeepTheirs),
+                "{there:?}"
+            );
             assert_eq!(plan(Unreadable, Live, Unproven, standing), Plan::KeepOurs);
         }
     }

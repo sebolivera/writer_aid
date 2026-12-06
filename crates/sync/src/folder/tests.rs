@@ -1,15 +1,18 @@
 //! The folder remote: contract, missing roots, listing, paths, sync-tool conflict files.
 
+use std::fs;
+use std::os::unix::fs::PermissionsExt as _;
+
 use super::FolderRemote;
 use crate::encode::content_hash;
 use crate::testkit::{self, Replica, page};
-use crate::{Expect, Remote, SyncError};
+use crate::{Expect, Remote, SyncError, Versioned};
 use wa_vault::fsx::write_atomic;
 
 #[test]
 fn follows_the_remote_contract() {
     let dir = tempfile::tempdir().unwrap();
-    testkit::contract(&mut FolderRemote::new(dir.path()));
+    testkit::contract(&mut Versioned::new(FolderRemote::new(dir.path())));
 }
 
 #[test]
@@ -33,20 +36,22 @@ fn a_missing_root_is_reported_and_never_created() {
 fn uses_content_hashes_and_skips_hidden_and_deep_files() {
     let dir = tempfile::tempdir().unwrap();
     let mut remote = FolderRemote::new(dir.path());
-    let rev = remote.put(&page(1), b"sealed", &Expect::Absent).unwrap();
+    let ours = format!("v2/{}", page(1));
+    let rev = remote.put(&ours, b"sealed", &Expect::Absent).unwrap();
     assert_eq!(rev, content_hash(b"sealed"), "revision is the content hash");
     for junk in [
-        ".stignore",
-        "pages/.syncthing.x.tmp",
-        "pages/deep/x.wa",
-        ".stfolder/x",
+        "v2/.stignore",
+        "v2/pages/.syncthing.x.tmp",
+        "v2/pages/deep/x.wa",
+        "v2/.stfolder/x",
     ] {
         write_atomic(&dir.path().join(junk), b"junk").unwrap();
     }
-    write_atomic(&dir.path().join("notes.txt"), b"other").unwrap();
+    write_atomic(&dir.path().join("v2/notes.txt"), b"other").unwrap();
+    write_atomic(&dir.path().join("notes.txt"), b"not ours").unwrap();
     let mut paths: Vec<String> = remote.list().unwrap().into_iter().map(|e| e.path).collect();
     paths.sort();
-    assert_eq!(paths, ["notes.txt".to_owned(), page(1)], "listed files");
+    assert_eq!(paths, ["v2/notes.txt".to_owned(), ours], "listed files");
 }
 
 #[test]
@@ -87,12 +92,15 @@ fn refuses_paths_that_leave_the_folder() {
 fn turns_syncthing_conflict_files_into_conflict_copies() {
     let dir = tempfile::tempdir().unwrap();
     let shared = dir.path().join("shared");
-    std::fs::create_dir_all(&shared).unwrap();
-    let mut remote = FolderRemote::new(&shared);
+    fs::create_dir_all(&shared).unwrap();
+    let mut remote = Versioned::new(FolderRemote::new(&shared));
     let mut a = Replica::new(dir.path(), "a");
     a.edit(&page(1), "ours");
     a.sync(&mut remote).unwrap();
-    let shadow = format!("pages/{:026}.sync-conflict-20260102-030405-ABCDEFG.wa", 1);
+    let shadow = format!(
+        "v2/pages/{:026}.sync-conflict-20260102-030405-ABCDEFG.wa",
+        1
+    );
     write_atomic(&shared.join(&shadow), b"theirs").unwrap();
     a.settle(&mut remote);
     let kept = [(page(1), "theirs".to_owned())];
@@ -106,29 +114,84 @@ fn turns_syncthing_conflict_files_into_conflict_copies() {
 
 #[test]
 fn notices_vaults_of_other_formats_without_touching_them() {
-    use std::os::unix::fs::PermissionsExt as _;
     for header in [
         "vault.json",
         "v1/vault.json",
         "v3/vault.json",
+        "V3/vault.json",
         "v10/vault.json",
     ] {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join(header);
         write_atomic(&file, b"other").unwrap();
         write_atomic(&dir.path().join("v3/pages/x.wa"), b"theirs").unwrap();
-        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).unwrap();
-        let mut ours = crate::Versioned::new(FolderRemote::new(dir.path()));
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).unwrap();
+        let mut ours = Versioned::new(FolderRemote::new(dir.path()));
         let listed = ours.list();
-        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
         assert_eq!(listed.unwrap(), [], "{header}: nothing of ours");
         assert!(ours.others(), "{header}");
-        assert_eq!(std::fs::read(&file).unwrap(), b"other", "{header}");
+        assert_eq!(fs::read(&file).unwrap(), b"other", "{header}");
     }
     let dir = tempfile::tempdir().unwrap();
-    write_atomic(&dir.path().join("V2/vault.json"), b"x").unwrap();
-    write_atomic(&dir.path().join("vx/vault.json"), b"x").unwrap();
-    let mut ours = crate::Versioned::new(FolderRemote::new(dir.path()));
+    for not in ["V2", "vx", "v2x", "v02", "v3/v4", "v5/pages"] {
+        write_atomic(&dir.path().join(not).join("vault.json"), b"x").unwrap();
+    }
+    write_atomic(&dir.path().join("v6/elsewhere.json"), b"x").unwrap();
+    std::os::unix::fs::symlink(
+        dir.path().join("v6/elsewhere.json"),
+        dir.path().join("v6/vault.json"),
+    )
+    .unwrap();
+    std::os::unix::fs::symlink(dir.path().join("v5"), dir.path().join("v7")).unwrap();
+    let mut ours = Versioned::new(FolderRemote::new(dir.path()));
     ours.list().unwrap();
-    assert!(!ours.others(), "not a format folder");
+    assert!(!ours.others(), "not a format folder, or a link");
+}
+
+#[test]
+fn only_this_formats_folder_is_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write_atomic(&root.join("v2/vault.json"), b"ours").unwrap();
+    write_atomic(&root.join("vault.json"), b"format 1").unwrap();
+    for folder in ["pages", "v3/pages"] {
+        write_atomic(&root.join(folder).join("x.wa"), b"theirs").unwrap();
+        fs::set_permissions(root.join(folder), fs::Permissions::from_mode(0o000)).unwrap();
+    }
+    write_atomic(&root.join("v3/vault.json"), b"format 3").unwrap();
+    let mut ours = Versioned::new(FolderRemote::new(root));
+    let listed = ours.list();
+    for folder in ["pages", "v3/pages"] {
+        fs::set_permissions(root.join(folder), fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    let paths: Vec<String> = listed.unwrap().into_iter().map(|e| e.path).collect();
+    assert_eq!(
+        paths,
+        ["vault.json"],
+        "ours alone, though theirs cannot be read"
+    );
+    assert!(ours.others(), "and theirs noticed");
+}
+
+#[test]
+fn a_linked_format_folder_is_refused_and_nothing_changes() {
+    let dir = tempfile::tempdir().unwrap();
+    let elsewhere = tempfile::tempdir().unwrap();
+    fs::create_dir_all(elsewhere.path().join("pages")).unwrap();
+    write_atomic(&elsewhere.path().join("pages").join(page(1)), b"x").unwrap();
+    std::os::unix::fs::symlink(elsewhere.path(), dir.path().join("v2")).unwrap();
+    let mut remote = FolderRemote::new(dir.path());
+    let ours = format!("v2/{}", page(2));
+    let results = [
+        remote.list().map(|_| ()),
+        remote.get(&ours).map(|_| ()),
+        remote.put(&ours, b"y", &Expect::Absent).map(|_| ()),
+        remote.delete(&ours, "rev"),
+    ];
+    for result in results {
+        assert!(matches!(result, Err(SyncError::Protocol(_))), "{result:?}");
+    }
+    assert!(!elsewhere.path().join("pages").join(page(2)).exists());
+    assert!(elsewhere.path().join("pages").join(page(1)).exists());
 }

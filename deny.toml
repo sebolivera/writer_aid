@@ -15,7 +15,6 @@ ignore = [
     { id = "RUSTSEC-2026-0370", reason = "zbus_names, via tauri-plugin-opener on Linux (xdg portal); no fixed release yet" },
     { id = "RUSTSEC-2026-0371", reason = "zvariant, via tauri-plugin-opener on Linux (xdg portal); no fixed release yet" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive, via tauri-plugin-opener on Linux; no fixed release yet" },
-    { id = "RUSTSEC-2026-0592", reason = "url fix 2.5.9 is younger than 14 days; bump on 2026-12-04 (WA-F1)" },
     { id = "RUSTSEC-2026-0594", reason = "cookie fix 0.18.3 is younger than 14 days; bump on 2026-12-07 (WA-F2)" },
 ]
 

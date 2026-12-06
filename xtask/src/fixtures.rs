@@ -5,6 +5,7 @@
 //! holds for that name. Needs the full git history: a shallow clone fails.
 
 mod git;
+mod history;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -16,6 +17,8 @@ use crate::gate::{Verdict, single};
 const FOLDER: &str = "crates/app/fixtures/golden";
 /// The file pinning every released fixture in `RELEASED`.
 const CODE: &str = "crates/app/src/tests/golden.rs";
+/// The manifest of every fixture file's hash.
+const MANIFEST: &str = "crates/app/fixtures/golden/MANIFEST.sha256";
 
 /// Runs the command.
 pub(crate) fn run(_args: &[String]) -> Result<(), Failure> {
@@ -34,8 +37,9 @@ pub(crate) fn audit(root: &Path) -> Result<(), String> {
     let text = std::fs::read_to_string(root.join(CODE))
         .map_err(|error| format!("cannot read {CODE}: {error}"))?;
     let pinned = pins(&text).ok_or_else(|| format!("no `RELEASED` list in {CODE}"))?;
-    let mut wrong = Vec::new();
-    for (name, first) in first_pins(root)? {
+    let past = history::walk(root)?;
+    let mut wrong = past.wrong;
+    for (name, first) in past.first_pins {
         match pinned.get(&name) {
             Some(pin) if *pin == first => {},
             Some(_) => wrong.push(format!("the pin of {name} changed in `RELEASED`")),
@@ -43,7 +47,7 @@ pub(crate) fn audit(root: &Path) -> Result<(), String> {
         }
     }
     for name in pinned.keys() {
-        wrong.extend(fixture(root, name)?);
+        wrong.extend(fixture(root, name, past.added.get(name))?);
     }
     if wrong.is_empty() {
         Ok(())
@@ -71,28 +75,11 @@ fn pins(text: &str) -> Option<BTreeMap<String, String>> {
     Some(pairs.collect())
 }
 
-/// The first pin each fixture ever had, oldest commit first.
-fn first_pins(root: &Path) -> Result<BTreeMap<String, String>, String> {
-    let mut first = BTreeMap::new();
-    for commit in git::commits_touching(root, CODE, false)? {
-        let Some(old) = git::show(root, &commit, CODE)? else {
-            continue;
-        };
-        for (name, pin) in pins(&String::from_utf8_lossy(&old)).unwrap_or_default() {
-            first.entry(name).or_insert(pin);
-        }
-    }
-    Ok(first)
-}
-
 /// What is wrong with the released fixture `name`.
-fn fixture(root: &Path, name: &str) -> Result<Vec<String>, String> {
+fn fixture(root: &Path, name: &str, added: Option<&String>) -> Result<Vec<String>, String> {
     let folder = format!("{FOLDER}/{name}/");
     let untracked = git::untracked(root, &folder)?;
-    let Some(added) = git::commits_touching(root, &folder, true)?
-        .into_iter()
-        .next()
-    else {
+    let Some(added) = added else {
         return Ok(vec![format!(
             "{name} is pinned but was never committed: commit its files with the pin"
         )]);
@@ -101,16 +88,15 @@ fn fixture(root: &Path, name: &str) -> Result<Vec<String>, String> {
         .iter()
         .map(|path| format!("{path} is not tracked: commit it, or remove it"))
         .collect();
-    let then: BTreeSet<String> = git::files_at(root, &added, &folder)?.into_iter().collect();
+    let then: BTreeSet<String> = git::files_at(root, added, &folder)?.into_iter().collect();
     let now: BTreeSet<String> = git::files_on_disk(root, &folder).into_iter().collect();
     for path in then.union(&now) {
-        let old = git::show(root, &added, path)?;
+        let old = git::show(root, added, path)?;
         let new = std::fs::read(root.join(path)).ok();
         if old != new {
             wrong.push(format!("{path} differs from commit {added}"));
         }
     }
-    let manifest = format!("{FOLDER}/MANIFEST.sha256");
     let lines = |bytes: Option<Vec<u8>>| -> Vec<String> {
         let text = String::from_utf8_lossy(&bytes.unwrap_or_default()).into_owned();
         let mine = text
@@ -118,8 +104,7 @@ fn fixture(root: &Path, name: &str) -> Result<Vec<String>, String> {
             .filter(|line| line.contains(&format!("  {name}/")));
         mine.map(str::to_owned).collect()
     };
-    if lines(git::show(root, &added, &manifest)?) != lines(std::fs::read(root.join(&manifest)).ok())
-    {
+    if lines(git::show(root, added, MANIFEST)?) != lines(std::fs::read(root.join(MANIFEST)).ok()) {
         wrong.push(format!(
             "the manifest lines of {name} differ from commit {added}"
         ));
@@ -127,5 +112,7 @@ fn fixture(root: &Path, name: &str) -> Result<Vec<String>, String> {
     Ok(wrong)
 }
 
+#[cfg(test)]
+mod history_tests;
 #[cfg(test)]
 mod tests;

@@ -31,10 +31,10 @@ flowchart LR
 | `layout.rs` | Which paths sync; mapping `*.sync-conflict-*` / `(conflicted copy)` names back |
 | `local.rs`, `state.rs` | Working-copy access; the persisted three-way base |
 | `remote.rs`, `error.rs` | `Remote`, `RemoteEntry`, `Expect`; `SyncError` (alias `RemoteError`, names files, never their folders) |
-| `versioned.rs` | `Versioned`, `FORMAT_DIR`: the place seen through this format's folder `v2/`; notices other formats |
+| `versioned.rs` | `Versioned`, `FORMAT_DIR`: the place seen through this format's folder `v2/`; `other_folder`/`other_header`: the one rule for other formats |
 | `folder.rs`, `memory.rs` | Folder remote (SHA-256 revisions); in-memory remote with `Fault` injection |
 | `http.rs` | `Http` trait, `HttpResponse`, `UreqHttp` (HTTPS only, timeouts, no gzip) |
-| `dropbox.rs`, `dropbox/` | Dropbox remote, API shapes, PKCE sign-in, wiped and redacted tokens |
+| `dropbox.rs`, `dropbox/` | Dropbox remote, API shapes, PKCE sign-in, wiped and redacted tokens; `fake/` server for tests |
 | `testkit.rs` | Test-only: recording sink, replica helper, the shared remote contract |
 
 ## Invariants
@@ -43,6 +43,9 @@ flowchart LR
   called for sync-tool conflict files, after their content is stored. Never add another caller.
 - **Only this format's folder of a place** (`Versioned`, `v2/`) is listed, read or written; a
   new format gets its own (`v3/`). The app wraps every remote it syncs or checks in it.
+  `FolderRemote` and `DropboxRemote` list only `v2/`: elsewhere they only look for other
+  formats' headers (`vault.json` at the root; `vN/vault.json`, `N` from 1 without leading
+  zeros, `v`/`V`, not 2), never read them and never follow a link. So they cannot stop us.
 - A remote without `vault.json` is `Vanished` before any change, unless `may_start_empty`:
   then our header goes up first, before any object.
   Downloaded bytes are used only after `check`; header bytes are fetched again at the end.
@@ -57,8 +60,12 @@ flowchart LR
 - Two headers that both changed are merged by the sink; neither passphrase is dropped.
 - A sink that answers `Conflict` leaves that path for a later round.
 - A file one side cannot read or write (`RemoteEntry::unreadable`, `Io` naming it,
-  `Unreadable`) is left alone, never taken as missing, and named in `SyncReport::failed`;
-  the others go on. Only an unreadable `vault.json` stops the round.
+  `Unreadable`), or damaged on the remote (`Plan::Damaged`), is left alone, never taken as
+  missing, and named once in `SyncReport::failed`; the others go on. Conflict files of a
+  failed original wait and are never deleted; an error about the original, or about a copy
+  being checked, fails only that path. Only an unreadable `vault.json` stops the round.
+  `Versioned` names errors by vault path again, so a refused `v2/` file fails only itself;
+  `Unreadable` carries the remote's `reason` for the log, never file contents.
 - What cannot be guaranteed is listed in the architecture doc: keep that list honest.
 - `SyncState` is saved with `write_atomic` after every completed step.
 - Errors carry paths and short reasons only, never bodies or tokens. Tokens are wiped on drop

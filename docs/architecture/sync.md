@@ -35,8 +35,9 @@ sequenceDiagram
 "On R": downloaded again and equal to ours. The writer can act during that call, so the copy
 and our file are checked again. A round that kept a copy runs again (up to 4 passes) to upload
 it. Paths that changed since the scan, or whose `put` conflicts, wait (`skipped`), as do
-paths not reached in `ROUND_LIMIT` (10 min), and files a side cannot read or write: those
-are never taken as missing, and are named in `failed` (vault path; shown on `/sync`).
+paths not reached in `ROUND_LIMIT` (10 min). Files a side cannot read or write, or damaged
+there, are never taken as missing and named once in `failed` (vault path; shown on `/sync`);
+conflict files of such a file, and a version whose copy cannot be checked, wait.
 **Crash safety:** the base is saved after every step. Copies are fsynced before
 replacements, and their presence is checked afresh each round.
 
@@ -52,8 +53,8 @@ the object and one changed, theirs is always fetched, even just to upload ours:
 | tombstone | live | keep theirs, send ours | ours | keep theirs, send ours |
 
 Same content, or two tombstones: no copy; untouched takes theirs, edited sends ours.
-Damaged ours: keep it, take theirs. Damaged theirs: untouched waits, edited keeps it and
-sends ours. Another device's state file counts as untouched. Without the key, or if the app
+Damaged ours: keep it, take theirs. Damaged theirs: untouched waits (in `failed`), edited
+keeps it and sends ours. Another device's state file counts as untouched. Without the key, or if the app
 does not understand a record, both wait; an unopened join sets ours aside and takes theirs.
 
 A copy counts while its text and details are the kept ones (not place, times, trash or the
@@ -81,8 +82,8 @@ built on it. A file goes only after that; unreadable ones stay (`sync.unreadable
 ## Conflict files of sync tools
 
 Syncthing (`x.sync-conflict-…`) and Dropbox desktop (`x (… conflicted copy …).wa`) files are
-the only remote files ever deleted, and only once the remote holds their content elsewhere.
-Those of `vault.json` or another vault, and any that need the key, are left alone.
+the only remote files ever deleted, once the remote holds their content elsewhere. Those of
+`vault.json`, another vault or a failed file, and any that need the key, are left alone.
 
 ## Connecting, joining and relinking
 
@@ -105,11 +106,10 @@ Those of `vault.json` or another vault, and any that need the key, are left alon
   `FolderRemote` checks, then writes or deletes: another tool can slip in between. A drive
   unplugged mid-round can leave ciphertext in its empty mount point.
 - **Editor and forms.** Edits not saved yet live in RAM only. A save to a page purged elsewhere
-  goes at once into one new page tagged `conflict`. A stale save can leave two copies. A value changed on both
+  goes into one new page tagged `conflict`; a stale save can leave two. A value changed on both
   sides (a whole tag list too) stays ours; theirs is in the copy. A snapshot restore may
   replace synced text nobody saw, and keeps it only in a snapshot.
-- **Purges.** Once every copy of a tombstone is gone, a stale page can come back.
-- **Copies** can change on the remote between our check and our write.
+- **Purges.** Once every copy of a tombstone is gone, a stale page can come back. **Copies** can change on the remote between our check and our write.
 - **Headers.** Whoever can write to the remote can replace keyslots, and putting back only
   an old `vault.json` can revert a passphrase; the 24 words still work. A location swapped
   after the last check can receive uploads. A same-vault clone there looks genuine.
@@ -119,15 +119,16 @@ Those of `vault.json` or another vault, and any that need the key, are left alon
 
 | Remote | Revision | Conditional writes | Use |
 |---|---|---|---|
-| `FolderRemote` | SHA-256 of the content | checked just before writing; a missing root is never created; lists the root, `v2/` and their layout folders, and other formats' `vN/vault.json` without reading them | Syncthing, Dropbox-desktop folder |
+| `FolderRemote` | SHA-256 of the content | checked just before writing; a missing root is never created; lists only `v2/` and its layout folders; at the root it only looks for other formats' headers (never read, no link followed) | Syncthing, Dropbox-desktop folder |
 | `MemoryRemote` | counter, new on every write | exact | tests here and in other crates; `Fault` injection |
 | `DropboxRemote` | Dropbox `rev` | `files/upload` `add` or `update(rev)`, `strict_conflict`; `delete_v2` `parent_rev` | Dropbox App folder over HTTPS |
 
-Dropbox paths are App-folder relative (`/v2/pages/x.wa`). Listing uses `files/list_folder`
-(recursive) and `/continue`; `files/download` returns metadata in `Dropbox-API-Result`.
+Dropbox paths are App-folder relative (`/v2/pages/x.wa`). It lists `/v2` (`files/list_folder`,
+recursive, `/continue`) and the App folder's top (not recursive), and looks for other formats'
+headers with `files/get_metadata`; `files/download` gives metadata in `Dropbox-API-Result`.
 Mapping: 409 `conflict` → `Conflict`, 409 `not_found` → `NotFound`, 401 → refresh the access
-token once, then `Auth`; 403 → `Auth`; 429, 5xx and network errors → `Offline`; any other
-refused download → `Unreadable` (that file only), as is a listed file without `rev`.
+token once, then `Auth`; 403 → `Auth`; 429, 5xx, network → `Offline`; any other refused
+download → `Unreadable` (that file only, with a `reason`), as is a listed file without `rev`.
 Sign-in is `OAuth2` PKCE without a client secret: `Pkce::new`, `authorize_url` (no redirect,
 Dropbox shows a code), `exchange_code`, later `refresh` ([setup](../guides/dropbox-setup.md)).
 
@@ -138,12 +139,12 @@ Dropbox shows a code), `exchange_code`, later `refresh` ([setup](../guides/dropb
 2. Pick a revision that changes on every write: WebDAV `ETag`, S3 `ETag` or version id.
 3. Map `Expect`: `Absent` is create-only (`If-None-Match: *`), `Rev(r)` is `If-Match: r`;
    delete with `If-Match`. Without server support, document the race as `FolderRemote` does.
-4. `list` returns every file under the vault root as `/`-separated vault paths, layout
-   folders included (WebDAV: `PROPFIND` with `Depth: 1` on the root and each folder); a
-   file it cannot read is `RemoteEntry::unreadable`, never left out.
+4. `list` returns every file of `v2/` as `/`-separated place paths, layout folders included
+   (WebDAV: `PROPFIND` `Depth: 1` on each); unreadable ones as `RemoteEntry::unreadable`.
+   Elsewhere it only looks for the headers `other_header` names; it never reads them.
 5. Map errors: 412 or 409 → `Conflict`, 404 → `NotFound`, 401 or 403 → `Auth`, 429, 5xx or
-   network → `Offline`, a refused download → `Unreadable`, else `Protocol`. No bodies.
-6. Send HTTP through `Http` so tests stay offline. It only POSTs today: add a method
-   argument (GET, PUT, DELETE, PROPFIND) there rather than calling `ureq` directly.
-7. Test with an in-process fake server: `testkit::contract(&mut remote)`, plus a two-device
+   network → `Offline`, refused download → `Unreadable`, else `Protocol`; no bodies but a
+   400's first words, letters, digits and a few signs only (`api::said`).
+6. Send HTTP through `Http` (tests stay offline); for GET, PUT or PROPFIND extend it, not `ureq`.
+7. Test with a fake server: `testkit::contract(&mut Versioned::new(remote))`, plus a two-device
    `sync_once` test like `dropbox/tests.rs`; never a real account. Add a row to the table above.

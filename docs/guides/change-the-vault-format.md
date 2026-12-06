@@ -80,11 +80,18 @@ three chains, a stamp key it does not know, a page over 4 KiB, non-integer numbe
 
 Three locks: the manifest lists the hash of each file; `RELEASED` pins each fixture's
 manifest lines in code; and `cargo xtask fixtures` (in `xtask ci` and the CI Hygiene job)
-checks git history. Each fixture in `RELEASED` must be committed, and every file of it and
-its manifest lines must equal the commit that first added it, on every branch, `main`
-included. Each pin must equal the first pin history holds for that name, and may never
-leave `RELEASED`. It needs the full history: a shallow clone fails (`git fetch --unshallow`;
-CI checks out with `fetch-depth: 0`). Nothing enforces this on a machine that skips the gate.
+checks git history. It looks at **every** commit reachable from HEAD against each of its
+parents, merges and octopus merges included, with nothing simplified. Each file of a fixture
+ever pinned, its manifest lines and its pin are added by one commit, and no commit may
+change, delete or rename them after (binary files too; a rename is a delete). A merge may
+only take a version another of its parents holds. The working tree must equal that, with
+nothing untracked, and a pin may never leave `RELEASED`. It needs the full history: a
+shallow clone fails (`git fetch --unshallow`; CI checks out with `fetch-depth: 0`).
+
+**What it cannot see:** history that was rewritten. If the commit that first added a
+fixture is amended or rebased, the rewritten one becomes "the first", and nothing local can
+tell. Nor does anything stop a machine that skips the gate. Once the repository is hosted,
+protect `main` (no force pushes, required CI) so released commits cannot be rewritten.
 
 ## 4. A new format
 

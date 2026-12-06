@@ -17,7 +17,7 @@ fn connect(fake: &Fake) -> DropboxRemote<Fake> {
 #[test]
 fn follows_the_remote_contract() {
     let fake = Fake::new();
-    testkit::contract(&mut connect(&fake));
+    testkit::contract(&mut crate::Versioned::new(connect(&fake)));
     let server = fake.server();
     let (_, upload) = server
         .requests
@@ -37,13 +37,15 @@ fn follows_listing_cursors_and_skips_folders() {
     for n in 0..5 {
         fake.server()
             .files
-            .insert(format!("/{}", page(n)), (vec![1, 2], format!("r{n}")));
+            .insert(format!("/v2/{}", page(n)), (vec![1, 2], format!("r{n}")));
     }
     let entries = connect(&fake).list().unwrap();
     let paths: Vec<String> = entries.iter().map(|entry| entry.path.clone()).collect();
     assert_eq!(
         paths,
-        (0..5).map(page).collect::<Vec<_>>(),
+        (0..5)
+            .map(|n| format!("v2/{}", page(n)))
+            .collect::<Vec<_>>(),
         "every file, no folder"
     );
     assert!(entries.iter().all(|entry| entry.size == 2), "sizes");
@@ -101,8 +103,9 @@ fn maps_statuses_to_errors() {
     fake.server().statuses.push_back(400);
     let refused = remote.get(&page(3));
     assert!(
-        matches!(&refused, Err(SyncError::Unreadable(path)) if *path == page(3)),
-        "a download refused for one file names it: {refused:?}"
+        matches!(&refused, Err(SyncError::Unreadable { path, reason })
+            if *path == page(3) && reason.starts_with("HTTP 400")),
+        "a download refused for one file names it and why: {refused:?}"
     );
     fake.server().statuses.push_back(409);
     assert!(
@@ -115,10 +118,11 @@ fn maps_statuses_to_errors() {
 fn escapes_non_ascii_paths_in_header_arguments() {
     let fake = Fake::new();
     let shadow = format!("pages/{:026} (Zoë’s conflicted copy).wa", 1);
-    fake.server()
-        .files
-        .insert(format!("/{shadow}"), (b"theirs".to_vec(), "r1".to_owned()));
-    let mut remote = connect(&fake);
+    fake.server().files.insert(
+        format!("/v2/{shadow}"),
+        (b"theirs".to_vec(), "r1".to_owned()),
+    );
+    let mut remote = crate::Versioned::new(connect(&fake));
     assert_eq!(
         remote.get(&shadow).unwrap(),
         (b"theirs".to_vec(), "r1".to_owned()),
@@ -137,7 +141,8 @@ fn escapes_non_ascii_paths_in_header_arguments() {
 fn syncs_two_devices_through_dropbox() {
     let dir = tempfile::tempdir().unwrap();
     let fake = Fake::new();
-    let (mut laptop, mut phone) = (connect(&fake), connect(&fake));
+    let connected = |server| crate::Versioned::new(connect(server));
+    let (mut laptop, mut phone) = (connected(&fake), connected(&fake));
     let mut a = Replica::new(dir.path(), "a");
     let mut b = Replica::joining(dir.path(), "b");
     a.edit(&page(1), "chapter one");
@@ -202,4 +207,40 @@ fn a_format_keeps_to_its_own_folder_of_the_app_folder() {
         [placed.as_str(), "/vault.json"],
         "in its folder, the other untouched"
     );
+}
+
+#[test]
+fn only_this_formats_folder_is_listed_and_other_headers_are_only_looked_for() {
+    let fake = Fake::new();
+    for (path, there) in [
+        ("/vault.json", true),
+        ("/pages/x.wa", false),
+        ("/V3/vault.json", true),
+        ("/V3/pages/y.wa", false),
+        ("/v2x/vault.json", false),
+        ("/v02/vault.json", false),
+        ("/v4/notes/vault.json", false),
+    ] {
+        fake.server().files.clear();
+        fake.server().lists.clear();
+        fake.server().probes.clear();
+        fake.server()
+            .files
+            .insert(path.to_owned(), (b"x".to_vec(), "r0".to_owned()));
+        let mut ours = crate::Versioned::new(connect(&fake));
+        assert_eq!(ours.list().unwrap(), [], "{path}: nothing of ours");
+        assert_eq!(ours.others(), there, "{path}");
+        let server = fake.server();
+        let lists = [("/v2".to_owned(), true), (String::new(), false)];
+        assert_eq!(
+            server.lists, lists,
+            "{path}: our folder, and the root's names"
+        );
+        let headers = ["/v3/vault.json", "/v4/vault.json"];
+        let probed = server
+            .probes
+            .iter()
+            .all(|probe| headers.contains(&probe.as_str()));
+        assert!(probed, "{path}: {:?}", server.probes);
+    }
 }

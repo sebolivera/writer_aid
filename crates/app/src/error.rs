@@ -67,7 +67,10 @@ pub(crate) const fn sync_reason(err: &SyncError) -> &'static str {
         SyncError::Auth => "the remote refused the credentials: connect it again",
         SyncError::Conflict(_) | SyncError::NotFound(_) => "the remote changed during the sync",
         SyncError::Protocol(_) => "the remote answered something unexpected",
-        SyncError::Unreadable(_) => "a remote file cannot be downloaded",
+        SyncError::Unreadable {
+            path: _path,
+            reason: _reason,
+        } => "a remote file cannot be downloaded",
         SyncError::Io {
             path: _path,
             source: _source,

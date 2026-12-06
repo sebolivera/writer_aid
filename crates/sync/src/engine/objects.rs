@@ -79,47 +79,63 @@ pub(super) fn objects(
     for path in lacking.into_iter().chain(shared) {
         let scanned = local.get(path).map(String::as_str);
         let entry = remote.get(path);
-        one(round, path, |round| reconcile(round, path, scanned, entry))?;
+        one(round, path, None, |round| {
+            reconcile(round, path, scanned, entry)
+        })?;
     }
     Ok(())
 }
 
-/// Takes in the conflict files of sync tools.
+/// Takes in the conflict files of sync tools. Those of an original that failed wait, and
+/// a failure about their original is that original's alone.
 pub(super) fn shadows(
     round: &mut Round<'_>,
     shadows: &[(String, RemoteEntry)],
 ) -> Result<(), SyncError> {
     for (original, entry) in shadows {
-        one(round, &entry.path, |round| {
+        if round.report.failed.contains(original) {
+            skip(round, &entry.path);
+            continue;
+        }
+        one(round, &entry.path, Some(original), |round| {
             shadow::absorb(round, original, entry)
         })?;
     }
     Ok(())
 }
 
-/// Runs `step` for `path` unless the deadline passed; a failure of that one file only
-/// leaves it for later.
+/// Runs `step` for `path` unless the deadline passed. A failure of that one file, or of the
+/// `original` it is a copy of, only leaves them for later.
 fn one(
     round: &mut Round<'_>,
     path: &str,
+    original: Option<&str>,
     step: impl FnOnce(&mut Round<'_>) -> Result<(), SyncError>,
 ) -> Result<(), SyncError> {
     if Instant::now() >= round.deadline {
         skip(round, path);
         return Ok(());
     }
-    match step(round) {
-        Err(err) if only_this(&err, path) => {
-            fail(round, path);
-            Ok(())
-        },
-        other => other,
+    let Err(err) = step(round) else {
+        return Ok(());
+    };
+    let about = [Some(path), original]
+        .into_iter()
+        .flatten()
+        .find(|it| only_this(&err, it));
+    let Some(failed) = about else {
+        return Err(err);
+    };
+    fail(round, failed);
+    if failed != path {
+        skip(round, path);
     }
+    Ok(())
 }
 
 /// Whether `err` is about the file `path` alone: it cannot be read or written here, or the
 /// remote refuses to give it.
-fn only_this(err: &SyncError, path: &str) -> bool {
+pub(super) fn only_this(err: &SyncError, path: &str) -> bool {
     if let SyncError::Io {
         path: name,
         source: _source,
@@ -127,5 +143,5 @@ fn only_this(err: &SyncError, path: &str) -> bool {
     {
         return path.rsplit('/').next() == Some(name.as_str());
     }
-    matches!(err, SyncError::Unreadable(failed) if failed == path)
+    matches!(err, SyncError::Unreadable { path: failed, reason: _reason } if failed == path)
 }

@@ -14,7 +14,7 @@ Gates fail with a non-zero exit; tool-missing errors point to `cargo xtask setup
 | `budget` | Suppression counts vs `quality/budget.toml` (prints "lower budget to N") |
 | `sizes` | Code ≤ 250 lines, docs ≤ 150, per `quality/limits.toml` |
 | `dep-age` | Locked crates ≥ 14 days old via the crates.io sparse index; `supply-chain/dep-age-allowlist.toml` |
-| `fixtures` | Each fixture in `RELEASED` is tracked and equals the commit that first added it; no pin changes or leaves; fails without full git history |
+| `fixtures` | Every commit reachable from HEAD, against each parent: a released fixture's files, manifest lines and pin are added once, never changed, deleted or renamed; the tree matches; fails without full git history (`fixtures/history.rs`) |
 | `commit-msg <file>` | Conventional Commits header check (used by `.githooks`) |
 | `editor` | pnpm install + build, vendor `wa-editor.js` into `crates/ui/vendor` |
 | `demo` | `editor`, then `trunk serve --features demo` on :8080 |

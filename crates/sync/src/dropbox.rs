@@ -7,6 +7,8 @@ mod secret;
 #[cfg(test)]
 mod fake;
 #[cfg(test)]
+mod refusal_tests;
+#[cfg(test)]
 mod tests;
 
 use std::fmt;
@@ -17,6 +19,7 @@ pub use secret::{AccessToken, RefreshToken, Tokens};
 use crate::error::{RemoteError, SyncError};
 use crate::http::{Http, HttpResponse};
 use crate::remote::{Expect, Remote, RemoteEntry};
+use crate::versioned::FORMAT_DIR;
 use secret::Secret;
 
 /// Listing pages followed before the server counts as misbehaving.
@@ -24,8 +27,10 @@ const MAX_PAGES: usize = 100_000;
 
 /// A [`Remote`] in the App folder of one Dropbox account.
 ///
-/// Vault paths map to App-folder paths: `pages/x.wa` is `/pages/x.wa`. The access token
-/// is fetched with the refresh token on first use and refreshed once when it expires.
+/// Vault paths map to App-folder paths: `pages/x.wa` is `/pages/x.wa`. Lists only the
+/// format folder ([`FORMAT_DIR`]); of the rest it only looks for other formats' headers.
+/// The access token is fetched with the refresh token on first use and refreshed once
+/// when it expires.
 pub struct DropboxRemote<H> {
     http: H,
     app_key: String,
@@ -67,6 +72,37 @@ impl<H: Http> DropboxRemote<H> {
         }
     }
 
+    /// Every entry of the folder `path` (`""`: the App folder); none if it is missing.
+    fn entries(&mut self, path: &str, recursive: bool) -> Result<Vec<api::Entry>, SyncError> {
+        let mut url = api::LIST;
+        let mut body = api::list_arg(path, recursive);
+        let mut entries = Vec::new();
+        for _ in 0..MAX_PAGES {
+            let response = match self.rpc(url, &body, path) {
+                Err(SyncError::NotFound(_)) if url == api::LIST => return Ok(entries),
+                other => other?,
+            };
+            let page: api::ListPage = api::parse(&response.body, "listing")?;
+            entries.extend(page.entries);
+            if !page.has_more {
+                return Ok(entries);
+            }
+            url = api::LIST_CONTINUE;
+            body = api::cursor_arg(&page.cursor);
+        }
+        Err(SyncError::Protocol("listing never ends".to_owned()))
+    }
+
+    /// Whether the file `path` is there, without downloading it. Only being offline or
+    /// signed out is an error: a file that cannot be looked at counts as absent.
+    fn exists(&mut self, path: &str) -> Result<bool, SyncError> {
+        match self.rpc(api::METADATA, &api::metadata_arg(path), path) {
+            Ok(response) => Ok(api::is_file(&response.body)),
+            Err(err @ (SyncError::Offline(_) | SyncError::Auth)) => Err(err),
+            Err(_) => Ok(false),
+        }
+    }
+
     /// Calls a JSON endpoint and checks the status.
     fn rpc(&mut self, url: &str, body: &str, path: &str) -> Result<HttpResponse, SyncError> {
         let response = self.call(
@@ -103,35 +139,26 @@ impl<H> fmt::Debug for DropboxRemote<H> {
 
 impl<H: Http> Remote for DropboxRemote<H> {
     fn list(&mut self) -> Result<Vec<RemoteEntry>, RemoteError> {
-        let mut url = api::LIST;
-        let mut body = api::list_arg();
-        let mut entries = Vec::new();
-        for _ in 0..MAX_PAGES {
-            let response = match self.rpc(url, &body, "") {
-                Err(SyncError::NotFound(_)) if url == api::LIST => return Ok(entries),
-                other => other?,
-            };
-            let page: api::ListPage = api::parse(&response.body, "listing")?;
-            entries.extend(api::files(page.entries));
-            if !page.has_more {
-                return Ok(entries);
+        let mut found = api::files(self.entries(&format!("/{FORMAT_DIR}"), true)?);
+        let (root_header, headers) = api::others(self.entries("", false)?);
+        found.extend(root_header);
+        for header in headers {
+            if self.exists(&format!("/{header}"))? {
+                found.push(RemoteEntry::unreadable(header));
             }
-            url = api::LIST_CONTINUE;
-            body = api::cursor_arg(&page.cursor);
         }
-        Err(SyncError::Protocol("listing never ends".to_owned()))
+        Ok(found)
     }
 
     /// A download Dropbox refuses or answers oddly is `Unreadable`: that one file waits.
     fn get(&mut self, path: &str) -> Result<(Vec<u8>, String), RemoteError> {
         let arg = api::download_arg(path);
         let response = self.call(api::DOWNLOAD, &[("Dropbox-API-Arg", &arg)], &[])?;
-        let only_this = |err| {
-            if matches!(err, SyncError::Protocol(_)) {
-                SyncError::Unreadable(path.to_owned())
-            } else {
-                err
+        let only_this = |err: SyncError| {
+            if let SyncError::Protocol(reason) = &err {
+                return SyncError::unreadable(path, reason);
             }
+            err
         };
         let response = api::check(response, path).map_err(only_this)?;
         let meta = response

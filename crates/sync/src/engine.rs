@@ -14,6 +14,8 @@ mod steps;
 #[cfg(test)]
 mod blocked_tests;
 #[cfg(test)]
+mod failed_tests;
+#[cfg(test)]
 mod fault_tests;
 #[cfg(test)]
 mod header_tests;

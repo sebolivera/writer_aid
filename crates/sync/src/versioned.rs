@@ -4,7 +4,7 @@
 //! of its own. A build only ever lists, reads and writes inside its folder, so builds of
 //! other formats never see its files, and it never touches theirs. It does notice them.
 
-use crate::error::RemoteError;
+use crate::error::{RemoteError, SyncError};
 use crate::layout::HEADER;
 use crate::remote::{Expect, Remote, RemoteEntry};
 
@@ -39,17 +39,44 @@ pub fn placed(path: &str) -> String {
     format!("{FORMAT_DIR}/{path}")
 }
 
-/// Whether the place path `path` is the header of a vault of another format.
+/// Whether `folder`, a folder at the root of a place, is the folder of another format:
+/// `v` or `V`, then a whole number from 1 up without leading zeros, other than ours.
+/// So `V3` is one, and `v2`, `V2`, `v02`, `v2x` and `v0` are not.
+pub(crate) fn other_folder(folder: &str) -> bool {
+    let Some(number) = folder.strip_prefix(['v', 'V']) else {
+        return false;
+    };
+    let whole = number.bytes().all(|byte| byte.is_ascii_digit());
+    let numbered = whole && !number.is_empty() && !number.starts_with('0');
+    numbered && !folder.eq_ignore_ascii_case(FORMAT_DIR)
+}
+
+/// Whether the place path `path` is the header of a vault of another format: `vault.json`
+/// at the root (format 1), or in the folder of another format ([`other_folder`]).
 pub(crate) fn other_header(path: &str) -> bool {
     match path.split_once('/') {
         None => path == HEADER,
-        Some((folder, rest)) => {
-            let numbered = folder.strip_prefix('v').is_some_and(|number| {
-                !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
-            });
-            numbered && folder != FORMAT_DIR && rest == HEADER
-        },
+        Some((folder, rest)) => rest == HEADER && other_folder(folder),
     }
+}
+
+/// `err` about the place path of `path`, renamed to the vault path `path`, so the engine
+/// can tell it is about that one file.
+fn unplaced(err: RemoteError, path: &str) -> RemoteError {
+    if let SyncError::Unreadable {
+        reason,
+        path: _place,
+    } = &err
+    {
+        return SyncError::unreadable(path, reason);
+    }
+    if let SyncError::Conflict(_place) = &err {
+        return SyncError::conflict(path);
+    }
+    if let SyncError::NotFound(_place) = &err {
+        return SyncError::not_found(path);
+    }
+    err
 }
 
 impl<R: Remote> Remote for Versioned<R> {
@@ -65,22 +92,67 @@ impl<R: Remote> Remote for Versioned<R> {
     }
 
     fn get(&mut self, path: &str) -> Result<(Vec<u8>, String), RemoteError> {
-        self.inner.get(&placed(path))
+        self.inner
+            .get(&placed(path))
+            .map_err(|err| unplaced(err, path))
     }
 
     fn put(&mut self, path: &str, bytes: &[u8], expect: &Expect) -> Result<String, RemoteError> {
-        self.inner.put(&placed(path), bytes, expect)
+        let put = self.inner.put(&placed(path), bytes, expect);
+        put.map_err(|err| unplaced(err, path))
     }
 
     fn delete(&mut self, path: &str, rev: &str) -> Result<(), RemoteError> {
-        self.inner.delete(&placed(path), rev)
+        let deleted = self.inner.delete(&placed(path), rev);
+        deleted.map_err(|err| unplaced(err, path))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{Versioned, other_header};
-    use crate::{Expect, MemoryRemote, Remote as _};
+    use crate::{Expect, MemoryRemote, Remote, RemoteEntry, RemoteError, SyncError};
+
+    /// A place that refuses every file, naming it by its place path.
+    struct Refusing;
+
+    impl Remote for Refusing {
+        fn list(&mut self) -> Result<Vec<RemoteEntry>, RemoteError> {
+            Ok(Vec::new())
+        }
+
+        fn get(&mut self, path: &str) -> Result<(Vec<u8>, String), RemoteError> {
+            Err(SyncError::unreadable(path, "HTTP 400"))
+        }
+
+        fn put(&mut self, path: &str, _: &[u8], _: &Expect) -> Result<String, RemoteError> {
+            Err(SyncError::conflict(path))
+        }
+
+        fn delete(&mut self, path: &str, _: &str) -> Result<(), RemoteError> {
+            Err(SyncError::not_found(path))
+        }
+    }
+
+    #[test]
+    fn errors_name_vault_paths_so_one_file_can_wait() {
+        let mut ours = Versioned::new(Refusing);
+        let got = ours.get("pages/a.wa");
+        assert!(
+            matches!(&got, Err(SyncError::Unreadable { path, reason: _reason }) if path == "pages/a.wa"),
+            "{got:?}"
+        );
+        let put = ours.put("vault.json", b"x", &Expect::Absent);
+        assert!(
+            matches!(&put, Err(SyncError::Conflict(path)) if path == "vault.json"),
+            "{put:?}"
+        );
+        let gone = ours.delete("pages/a.wa", "1");
+        assert!(
+            matches!(&gone, Err(SyncError::NotFound(path)) if path == "pages/a.wa"),
+            "{gone:?}"
+        );
+    }
 
     #[test]
     fn only_this_formats_folder_is_used_and_other_vaults_are_noticed() {
@@ -106,15 +178,23 @@ mod tests {
             "vault.json",
             "v1/vault.json",
             "v3/vault.json",
+            "V3/vault.json",
             "v10/vault.json",
         ] {
             assert!(other_header(other), "{other}");
         }
         for not in [
             "v2/vault.json",
+            "V2/vault.json",
             "v2/pages/x.wa",
+            "v3/pages/x.wa",
+            "v2x/vault.json",
+            "v02/vault.json",
+            "v0/vault.json",
+            "v+3/vault.json",
             "vx/vault.json",
             "v/vault.json",
+            "v3/v4/vault.json",
         ] {
             assert!(!other_header(not), "{not}");
         }

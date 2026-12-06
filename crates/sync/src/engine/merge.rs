@@ -1,5 +1,6 @@
 //! Objects both sides hold.
 
+use super::objects::{fail, only_this};
 use super::plan::{Plan, plan};
 use super::sink::{Content, Standing};
 use super::steps::{agree, fetch, install, send};
@@ -29,6 +30,7 @@ pub(super) fn merge(
     }
     match decide(round, path, &mine, &theirs, standing(round, path, edited)) {
         Plan::Wait => skip(round, path),
+        Plan::Damaged => fail(round, path),
         Plan::Theirs => install(round, path, &theirs, rev)?,
         Plan::Ours => send(round, path, &mine, rev)?,
         Plan::KeepOurs => {
@@ -93,7 +95,8 @@ pub(super) enum Kept {
     There,
 }
 
-/// Keeps a version of `path`, replaced by `instead`, and says how safe it is now.
+/// Keeps a version of `path`, replaced by `instead`, and says how safe it is now. A copy
+/// that cannot be read on one side is named as failed, and `path` waits.
 ///
 /// Looking at the remote lets the writer in, so the copy is kept again afterwards. For the
 /// same reason the caller has to check that our file is [`still`] there before replacing it.
@@ -106,7 +109,14 @@ pub(super) fn keep(
     match round.sink.keep(path, version, instead) {
         Ok(None) => Ok(Kept::There),
         Ok(Some(copy)) => {
-            let found = there(round, &copy)?;
+            let found = match there(round, &copy) {
+                Err(err) if only_this(&err, &copy) => {
+                    fail(round, &copy);
+                    skip(round, path);
+                    return Ok(Kept::Not);
+                },
+                found => found?,
+            };
             let again = round.sink.keep(path, version, instead);
             let unchanged = again.is_ok_and(|again| again == Some(copy));
             let state = match found {

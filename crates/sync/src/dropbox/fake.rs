@@ -7,7 +7,9 @@ use std::rc::Rc;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 
-use super::api::{DELETE, DOWNLOAD, LIST, LIST_CONTINUE, TOKEN, UPLOAD};
+mod listing;
+
+use super::api::{DELETE, DOWNLOAD, LIST, LIST_CONTINUE, METADATA, TOKEN, UPLOAD};
 use crate::encode::{base64url, header_json};
 use crate::{Http, HttpResponse, SyncError};
 
@@ -37,6 +39,10 @@ pub(super) struct Server {
     pub(super) grants: u32,
     /// URLs requested so far, with their lowercase headers.
     pub(super) requests: Vec<(String, BTreeMap<String, String>)>,
+    /// Folders listed so far, and whether recursively.
+    pub(super) lists: Vec<(String, bool)>,
+    /// Paths whose metadata was asked for so far.
+    pub(super) probes: Vec<String>,
     writes: u64,
 }
 
@@ -96,13 +102,13 @@ impl Server {
         }
         let content_type = headers.get("content-type").map(String::as_str);
         match url {
-            LIST | LIST_CONTINUE | DELETE => {
+            LIST | LIST_CONTINUE | DELETE | METADATA => {
                 assert_eq!(content_type, Some("application/json"), "JSON endpoint");
                 let arg: Value = serde_json::from_slice(body).unwrap();
                 match url {
-                    LIST => self.list(&arg, 0),
                     DELETE => self.delete(&arg),
-                    _ => self.list(&arg, arg["cursor"].as_str().unwrap().parse().unwrap()),
+                    METADATA => listing::metadata(self, &arg),
+                    _ => listing::list(self, &arg),
                 }
             },
             DOWNLOAD => {
@@ -118,29 +124,6 @@ impl Server {
             },
             other => panic!("unexpected endpoint {other}"),
         }
-    }
-
-    fn list(&self, arg: &Value, start: usize) -> HttpResponse {
-        if start == 0 {
-            assert_eq!(arg["path"], "", "the whole App folder");
-            assert_eq!(arg["recursive"], true, "recursive listing");
-        }
-        let folder = json!({".tag": "folder", "name": "pages", "path_display": "/pages"});
-        let files = self.files.iter().map(|(path, (bytes, rev))| {
-            json!({".tag": "file", "path_display": path, "path_lower": path.to_lowercase(),
-                "rev": rev, "size": bytes.len(), "content_hash": "unused"})
-        });
-        let entries: Vec<Value> = if self.files.is_empty() {
-            Vec::new()
-        } else {
-            std::iter::once(folder).chain(files).collect()
-        };
-        let end = (start + PAGE_SIZE).min(entries.len());
-        let page = &entries[start..end];
-        reply(
-            200,
-            &json!({"entries": page, "cursor": end.to_string(), "has_more": end < entries.len()}),
-        )
     }
 
     fn download(&self, arg: &Value) -> HttpResponse {
@@ -233,7 +216,7 @@ impl Server {
     }
 }
 
-fn reply(status: u16, body: &Value) -> HttpResponse {
+pub(super) fn reply(status: u16, body: &Value) -> HttpResponse {
     HttpResponse {
         status,
         headers: BTreeMap::new(),

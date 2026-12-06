@@ -20,10 +20,15 @@ pub enum SyncError {
     /// The remote refused the credentials; the user has to connect again.
     #[error("remote refused the credentials")]
     Auth,
-    /// The remote refuses to give this one file at this vault-relative path, as Dropbox
-    /// does for a file it restricts. The other files can still sync.
-    #[error("remote file cannot be downloaded: {0}")]
-    Unreadable(String),
+    /// The remote refuses to give this one file, as Dropbox does for a file it restricts.
+    /// The other files can still sync.
+    #[error("remote file cannot be downloaded: {path} ({reason})")]
+    Unreadable {
+        /// Its vault-relative path.
+        path: String,
+        /// Why, as the remote put it: a status or error tag, never file contents.
+        reason: String,
+    },
     /// The remote answered something this client does not understand.
     #[error("unexpected remote response: {0}")]
     Protocol(String),
@@ -68,6 +73,14 @@ impl SyncError {
     /// A [`SyncError::State`] for the state file `path`.
     pub(crate) fn state(path: &Path) -> Self {
         Self::State(file_name(path))
+    }
+
+    /// A [`SyncError::Unreadable`] for `path`.
+    pub fn unreadable(path: &str, reason: &str) -> Self {
+        Self::Unreadable {
+            path: path.to_owned(),
+            reason: reason.to_owned(),
+        }
     }
 
     /// A [`SyncError::Conflict`] for `path`.

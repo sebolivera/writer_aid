@@ -7,13 +7,16 @@ use serde_json::Value;
 use crate::encode::header_json;
 use crate::error::SyncError;
 use crate::http::HttpResponse;
+use crate::layout::HEADER;
 use crate::remote::{Expect, RemoteEntry};
+use crate::versioned::other_folder;
 
 pub(super) const LIST: &str = "https://api.dropboxapi.com/2/files/list_folder";
 pub(super) const LIST_CONTINUE: &str = "https://api.dropboxapi.com/2/files/list_folder/continue";
 pub(super) const DOWNLOAD: &str = "https://content.dropboxapi.com/2/files/download";
 pub(super) const UPLOAD: &str = "https://content.dropboxapi.com/2/files/upload";
 pub(super) const DELETE: &str = "https://api.dropboxapi.com/2/files/delete_v2";
+pub(super) const METADATA: &str = "https://api.dropboxapi.com/2/files/get_metadata";
 pub(super) const TOKEN: &str = "https://api.dropboxapi.com/oauth2/token";
 
 /// One page of a folder listing.
@@ -64,14 +67,51 @@ fn dropbox_path(path: &str) -> Value {
     Value::String(format!("/{path}"))
 }
 
-/// Body of the first listing request: the whole App folder.
-pub(super) fn list_arg() -> String {
+/// Body of the first listing request of the folder `path` (`""`: the App folder).
+pub(super) fn list_arg(path: &str, recursive: bool) -> String {
     let fields = [
-        ("path", Value::from("")),
-        ("recursive", Value::Bool(true)),
+        ("path", Value::from(path)),
+        ("recursive", Value::Bool(recursive)),
         ("include_deleted", Value::Bool(false)),
     ];
     object(fields).to_string()
+}
+
+/// Body of a metadata request for the App-folder path `path`.
+pub(super) fn metadata_arg(path: &str) -> String {
+    object([("path", Value::from(path))]).to_string()
+}
+
+/// Whether a metadata reply describes a file; an odd reply does not.
+pub(super) fn is_file(body: &[u8]) -> bool {
+    #[derive(Deserialize)]
+    struct Tagged {
+        #[serde(rename = ".tag")]
+        tag: String,
+    }
+    parse::<Tagged>(body, "metadata").is_ok_and(|meta| meta.tag == "file")
+}
+
+/// Of the entries at the top of the App folder: a format 1 header, listed as unreadable,
+/// and the headers that other formats' folders may hold, to look for.
+pub(super) fn others(entries: Vec<Entry>) -> (Option<RemoteEntry>, Vec<String>) {
+    let mut header = None;
+    let mut folders = Vec::new();
+    for entry in entries {
+        let Some(name) = entry
+            .path_lower
+            .as_deref()
+            .and_then(|path| path.strip_prefix('/'))
+        else {
+            continue;
+        };
+        if entry.tag == "file" && name == HEADER {
+            header = Some(RemoteEntry::unreadable(HEADER.to_owned()));
+        } else if entry.tag == "folder" && other_folder(name) {
+            folders.push(format!("{name}/{HEADER}"));
+        }
+    }
+    (header, folders)
 }
 
 /// Body of a follow-up listing request.
@@ -146,8 +186,27 @@ pub(super) fn check(response: HttpResponse, path: &str) -> Result<HttpResponse, 
         200..=299 => Ok(response),
         409 => Err(endpoint_error(&response.body, path)),
         401 | 403 => Err(SyncError::Auth),
+        400 => Err(SyncError::Protocol(format!(
+            "HTTP 400: {}",
+            said(&response.body)
+        ))),
         status => Err(status_error(status)),
     }
+}
+
+/// The start of a plain-text error reply, kept to letters, digits and a few signs: the
+/// server's words, never file contents.
+pub(super) fn said(body: &[u8]) -> String {
+    let text = String::from_utf8_lossy(body.get(..160).unwrap_or(body));
+    text.chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || " _/\"':.,-()".contains(ch) {
+                ch
+            } else {
+                ' '
+            }
+        })
+        .collect()
 }
 
 /// Rate limits and server errors are `Offline`; other statuses are `Protocol` errors.

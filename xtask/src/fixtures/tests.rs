@@ -9,7 +9,7 @@ use super::{CODE, FOLDER, audit};
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 /// A temporary repository, removed when dropped.
-struct Repo(PathBuf);
+pub(super) struct Repo(pub(super) PathBuf);
 
 impl Drop for Repo {
     fn drop(&mut self) {
@@ -17,7 +17,7 @@ impl Drop for Repo {
     }
 }
 
-fn git_in(dir: &Path, args: &[&str]) {
+pub(super) fn git_in(dir: &Path, args: &[&str]) {
     let status = Command::new("git")
         .args([
             "-c",
@@ -38,7 +38,7 @@ fn git_in(dir: &Path, args: &[&str]) {
     assert!(status.success(), "git {args:?}");
 }
 
-fn empty_dir(what: &str) -> Repo {
+pub(super) fn empty_dir(what: &str) -> Repo {
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir =
         std::env::temp_dir().join(format!("xtask-fixtures-{}-{what}-{n}", std::process::id()));
@@ -47,13 +47,13 @@ fn empty_dir(what: &str) -> Repo {
     Repo(dir)
 }
 
-fn put(repo: &Repo, rel: &str, text: &str) {
+pub(super) fn put(repo: &Repo, rel: &str, text: &str) {
     let file = repo.0.join(rel);
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     crate::util::write_atomic(&file, text.as_bytes()).unwrap();
 }
 
-fn code(pins: &[(&str, &str)]) -> String {
+pub(super) fn code(pins: &[(&str, &str)]) -> String {
     let lines: Vec<String> = pins
         .iter()
         .map(|(name, hash)| format!("    (\n        \"{name}\",\n        \"{hash}\",\n    ),\n"))
@@ -63,13 +63,13 @@ fn code(pins: &[(&str, &str)]) -> String {
     format!("//! code\nconst RELEASED: [(&str, &str); {count}] = [\n{lines}];\n")
 }
 
-fn commit(repo: &Repo, message: &str) {
+pub(super) fn commit(repo: &Repo, message: &str) {
     git_in(&repo.0, &["add", "-A"]);
     git_in(&repo.0, &["commit", "-q", "-m", message]);
 }
 
 /// A repository whose first commit releases fixture `f-a` with two files and its pin.
-fn released() -> Repo {
+pub(super) fn released() -> Repo {
     let repo = empty_dir("repo");
     git_in(&repo.0, &["init", "-q", "-b", "main"]);
     put(&repo, "README", "x\n");
@@ -86,7 +86,7 @@ fn released() -> Repo {
     repo
 }
 
-fn fails(repo: &Repo, needle: &str) {
+pub(super) fn fails(repo: &Repo, needle: &str) {
     let err = audit(&repo.0).expect_err("the gate must fail");
     assert!(err.contains(needle), "{needle:?} not in {err:?}");
 }

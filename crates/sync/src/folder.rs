@@ -10,14 +10,16 @@ use crate::encode::content_hash;
 use crate::error::{RemoteError, SyncError};
 use crate::layout;
 use crate::remote::{Expect, Remote, RemoteEntry};
-use crate::versioned::{FORMAT_DIR, other_header};
+use crate::versioned::{FORMAT_DIR, other_folder};
 
 /// A [`Remote`] in a local folder. Revisions are SHA-256 content hashes.
 ///
-/// Lists the folder itself, its layout folders and those of the format folder
-/// ([`FORMAT_DIR`]), skipping hidden files such as sync-tool temporaries. Files it cannot
-/// read are listed as unreadable; other formats' headers are listed without being read. Checks of
-/// `Expect` cannot be atomic against an outside tool.
+/// Lists only the format folder ([`FORMAT_DIR`]) and its layout folders, skipping hidden
+/// files such as sync-tool temporaries; files it cannot read are listed as unreadable.
+/// Headers of other formats are only looked for, never read, and listed as unreadable;
+/// nothing else of the root or of other formats' folders is opened, and no link is followed:
+/// a linked format folder is refused with [`SyncError::Protocol`], changing nothing.
+/// Checks of `Expect` cannot be atomic against an outside tool.
 /// The root must exist and is never created: without it every call is
 /// [`SyncError::Vanished`], since it may be an unplugged drive.
 #[derive(Debug, Clone)]
@@ -31,10 +33,19 @@ impl FolderRemote {
         Self { root: root.into() }
     }
 
-    /// Fails when the root folder is missing.
+    /// Fails when the root folder is missing, or when the format folder is a link.
     fn present(&self) -> Result<(), SyncError> {
         match fs::metadata(&self.root) {
-            Ok(meta) if meta.is_dir() => Ok(()),
+            Ok(meta) if meta.is_dir() => {
+                let linked = fs::symlink_metadata(self.root.join(FORMAT_DIR))
+                    .is_ok_and(|link| link.is_symlink());
+                if linked {
+                    return Err(SyncError::Protocol(format!(
+                        "{FORMAT_DIR} is a link, which is not followed"
+                    )));
+                }
+                Ok(())
+            },
             Ok(_) => Err(SyncError::Vanished),
             Err(err) if err.kind() == io::ErrorKind::NotFound => Err(SyncError::Vanished),
             Err(err) => Err(SyncError::io(&self.root, err)),
@@ -111,17 +122,29 @@ fn collect(folder: &Path, prefix: &str, out: &mut Vec<RemoteEntry>) -> Result<()
     Ok(())
 }
 
-/// The headers of other formats' folders (`v1/`, `v3/`…), listed without being read.
+/// Whether `file` is a file, without following a link to one.
+fn plain_file(file: &Path) -> bool {
+    fs::symlink_metadata(file).is_ok_and(|meta| meta.is_file())
+}
+
+/// The headers of other formats: `vault.json` at the root, and in other formats' folders
+/// (`v1/`, `v3/`…). Looked for, never read; links are not followed.
 fn other_formats(root: &Path, out: &mut Vec<RemoteEntry>) -> Result<(), SyncError> {
+    if plain_file(&root.join(layout::HEADER)) {
+        out.push(RemoteEntry::unreadable(layout::HEADER.to_owned()));
+    }
     let entries = fs::read_dir(root).map_err(|err| SyncError::io(root, err))?;
     for entry in entries {
         let entry = entry.map_err(|err| SyncError::io(root, err))?;
         let Ok(name) = entry.file_name().into_string() else {
             continue;
         };
-        let path = format!("{name}/{}", layout::HEADER);
-        if other_header(&path) && root.join(&path).is_file() {
-            out.push(RemoteEntry::unreadable(path));
+        let folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
+        if folder && other_folder(&name) && plain_file(&entry.path().join(layout::HEADER)) {
+            out.push(RemoteEntry::unreadable(format!(
+                "{name}/{}",
+                layout::HEADER
+            )));
         }
     }
     Ok(())
@@ -131,12 +154,11 @@ impl Remote for FolderRemote {
     fn list(&mut self) -> Result<Vec<RemoteEntry>, RemoteError> {
         self.present()?;
         let mut entries = Vec::new();
-        for prefix in [String::new(), format!("{FORMAT_DIR}/")] {
-            let folder = layout::local_file(&self.root, &prefix);
-            collect(&folder, &prefix, &mut entries)?;
-            for dir in layout::DIRS {
-                collect(&folder.join(dir), &format!("{prefix}{dir}/"), &mut entries)?;
-            }
+        let prefix = format!("{FORMAT_DIR}/");
+        let folder = self.root.join(FORMAT_DIR);
+        collect(&folder, &prefix, &mut entries)?;
+        for dir in layout::DIRS {
+            collect(&folder.join(dir), &format!("{prefix}{dir}/"), &mut entries)?;
         }
         other_formats(&self.root, &mut entries)?;
         Ok(entries)

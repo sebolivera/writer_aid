@@ -15,7 +15,8 @@ flowchart LR
 | 3 App & UI | workspace service, Tauri shell, Leptos screens | done |
 | 4 Android | APK, hardening, emulator run | done |
 | 5 Review loop | visual, docs, security, code-review agents | done |
-| 6 Tour | slide deck with desktop + phone screenshots | todo |
+| 6 Tour | slide deck with desktop + phone screenshots | done |
+| 7 Real trial | desktop + phone joined through real Dropbox (2026-12-06) | done |
 
 ## Tiers
 

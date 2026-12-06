@@ -8,7 +8,9 @@ use std::time::Instant;
 use wa_vault::fsx::write_atomic;
 
 use crate::testkit::{Replica, built, page, text};
-use crate::{Expect, FolderRemote, MemoryRemote, Remote, RemoteEntry, SyncError, sync_until};
+use crate::{
+    Expect, FolderRemote, MemoryRemote, Remote, RemoteEntry, SyncError, Versioned, sync_until,
+};
 
 fn mode(file: &Path, bits: u32) {
     fs::set_permissions(file, fs::Permissions::from_mode(bits)).unwrap();
@@ -17,9 +19,10 @@ fn mode(file: &Path, bits: u32) {
 #[test]
 fn an_unreadable_remote_file_is_skipped_named_and_never_taken_as_missing() {
     let dir = tempfile::tempdir().unwrap();
-    let place = dir.path().join("place");
-    fs::create_dir_all(&place).unwrap();
-    let mut remote = FolderRemote::new(&place);
+    let root = dir.path().join("place");
+    fs::create_dir_all(&root).unwrap();
+    let mut remote = Versioned::new(FolderRemote::new(&root));
+    let place = root.join("v2");
     let mut a = Replica::new(dir.path(), "a");
     a.edit(&page(1), "one");
     a.edit(&page(2), "two");
@@ -77,7 +80,7 @@ impl Remote for OneBroken {
 
     fn get(&mut self, path: &str) -> Result<(Vec<u8>, String), SyncError> {
         if path == page(1) {
-            return Err(SyncError::Unreadable(path.to_owned()));
+            return Err(SyncError::unreadable(path, "restricted"));
         }
         self.0.get(path)
     }

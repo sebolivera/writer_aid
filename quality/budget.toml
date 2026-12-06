@@ -9,11 +9,11 @@ unsafe = 0
 manifest_allows = 5
 
 [deny]
-advisory_ignores = 7
+advisory_ignores = 6
 bans_skips = 0
 
 [vet]
-exemptions = 506
+exemptions = 507
 trusted = 0
 
 [typos]

@@ -37,11 +37,15 @@ Sync with Dropbox: [Dropbox setup](docs/guides/dropbox-setup.md). Android: [buil
 
 ## Status
 
-Version 0.1 is in progress. See the [roadmap](docs/plan/ROADMAP.md) and [backlog](docs/plan/backlog-v0.1.md). Version 0.2 items (biometric unlock, sealed inbox, WebDAV, and others) are listed in [backlog v0.2](docs/plan/backlog-v0.2.md).
+Version 0.1 is done: desktop and Android, synced through Dropbox, tried on real devices. See the [roadmap](docs/plan/ROADMAP.md) and [backlog](docs/plan/backlog-v0.1.md). Version 0.2 items (biometric unlock, sealed inbox, WebDAV, and others) are listed in [backlog v0.2](docs/plan/backlog-v0.2.md).
 
 ## Screenshots
 
-<!-- screenshots added after the tour -->
+| Desktop | Phone |
+|---|---|
+| ![A scene open in the editor, with the binder and details](docs/tour/img/page-light-desktop.png) | ![The desk in dark mode: bridge note, week, inbox](docs/tour/img/desk-dark-phone.png) |
+
+The full tour, with every screen: [docs/tour/index.html](docs/tour/index.html). All text shown is demo data.
 
 ## Docs
 
@@ -52,4 +56,4 @@ Version 0.1 is in progress. See the [roadmap](docs/plan/ROADMAP.md) and [backlog
 | Add a feature | [CONTRIBUTING](CONTRIBUTING.md) |
 | Rules for AI agents | [AGENTS.md](AGENTS.md) |
 
-Licensed MIT OR Apache-2.0.
+Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

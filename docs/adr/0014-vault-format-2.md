@@ -13,8 +13,10 @@
   A build lists, reads and writes only its own folder, so the format 1 build of `4344034`
   never sees format 2 files, and format 2 never touches its. **Format 3 uses `v3/`**, and
   so on: a new format never shares a folder with an old one. A `vault.json` of another
-  format in the place (at its root, or in another `vN/`) is neither used nor changed; the
-  writer is told (`SyncStatus.other_versions`), and joining a place with only that is refused.
+  format in the place (at its root, or in another `vN/`: `v` or `V` and a number without
+  leading zeros, so `V3` but not `v02`) is only looked for, never read, used or changed;
+  links are not followed. The writer is told (`SyncStatus.other_versions`), and joining a
+  place with only that is refused. Only `v2/` is listed, so another format cannot stop it.
 - **A new place gets `vault.json` first**, then the objects. A place is claimed for one vault
   before anything else arrives, and a cut first upload leaves no objects without a header.
   The cost: a device joining at that moment opens a vault with fewer pages, and gets the
@@ -35,8 +37,9 @@
 - **Golden fixtures:** vaults written by each release that changes what is stored are
   committed, and every later release must open all of them. They are only ever added: the
   hash of each one's manifest lines is pinned in code (`RELEASED`), and `cargo xtask
-  fixtures` (in CI, full history) fails if a fixture file differs from the commit that
-  first added it, or a pin changed or left `RELEASED`.
+  fixtures` (in CI, every commit and merge parent) fails if any commit but the first
+  changes a fixture file, its manifest lines or its pin, or a pin left `RELEASED`. A
+  rewritten first commit cannot be seen locally: protect `main` once it is hosted.
 - **A migration**, when one is first needed: never in place without a checked backup, can
   be stopped and resumed at any point, is tested from every fixture, and starts only once
   all devices have the new app. It writes to a fresh sync location. None is built now.
