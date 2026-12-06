@@ -15,6 +15,8 @@ use crate::error::AppError;
 const MAX_FILES: usize = 20_000;
 /// Size of one file read, at most.
 const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
+/// Size of all files read in one import, at most.
+const MAX_TOTAL_BYTES: u64 = 512 * 1024 * 1024;
 /// How deep folders are followed.
 const MAX_DEPTH: usize = 32;
 
@@ -25,10 +27,17 @@ pub(crate) struct Folder {
     pub(crate) files: Vec<(String, String)>,
     /// Files that could not be read, with fixed-word reasons.
     pub(crate) skipped: Vec<SkippedFile>,
+    /// Bytes read so far.
+    bytes: u64,
 }
 
 /// Reads the export at `root`, which must be a folder.
 pub(crate) fn read_folder(root: &Path) -> Result<Folder, AppError> {
+    read_within(root, MAX_TOTAL_BYTES)
+}
+
+/// Reads the export at `root`; refuses it if its files hold more than `max_total` bytes.
+fn read_within(root: &Path, max_total: u64) -> Result<Folder, AppError> {
     if !fs::symlink_metadata(root).is_ok_and(|meta| meta.is_dir()) {
         return Err(AppError::invalid("choose a folder that holds an export"));
     }
@@ -51,7 +60,7 @@ pub(crate) fn read_folder(root: &Path) -> Result<Folder, AppError> {
             if kind.is_dir() && depth < MAX_DEPTH {
                 todo.push((entry.path(), format!("{relative}/"), depth + 1));
             } else if !kind.is_dir() && wanted(&relative) {
-                read_one(&mut folder, &entry.path(), relative)?;
+                read_one(&mut folder, &entry.path(), relative, max_total)?;
             }
         }
     }
@@ -66,7 +75,12 @@ fn wanted(relative: &str) -> bool {
             .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
 }
 
-fn read_one(folder: &mut Folder, path: &Path, relative: String) -> Result<(), AppError> {
+fn read_one(
+    folder: &mut Folder,
+    path: &Path,
+    relative: String,
+    max_total: u64,
+) -> Result<(), AppError> {
     if folder.files.len() >= MAX_FILES {
         return Err(AppError::invalid(
             "that folder holds too many files to import",
@@ -78,6 +92,14 @@ fn read_one(folder: &mut Folder, path: &Path, relative: String) -> Result<(), Ap
     } else {
         match fs::read(path).map(String::from_utf8) {
             Ok(Ok(text)) => {
+                folder.bytes = folder
+                    .bytes
+                    .saturating_add(u64::try_from(text.len()).unwrap_or(u64::MAX));
+                if folder.bytes > max_total {
+                    return Err(AppError::invalid(
+                        "that folder holds too much text to import at once",
+                    ));
+                }
                 folder.files.push((relative, text));
                 return Ok(());
             },
@@ -94,7 +116,7 @@ fn read_one(folder: &mut Folder, path: &Path, relative: String) -> Result<(), Ap
 
 #[cfg(test)]
 mod tests {
-    use super::read_folder;
+    use super::{read_folder, read_within};
 
     #[test]
     fn reads_markdown_and_the_manifest_only() {
@@ -126,5 +148,15 @@ mod tests {
             read_folder(&dir.path().join("Bad.md")).is_err(),
             "a file is not a folder"
         );
+    }
+
+    #[test]
+    fn a_folder_too_large_in_total_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["a.md", "b.md"] {
+            wa_vault::fsx::write_atomic(&dir.path().join(name), &[b'x'; 10]).unwrap();
+        }
+        assert!(read_within(dir.path(), 20).is_ok(), "at the limit");
+        assert!(read_within(dir.path(), 19).is_err(), "over it");
     }
 }

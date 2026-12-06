@@ -18,7 +18,7 @@ use crate::tests::Device;
 const TEMPLATE_KEPT: &str = "the vault already has a template for this kind";
 
 /// The export fixtures.
-fn exports() -> Vec<String> {
+pub(super) fn exports() -> Vec<String> {
     let names = fixtures().into_iter();
     names.filter(|name| name.starts_with("export-")).collect()
 }

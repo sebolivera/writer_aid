@@ -10,6 +10,8 @@ pub const EXPORT_FORMAT: u32 = 1;
 
 /// File name of the manifest, at the root of the export folder.
 pub const MANIFEST_FILE: &str = "writer-aid-export.json";
+/// The manifest key holding the format number.
+pub(crate) const FORMAT_KEY: &str = "writer-aid-export";
 
 /// What an export covers.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,5 +1,6 @@
 //! Reads the front matter the export writes: `key: value` lines and `  - item` lists,
-//! values as JSON (a bare word is taken as text, for hand edits).
+//! values as JSON. For hand edits, a bare word is taken as text, `[a, 'b']` as a list,
+//! and a leading byte order mark is skipped.
 
 use std::collections::BTreeMap;
 
@@ -23,6 +24,7 @@ pub(super) struct Front {
 
 /// The front matter of `text` and the body after it; `None` without a `---` block.
 pub(super) fn split(text: &str) -> Option<(Front, &str)> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let rest = text
         .strip_prefix("---\n")
         .or_else(|| text.strip_prefix("---\r\n"))?;
@@ -76,9 +78,7 @@ impl Front {
         match self.values.get(key) {
             None => Ok(Vec::new()),
             Some(Value::List(items)) => items.iter().map(|item| text_of(item)).collect(),
-            Some(Value::Scalar(raw)) => {
-                serde_json::from_str(raw).map_err(|_err| "a list is not valid")
-            },
+            Some(Value::Scalar(raw)) => flow(raw),
         }
     }
 
@@ -110,6 +110,35 @@ impl Front {
             .map(Some)
             .ok_or("a time is not valid")
     }
+}
+
+/// A one-line list: JSON, or YAML's `[a, "b, c", 'd']`.
+fn flow(raw: &str) -> Result<Vec<String>, Why> {
+    if let Ok(items) = serde_json::from_str(raw) {
+        return Ok(items);
+    }
+    let inner = raw
+        .trim()
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'));
+    let inner = inner.ok_or("a list is not valid")?;
+    let mut items = Vec::new();
+    let mut item = String::new();
+    let mut quote: Option<char> = None;
+    for c in inner.chars() {
+        match (quote, c) {
+            (None, ',') => items.push(core::mem::take(&mut item)),
+            (None, '"' | '\'') => quote = Some(c),
+            (Some(open), _) if c == open => quote = None,
+            _ => item.push(c),
+        }
+    }
+    if quote.is_some() {
+        return Err("a list is not valid");
+    }
+    items.push(item);
+    let items = items.iter().map(|word| word.trim().to_owned());
+    Ok(items.filter(|word| !word.is_empty()).collect())
 }
 
 /// A JSON string, or a bare value taken as written (trimmed).

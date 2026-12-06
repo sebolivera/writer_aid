@@ -17,6 +17,10 @@ Restoring a whole vault: create a new vault, then import the backup at the top l
 new vault's own templates win over the backup's (named in the list of files left out).
 Desktop only for now; Android needs folder access first (see below).
 
+An export goes into a new or empty folder, or replaces an earlier export **of the same
+scope** (whole vault over whole vault, the same part over itself). A part is never written
+over a whole backup, nor the other way round: "this folder holds a different backup".
+
 ## Layout (format 1)
 
 ```text
@@ -53,7 +57,14 @@ The body, with [[Port Haven]] and [[Bram Hollis|the captain]] links.
 ```
 
 Values are JSON, which YAML reads the same way. A snapshot file has `snapshot-of` (its page's
-id), `label`, `taken`, `id`, and `writer-aid: {"meta": …}` with the page's metadata then.
+id), `label`, `taken`, `id`, and `writer-aid: {"meta": …}` with the page's metadata then; it
+has no `kind`, which is how it is told from a page. A sheet field whose key the export uses
+(`title`, `id`, `snapshot-of`, … or anything starting `field-`) is shown as `field-<key>`.
+
+**Editing a backup by hand:** edit title, tags, aliases, synopsis, status and body freely
+(a byte order mark, CRLF lines and one-line lists like `tags: [a, "b, c"]` are fine). Sheet
+field values come from the `writer-aid` line: the readable `home: "[[Port Haven]]"` lines
+are for other apps and are ignored on import.
 
 ## What import does
 
@@ -61,7 +72,7 @@ id), `label`, `taken`, `id`, and `writer-aid: {"meta": …}` with the page's met
 flowchart TD
     F["folder: *.md + manifest"] --> R["app: read (hidden, links, non-.md passed over)"]
     R --> P["domain: read_backup — one record per file, or skipped with a reason"]
-    P --> T{"manifest newer than 1?"}
+    P --> T{"manifest missing, damaged or newer than 1?"}
     T -- yes --> X["refused, nothing written"]
     T -- no --> W["workspace: drop templates the vault has, new ids, rebind links"]
     W --> S["write parents first, then snapshots; one encrypted file per page"]
@@ -75,8 +86,16 @@ flowchart TD
 | Every released export fixture imports whole | `wa-app` `tests/golden/export.rs` |
 | No plain text in the app's folder | `wa-app` `tests/import.rs` |
 
+Limits: 20,000 files, 16 MiB a file, 512 MiB in all, 32 folders deep. A parent cycle (a
+hand edit) is cut at its first file, which becomes a top page. Of two templates for one
+kind, the first file by path is kept and the other named.
+
 Known losses: trashed pages are not exported; body links to pages outside an exported part
 become plain text; sheet links to pages the vault does not hold are dropped on import.
+
+**An import cut short** (a failed write, the app closed) keeps the whole pages it wrote,
+parents first. Importing again adds everything again, beside them: look for the report's
+first page and the pages after it, and delete the partial copy before retrying.
 
 ## Change the export format
 

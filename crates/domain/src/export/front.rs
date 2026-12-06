@@ -11,8 +11,9 @@ use crate::links::{LinkTarget, find_links};
 use crate::page::{FieldValue, Page, PageMeta, Status};
 use crate::slug::FieldKey;
 
-/// Keys the page itself fills; a sheet field with one of these keys gets a `field-` prefix.
-const RESERVED: [&str; 12] = [
+/// Keys the export writes for a page or a snapshot; a sheet field with one of these keys, or
+/// one starting with [`FIELD_PREFIX`], is written with that prefix, so no two keys meet.
+const RESERVED: [&str; 15] = [
     "title",
     "kind",
     "status",
@@ -25,7 +26,12 @@ const RESERVED: [&str; 12] = [
     "created",
     "updated",
     data::KEY,
+    super::snapshots::OF_KEY,
+    "label",
+    "taken",
 ];
+/// Prefix of a sheet field whose key the export already uses.
+const FIELD_PREFIX: &str = "field-";
 
 /// Turns page ids into Obsidian links to exported files.
 pub(super) struct Links<'a> {
@@ -133,7 +139,9 @@ fn sheet<'m>(meta: &'m PageMeta, spec: Option<&TemplateSpec>) -> Vec<(String, &'
     fields
         .into_iter()
         .map(|(key, value)| match key.as_str() {
-            reserved if RESERVED.contains(&reserved) => (format!("field-{reserved}"), value),
+            taken if RESERVED.contains(&taken) || taken.starts_with(FIELD_PREFIX) => {
+                (format!("{FIELD_PREFIX}{taken}"), value)
+            },
             plain => (plain.to_owned(), value),
         })
         .collect()
