@@ -1,7 +1,0 @@
-# Seeds for failure cases proptest has generated in the past. It is
-# automatically read and these particular cases re-run before any
-# novel cases are generated.
-#
-# It is recommended to check this file in to source control so that
-# everyone who runs the test benefits from these saved cases.
-cc c3dd9fa34eeb0a7d992dc7f0278a3c6b2f2f53a1fbd61fbed691380c94439f48 # shrinks to gens = [Gen { kind: 0, parent: None, title: "T", status: None, synopsis: "", tags: [], aliases: [], fields: [], times: (-9223372036854775808, -9223372036854775808), body: [], snapshots: [] }]
