@@ -15,3 +15,23 @@ node_modules/
 .env
 .claude/settings.local.json
 .mcp.json
+
+# Vault files never belong in git, except the synthetic golden fixtures.
+*.wa
+*.sealed
+vault.json
+!crates/app/fixtures/golden/**
+
+# Editors and operating systems.
+/.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Leftovers of merges, coverage and mutation runs.
+*.orig
+*.rej
+*.profraw
+lcov.info
+/mutants.out*/

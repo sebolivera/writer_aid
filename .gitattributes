@@ -1,2 +1,30 @@
+# Text is stored with LF everywhere; binaries are never converted or diffed as text.
+* text=auto eol=lf
+
+*.rs diff=rust
+*.md diff=markdown
+*.css diff=css
+*.html diff=html
+*.kt diff=kotlin
+*.kts diff=kotlin
+*.bat text eol=crlf
+
+*.png binary
+*.ico binary
+*.icns binary
+*.jar binary
+*.woff2 binary
+*.wa binary
+*.sealed binary
+
+# Written by tools: collapsed in GitHub diffs and left out of language stats.
+Cargo.lock linguist-generated
+editor/pnpm-lock.yaml linguist-generated
+supply-chain/imports.lock linguist-generated
+**/snapshots/*.snap linguist-generated
+crates/app/gen/** linguist-generated
+crates/ui/assets/fonts/** linguist-vendored
+docs/tour/** linguist-documentation
+
 # Golden fixtures are compared byte for byte.
 crates/app/fixtures/golden/** -text

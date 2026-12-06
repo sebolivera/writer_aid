@@ -55,5 +55,6 @@ The full tour, with every screen: [docs/tour/index.html](docs/tour/index.html). 
 | Why we chose X | [ADRs](docs/adr/) |
 | Add a feature | [CONTRIBUTING](CONTRIBUTING.md) |
 | Rules for AI agents | [AGENTS.md](AGENTS.md) |
+| What changed | [CHANGELOG](CHANGELOG.md) |
 
 Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

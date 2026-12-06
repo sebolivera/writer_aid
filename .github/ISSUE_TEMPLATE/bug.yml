@@ -1,0 +1,42 @@
+name: Bug
+description: Something broke or behaved oddly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        **Never paste writing, titles, a passphrase, the 24 recovery words, a Dropbox code or
+        key, or any file from a vault.** Security problems go to private vulnerability
+        reporting (Security tab), not here.
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options: [Desktop (Linux), Android, Both]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: 0.1.0 or 022e74c
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you did, one step per line.
+    validations:
+      required: true
+  - type: textarea
+    id: seen
+    attributes:
+      label: What happened
+      description: The message on screen, word for word, and log lines that start with `sync failed:`.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected

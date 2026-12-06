@@ -1,0 +1,22 @@
+name: Idea
+description: A feature or an improvement.
+labels: [idea]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do while writing
+      description: The situation, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: How it could look
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Fits the golden rules
+      options:
+        - label: No plaintext on disk, and no file two devices would both edit
+        - label: Already checked docs/plan/backlog-v0.2.md
