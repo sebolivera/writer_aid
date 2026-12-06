@@ -1,19 +1,19 @@
 # wa-app — Tauri shell: session, lock, sync loop
 
 The UI calls one command, `call(Request)`. This crate answers vault, sync, settings and
-folder-export calls and hands every other call to `Workspace::handle`. All logic lives in
+folder export and import calls and hands every other call to `Workspace::handle`. All logic lives in
 `SessionManager`, which never touches Tauri: tests drive it on temporary folders.
 
 | File | What lives there |
 |---|---|
 | `shell/web.rs` | Opens the windows (only the app's origin, no new windows); Dropbox pages in the system browser |
 | `shell.rs` | Tauri glue: plugins (log; opener and dialog from Rust only), `call` on `spawn_blocking`, folder pickers, events, exit and mobile background hooks |
-| `session.rs`, `session/` | `SessionManager` (one `impl`), dispatch; `inner.rs` `Inner`, `Session`; `reply.rs` typed replies, secret calls wiped; `vault.rs` create/unlock/recover/lock; `state.rs` status, settings, idle, workspace calls, export; `unlocked.rs` the open workspace |
+| `session.rs`, `session/` | `SessionManager` (one `impl`), dispatch; `inner.rs` `Inner`, `Session`; `reply.rs` typed replies, secret calls wiped; `vault.rs` create/unlock/recover/lock; `state.rs` status, settings, idle, workspace calls, export, import; `unlocked.rs` the open workspace |
 | `sync.rs`, `sync/` | `RemoteConfig`, status; `calls.rs` connect (`adopt_during`), disconnect; `dropbox.rs` sign-in; `join.rs` header checks, joining rules; `round.rs`; `outcome.rs` pending count, header refresh; `guard.rs` lock hand-off; `sink.rs` answers the engine; `keep.rs` conflict copies; `import.rs` `local/conflicts/` to pages; `peek.rs` decrypting; `token.rs` sealed Dropbox token |
 | `store.rs`, `load.rs` | `VaultStore` (encrypting `Store`: stamps lineage, counts pending writes); reading objects, skipping unreadable ones |
 | `settings.rs` | `settings.json` with this build's defaults (Android debug: privacy shield off, as `PrivacyShield.kt`); auto-lock clamped to 1–60 min on read |
 | `hardening.rs` | ADR 0011: `RLIMIT_CORE` 0 and not dumpable at startup (Linux, Android; Android debug stays dumpable) |
-| `fence.rs`, `paths.rs`, `files.rs`, `export.rs`, `timers.rs`, `clock.rs`, `error.rs` | Dev-vault fence; folders; local JSON and device id; plain-text export; auto-lock and sync threads; time; `AppError` |
+| `fence.rs`, `paths.rs`, `files.rs`, `export.rs`, `import.rs`, `timers.rs`, `clock.rs`, `error.rs` | Dev-vault fence; folders; local JSON and device id; plain-text export; reading a backup folder (`.md` and manifest, no hidden entries or links, 16 MiB a file); auto-lock and sync threads; time; `AppError` |
 
 Folders under `app_data_dir()` (`dev/` inside it in debug builds), all in the format folder
 `v2/` so builds of other formats never see them: `v2/vault/` is the synced,
@@ -26,7 +26,8 @@ encrypted working copy; `v2/local/` holds `device.json`, `settings.json`, `remot
 |---|---|
 | `session.status`, `vault.create/unlock/recover/lock` | create seeds the demo world (debug) or the starter pages |
 | `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/disconnect/unreadable_versions` (`sync.dropbox_console`: shell) | sync works in any state: a new device joins by connecting to a remote that holds a vault, then unlocks |
-| `settings.get/set`, `export.to_folder` | export: new, empty or earlier-export folder (marker `.writer-aid-export` lists the files; stale ones are removed), never in the app data or sync folder; 0600/0700 |
+| `settings.get/set`, `export.to_folder` | export (`export.backup` of the call's scope): new, empty or earlier-export folder (marker `.writer-aid-export` lists the files; stale ones are removed), never in the app data or sync folder; 0600/0700 |
+| `import.from_folder` | reads a backup folder outside the app data into memory, then `import.files`; files it cannot read join the report's skipped list |
 | anything else | the workspace; `Locked` / `NoVault` errors otherwise |
 
 Empty folder path on desktop: native picker (cancel = `Invalid`). Android: folder calls are

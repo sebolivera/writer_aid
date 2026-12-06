@@ -9,6 +9,7 @@
 mod export;
 mod find;
 mod history;
+mod import;
 mod inbox;
 mod organize;
 mod pages;
@@ -21,9 +22,10 @@ mod sync;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-pub use export::{CompileManuscript, ExportMarkdown, ExportToFolder, ExportedFiles};
+pub use export::{CompileManuscript, ExportBackup, ExportMarkdown, ExportToFolder, ExportedFiles};
 pub use find::{LooseEndRow, LooseEnds, SearchText, SearchTitles, TextHit, TitleHit};
 pub use history::{FreezeDraft, ListSnapshots, RestoreSnapshot, SnapshotInfo, TakeSnapshot};
+pub use import::{ImportFiles, ImportFromFolder, ImportReport};
 pub use inbox::{Capture, FileCapture, FileMode, ListInbox};
 pub use organize::{AllTitles, MovePage, PurgePage, RestorePage, TitleEntry, TrashPage};
 pub use pages::{

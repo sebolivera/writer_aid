@@ -123,7 +123,11 @@ mod tests {
 
     fn fixture() -> Pages {
         let templates = starter_templates(NOW).unwrap();
-        let mut pages: Pages = templates.into_iter().map(|page| (page.id, page)).collect();
+        let stable = templates.into_iter().zip(200..).map(|(mut page, number)| {
+            page.id = id(number);
+            (page.id, page)
+        });
+        let mut pages: Pages = stable.collect();
         manuscript(&mut pages);
         wiki(&mut pages);
         pages

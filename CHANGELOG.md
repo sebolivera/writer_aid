@@ -11,6 +11,19 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - Release workflow: every version published on GitHub with RPM, DEB, signed APK, checksums
   and attestations; `cargo xtask bump`; a guide to going back to an older version.
 - Renovate with a 14-day wait and a weekly dependency procedure; Dependabot version updates removed.
+- Plain-text backup: export the whole vault, a page with everything under it, or chosen
+  pages as Markdown with full metadata, snapshots and a manifest; import a backup back as
+  new pages (desktop). The files are not encrypted; the app warns before both.
+
+### Changed
+
+- The Markdown export's front matter also carries `id`, `parent`, `rank`, `created`,
+  `updated` and `writer-aid` (exact values); bodies get no added final newline.
+
+### Data safety
+
+- The export layout is format 1 (`writer-aid-export.json`), with a golden fixture every
+  release must import ([ADR 0015](docs/adr/0015-plaintext-backup-format.md)).
 
 ## 0.1.0 — 2026-12-06
 

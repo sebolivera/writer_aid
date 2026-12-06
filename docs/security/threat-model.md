@@ -35,7 +35,7 @@ pages in the system browser: the sign-in and the fixed App Console. The UI can o
 | Coding agents and same-user processes | partly | dev-vault fence, key never in files or env, agents denied vault path, no core dumps, auto-lock | a determined same-user process can read RAM |
 | Lost or stolen phone | yes | auto-lock, key wiped on lock, revoke Dropbox token | unlocked and seized device |
 | Weak passphrase | yes | Argon2id (m=64 MiB, t=3), diceware advice | offline guessing on stolen ciphertext |
-| Losing the work | yes (likeliest) | 24-word recovery phrase, no deletion by absence ([ADR 0012](../adr/0012-missing-is-not-deleted.md)), keep-both conflicts unless [lineage](../adr/0013-page-lineage.md) proves descent, both passphrases, tombstones, plaintext export | lost phrase and passphrase: unrecoverable; text whose last copy is gone; devices with older builds ([limits](../architecture/sync.md#what-is-not-guaranteed)) |
+| Losing the work | yes (likeliest) | 24-word recovery phrase, no deletion by absence ([ADR 0012](../adr/0012-missing-is-not-deleted.md)), keep-both conflicts unless [lineage](../adr/0013-page-lineage.md) proves descent, both passphrases, tombstones, plain-text backup that imports back ([ADR 0015](../adr/0015-plaintext-backup-format.md)) | lost phrase and passphrase: unrecoverable; text whose last copy is gone; devices with older builds ([limits](../architecture/sync.md#what-is-not-guaranteed)) |
 | Dropbox sign-in on a locked device | yes | only the PKCE verifier stays (RAM, 10 min, wiped); finishing needs an unlocked vault | a token obtained as the vault locks, or in a join, stays in RAM until unlock |
 | Supply chain | yes | [dependency policy](../adr/0007-dependency-policy.md) | zero-day in a trusted crate |
 | Logs and panics leaking text | yes | content-free logging rule, tests with canary strings | new code paths |
@@ -47,6 +47,7 @@ pages in the system browser: the sign-in and the fixed App Console. The UI can o
 - Someone who obtains both the recovery phrase and the vault.
 - Metadata the provider necessarily sees (activity times, sizes, IP).
 - Beta-reader leaks after you export plaintext (watermarks are a later idea).
+- Anyone who can open a plain-text backup folder: it is not encrypted, by the writer's choice.
 
 ## Related
 

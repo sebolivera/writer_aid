@@ -3,6 +3,7 @@
 # `/unlock?join=form|empty|cut|found`: joining, a remote without a vault, a join cut short, found.
 # `?join=code` waits for the Dropbox code. `?join=lost` starts unlocked with Dropbox needing a
 # new sign-in, `?join=paused` with sync stopped at an empty location (`?join=gone`: during a join).
+# `/settings?backup=export|import` opens the plain-text backup dialog.
 # `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`.
 
 [[shot]]
@@ -148,6 +149,42 @@ name = "settings-dark-phone"
 route = "/settings"
 theme = "dark"
 viewport = "phone"
+
+[[shot]]
+name = "backup-export-light-desktop"
+route = "/settings?backup=export"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "backup-export-dark-desktop"
+route = "/settings?backup=export"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "backup-export-light-phone"
+route = "/settings?backup=export"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "backup-export-dark-phone"
+route = "/settings?backup=export"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "backup-import-light-phone"
+route = "/settings?backup=import"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "backup-import-dark-desktop"
+route = "/settings?backup=import"
+theme = "dark"
+viewport = "desktop"
 
 [[shot]]
 name = "unlock-light-desktop"

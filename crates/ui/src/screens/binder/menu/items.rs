@@ -1,4 +1,4 @@
-//! The items of a binder row's menu: new pages, moves and the status dots.
+//! The items of a binder row's menu: new pages, moves, the status dots and the backup.
 
 use std::rc::Rc;
 
@@ -13,7 +13,9 @@ use super::super::actions::{self, Go};
 use super::super::tree::{Row, Step, held, step};
 use super::RowMenu;
 use crate::components::{Icon, aria_bool, status_name};
+use crate::platform;
 use crate::screens::page::text::{kind_name, status_class};
+use crate::screens::settings::backup::Ask;
 use crate::state::AppState;
 
 /// "New scene below", and "New scene inside" a chapter.
@@ -91,6 +93,37 @@ pub fn moves(app: AppState, row: &Row, menu: RwSignal<Option<RowMenu>>) -> impl 
             })
         })
         .collect_view()
+}
+
+/// "Export as plain text…" and "Import a backup here…", where folders can be chosen.
+pub fn backups(
+    row: &Row,
+    menu: RwSignal<Option<RowMenu>>,
+    backup: RwSignal<Option<Ask>>,
+) -> impl IntoView + use<> {
+    let id = row.page.id;
+    let items = [
+        ("ios_share", "Export as plain text…", Ask::Export(Some(id))),
+        ("folder", "Import a backup here…", Ask::Import(Some(id))),
+    ];
+    let buttons = items.map(|(icon, label, ask)| {
+        let pick = move |_| {
+            menu.set(None);
+            backup.set(Some(ask));
+        };
+        view! {
+            <button type="button" role="menuitem" class="wa-menu__item" on:click=pick>
+                <Icon name=icon />
+                {label}
+            </button>
+        }
+    });
+    (!platform::is_android()).then(|| {
+        view! {
+            <hr class="wa-menu__divider" />
+            {buttons.into_iter().collect_view()}
+        }
+    })
 }
 
 /// The four statuses as dots; the current one is pressed.

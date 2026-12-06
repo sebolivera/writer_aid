@@ -7,6 +7,7 @@
 mod device;
 mod export;
 mod ids;
+mod import;
 mod kind;
 mod links;
 mod markers;
@@ -20,11 +21,15 @@ mod time;
 mod words;
 
 pub use device::{BridgeNote, DeviceState, LastOpen, WeekSummary, latest_bridge, week_summary};
-pub use export::{ExportFile, compile_manuscript, export_markdown};
+pub use export::{
+    BackupOptions, EXPORT_FORMAT, ExportFile, ExportManifest, ExportScope, MANIFEST_FILE,
+    compile_manuscript, export_backup, export_markdown,
+};
 pub use ids::{
     DeviceId, DeviceTag, ID_TEXT_LEN, Id, IdError, PageId, PageTag, SnapshotId, SnapshotTag,
     VaultId, VaultTag,
 };
+pub use import::{ReadBackup, ReadPage, ReadSnapshot, SkippedFile, read_backup, rebind};
 pub use kind::{Behavior, FieldDef, FieldType, TemplateSpec, builtin, template_for};
 pub use links::{Link, LinkTarget, find_links, link_markup};
 pub use markers::{LooseEnd, LooseEndKind, loose_ends, strip_comments};

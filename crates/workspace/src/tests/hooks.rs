@@ -15,6 +15,7 @@ fn calls_for_the_app_are_unknown_here() {
         "sync.now",
         "settings.get",
         "export.to_folder",
+        "import.from_folder",
         "nope",
     ] {
         let answer = call(&mut ws, name, Value::Null);

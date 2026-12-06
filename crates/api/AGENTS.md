@@ -9,7 +9,7 @@ sequenceDiagram
     participant App as wa-app (Tauri)
     participant WS as wa-workspace
     UI->>App: invoke("call", Request{name, args})
-    alt session / sync / settings / export.to_folder
+    alt session / sync / settings / export.to_folder / import.from_folder
         App->>App: handle itself
     else everything else
         App->>WS: Workspace::handle(request, now)
@@ -30,7 +30,8 @@ sequenceDiagram
 | `progress.rs` | `stats.week`, `bridge.get/set/last_open` | workspace |
 | `sync.rs` | `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/dropbox_console/disconnect/unreadable_versions` | app |
 | `settings.rs` | `settings.get/set` | app |
-| `export.rs` | `export.markdown`, `export.compile` (workspace), `export.to_folder` (app) | both |
+| `export.rs` | `export.markdown`, `export.backup`, `export.compile` (workspace), `export.to_folder` (app; optional `scope`) | both |
+| `import.rs` | `import.files` (workspace), `import.from_folder` (app); reply `ImportReport` with skipped files by name | both |
 
 `saving.rs` is the save queue, shared by the UI and the app's tests. **A base moves only when
 that exact value is shown, or a save of that exact value succeeds**; text and base wait together.
