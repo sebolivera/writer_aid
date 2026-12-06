@@ -54,6 +54,10 @@ jobs:
       - run: cargo xtask fixtures
       - run: zizmor --offline --persona pedantic .github/
       - run: actionlint
+      - name: Pinned actions match their tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/check-pins.sh
 
   deps:
     name: Dependencies
@@ -71,7 +75,7 @@ jobs:
         with:
           tool: cargo-deny@0.20.2,cargo-vet@0.10.3,cargo-shear@1.14.1
           fallback: none
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo deny --locked check
@@ -97,7 +101,7 @@ jobs:
             libxdo-dev libssl-dev patchelf
       - name: Install toolchain
         run: rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo clippy --workspace --all-targets --all-features --locked
@@ -114,7 +118,7 @@ jobs:
           persist-credentials: false
       - name: Install toolchain
         run: rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: wasm
@@ -138,7 +142,7 @@ jobs:
             libxdo-dev libssl-dev patchelf
       - name: Install toolchain
         run: rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: docs
@@ -166,7 +170,7 @@ jobs:
         with:
           tool: cargo-nextest@0.9.152
           fallback: none
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: test
@@ -204,7 +208,7 @@ jobs:
         with:
           tool: cargo-llvm-cov@0.9.1,cargo-nextest@0.9.152
           fallback: none
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: coverage
@@ -262,7 +266,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Install tauri-cli
         run: cargo install --locked --version 2.12.4 tauri-cli
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: android
