@@ -3,6 +3,7 @@
 
 pub mod about;
 pub mod appearance;
+pub mod backup;
 pub mod export;
 pub mod folder;
 pub mod row;

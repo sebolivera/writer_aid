@@ -4,6 +4,9 @@ Read this before you change a type in `crates/domain` that is saved, or anything
 `crates/vault`. The reasons are in [ADR 0014](../adr/0014-vault-format-2.md), the bytes in
 [vault format](../architecture/vault-format.md). A mistake here can cost a novel.
 
+The plain-text backup (export and import) is a stored format too, with its own fixtures
+under `export-*`: see [plain-text backup](plaintext-backup.md#change-the-export-format).
+
 ## 1. Which kind of change is it?
 
 ```mermaid

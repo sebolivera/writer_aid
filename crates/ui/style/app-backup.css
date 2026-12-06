@@ -1,0 +1,32 @@
+/* The plain-text backup dialog (crates/ui/src/screens/settings/backup.rs). Linked by
+   index.html. */
+
+.wa-backup__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wa-space-2);
+  padding: var(--wa-space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.wa-backup__warning > .wa-icon {
+  flex: none;
+}
+
+ul.wa-backup__skipped {
+  display: grid;
+  gap: var(--wa-space-1);
+  max-height: 40dvh;
+  overflow-y: auto;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-body-medium);
+}
+
+.wa-backup__file {
+  overflow-wrap: anywhere;
+  font-family: var(--wa-font-mono);
+}

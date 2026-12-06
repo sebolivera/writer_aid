@@ -3,7 +3,8 @@
 use std::fs;
 use std::path::Path;
 
-use wa_api::{ApiError, ExportMarkdown, ExportToFolder};
+use wa_api::{ApiError, ExportBackup, ExportToFolder};
+use wa_domain::{ExportScope, MANIFEST_FILE};
 use wa_vault::fsx;
 
 use super::Device;
@@ -12,6 +13,7 @@ use crate::export::MARKER;
 fn export(device: &Device, path: &str) -> Result<u32, ApiError> {
     device.ask(&ExportToFolder {
         path: path.to_owned(),
+        scope: ExportScope::Vault,
     })
 }
 
@@ -22,7 +24,7 @@ fn export_writes_markdown_files_into_a_new_folder() {
     let target = out.path().join("export");
     let path = target.to_str().unwrap();
     let count = export(&device, path).unwrap();
-    let expected = device.ask(&ExportMarkdown).unwrap().files;
+    let expected = device.ask(&ExportBackup::default()).unwrap().files;
     assert_eq!(
         usize::try_from(count).unwrap(),
         expected.len(),
@@ -32,7 +34,12 @@ fn export_writes_markdown_files_into_a_new_folder() {
         let file = relative
             .split('/')
             .fold(target.clone(), |folder, part| folder.join(part));
-        assert_eq!(fs::read_to_string(&file).unwrap(), *content, "{relative}");
+        let written = fs::read_to_string(&file).unwrap();
+        if relative == MANIFEST_FILE {
+            assert!(written.contains("\"writer-aid-export\": 1"), "the manifest");
+        } else {
+            assert_eq!(written, *content, "{relative}");
+        }
     }
     assert!(
         expected

@@ -31,7 +31,7 @@ flowchart TD
 | `Workspace::open(loaded, me, device_name, store)` | Unlock: index what the vault held (`Loaded`) |
 | `Workspace::create_new(me, device_name, store, now)` | New vault: starter templates, "My Book" › "Chapter 1" › "Scene 1" |
 | `Workspace::demo(store, now)`, `demo_page_id(key)` | Feature `demo`: `fixtures/demo/demo.json` with stable FNV-1a ids |
-| `Workspace::handle(request, now)` | Answer one call (28 names, see `dispatch.rs`) |
+| `Workspace::handle(request, now)` | Answer one call (30 names, see `dispatch.rs`) |
 | `add_conflict_copy(id, version, now)` | Keeps a version as page `id` after the original, tagged `conflict`; false if `id` was ever used |
 | `is_copy_of`, `take_copies()` | Whether a copy still holds a version; copies made by saves |
 | `bury(id, now)` | Writes the tombstone again for a purged page that came back |
@@ -45,7 +45,7 @@ flowchart TD
 |---|---|
 | `workspace.rs` | `Workspace`, `Loaded`; the single inherent `impl` |
 | `dispatch.rs` | Call name → handler; decode args, encode reply |
-| `calls/*.rs` | Handlers, one file per `wa-api` family (`pages/wiki.rs` for the wiki) |
+| `calls/*.rs` | Handlers, one file per `wa-api` family (`pages/wiki.rs` for the wiki; `backup.rs`: `export.backup`, `import.files`) |
 | `ctx.rs` | `Ctx`: store first, then memory |
 | `state.rs`, `state/derived.rs` | Pages, snapshots, devices, index; words, links, titles, kinds |
 | `tree.rs`, `backlinks.rs`, `text.rs` | Ranks and the binder; backlink context; text helpers |
@@ -73,10 +73,15 @@ flowchart TD
 - Ties: siblings sharing a rank (left by sync) are re-ranked by `tree::untie` before a page is
   placed after/before one of them (`page.create`, `page.move`, conflict copies); `ties.rs` tests it.
 - An empty `bridge.set` hides older notes from other devices.
+- `import.files` never changes an existing page: new ids (same order as the old ones), top
+  pages last under the parent (manuscript) or at the top level, templates for kinds the vault
+  has are skipped and named, sheet links to unknown pages dropped, parents written first
+  ([guide](../../docs/guides/plaintext-backup.md)). A newer export format is refused whole.
 
 ## Tests
 
-`src/tests/<family>.rs` send JSON and check JSON for every call; `props.rs` runs random
+`src/tests/<family>.rs` send JSON and check JSON for every call; `backup_props.rs` checks that
+export, import into an empty vault and export again give the same files but the ids; `props.rs` runs random
 create/move/trash/restore sequences (acyclic, sibling order, binder complete); `demo.rs`
 snapshots the demo binder with insta; `perf.rs` is ignored: run
 `cargo test -p wa-workspace --release --locked -- --ignored --nocapture`

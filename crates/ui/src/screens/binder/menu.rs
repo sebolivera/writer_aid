@@ -1,4 +1,4 @@
-//! The actions of one binder row: new pages, moves, status, trash.
+//! The actions of one binder row: new pages, moves, status, plain-text backup, trash.
 //!
 //! The menu sits next to its button and opens upward near the bottom of the window; Escape,
 //! a tap outside and the Android back button close it.
@@ -19,10 +19,11 @@ use leptos_router::hooks::use_navigate;
 use wasm_bindgen::{JsCast as _, JsValue};
 use web_sys::{DomRect, HtmlElement};
 
-use self::items::{StatusPick, creations, moves};
+use self::items::{StatusPick, backups, creations, moves};
 use super::actions::{self, Go};
 use super::tree::{Outline, Row};
 use crate::components::Icon;
+use crate::screens::settings::backup::{Ask, BackupDialog};
 use crate::state::{AppState, use_app};
 
 /// An open row menu: the row, and where the menu sits.
@@ -82,6 +83,7 @@ pub fn RowActions(
             menu.set(None);
         }
     });
+    let backup = RwSignal::new(None::<Ask>);
     let navigate = use_navigate();
     let go: StoredValue<Go, LocalStorage> = StoredValue::new_local(Rc::new(move |path: &str| {
         navigate(path, NavigateOptions::default());
@@ -89,8 +91,9 @@ pub fn RowActions(
     view! {
         <Show when=move || menu.with(Option::is_some)>
             <div class="wa-menu-scrim" on:click=move |_| menu.set(None)></div>
-            {move || menu.get().map(|shown| view! { <Body shown=shown menu=menu outline=outline go=go /> })}
+            {move || menu.get().map(|shown| view! { <Body shown=shown menu=menu outline=outline go=go backup=backup /> })}
         </Show>
+        <BackupDialog ask=backup />
     }
 }
 
@@ -100,6 +103,7 @@ fn Body(
     menu: RwSignal<Option<RowMenu>>,
     outline: RwSignal<Option<Outline>>,
     go: StoredValue<Go, LocalStorage>,
+    backup: RwSignal<Option<Ask>>,
 ) -> impl IntoView {
     let app = use_app();
     let node = NodeRef::<html::Div>::new();
@@ -125,6 +129,7 @@ fn Body(
     };
     let created = creations(app, &row, menu, go);
     let moved = moves(app, &row, menu);
+    let saved = backups(&row, menu, backup);
     view! {
         <div class="wa-menu wa-binder-menu" role="menu" aria-label="Page actions" style=style node_ref=node on:keydown=keys>
             {created}
@@ -132,6 +137,7 @@ fn Body(
             {moved}
             <hr class="wa-menu__divider" />
             <StatusPick app=app id=row.page.id current=row.page.status menu=menu />
+            {saved}
             <hr class="wa-menu__divider" />
             <button type="button" role="menuitem" class="wa-menu__item wa-menu__item--danger" on:click=trash>
                 <Icon name="delete" />

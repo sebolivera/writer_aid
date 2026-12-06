@@ -24,7 +24,9 @@ has `extra`, and `tests/round_trip.rs` covers every type.
 | `device.rs`, `stats.rs` | `DeviceState`, `latest_bridge`, `week_summary` |
 | `snapshot.rs` | `Snapshot` |
 | `starter.rs` | `starter_templates`: the nine built-in template pages (tests in `starter/tests.rs`) |
-| `export.rs`, `export/` | `export_markdown` (`tree`, `paths`, `front`) and `compile_manuscript` |
+| `export.rs`, `export/` | `export_markdown`, `export_backup` (`tree` scopes, `paths`, `front`, `snapshots`, `manifest`, `data`, `yaml`) and `compile_manuscript` |
+| `import.rs`, `import/` | `read_backup` (`front` parser, `read`) and `rebind` (`links`: names back to id links, new ids) |
+| `time/iso.rs` | `Timestamp::to_iso` / `parse_iso` (UTC, years 0–9999) |
 
 ## Contracts other crates rely on
 
@@ -40,6 +42,9 @@ has `extra`, and `tests/round_trip.rs` covers every type.
 - `template_for(pages, kind)` returns the template **page** (title = plural label,
   body = skeleton for new pages, `meta.template` = spec); live beats trashed.
 - `week_summary`: all devices summed, Monday to `today`; later days are ignored.
+- The backup is a stored format ([ADR 0015](../../docs/adr/0015-plaintext-backup-format.md)):
+  `export_backup` → `read_backup` → `rebind` with the same ids gives every live page and
+  snapshot back exactly (`tests/backup.rs`). Front matter keys are forever, like serde names.
 - `export_markdown`: layout is documented at the top of `export.rs`; links point at
   file names, which are unique across the export. `compile_manuscript`: book `#`,
   part `##`, chapter `###`, `* * *` between scenes, comments dropped, links as text.

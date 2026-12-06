@@ -94,7 +94,7 @@ fn folder(vault: &Vault<'_>, page: &Page) -> String {
 }
 
 /// A stem `prefix + title` that no earlier page took, ignoring case; ` (2)`… on clashes.
-fn claim(used: &mut BTreeSet<String>, prefix: &str, title: &str) -> String {
+pub(super) fn claim(used: &mut BTreeSet<String>, prefix: &str, title: &str) -> String {
     let base = Some(sanitize(title))
         .filter(|base| !base.is_empty())
         .unwrap_or_else(|| "Untitled".to_owned());

@@ -9,6 +9,7 @@ mod fence;
 mod golden;
 mod header;
 mod header_writes;
+mod import;
 pub(crate) mod join;
 mod join_interrupted;
 mod kept;

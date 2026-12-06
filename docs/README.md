@@ -21,13 +21,13 @@ flowchart LR
 | Architecture | [vault-format](architecture/vault-format.md) | Files, keyslots, encryption layout |
 | Architecture | [sync](architecture/sync.md) | Engine, remotes, conflicts |
 | Security | [threat-model](security/threat-model.md) | What we defend, what we do not |
-| Decisions | [adr/](adr/) | Fourteen ADRs, 0001 to 0014 |
+| Decisions | [adr/](adr/) | Fifteen ADRs, 0001 to 0015 |
 | Research | [stack](research/2026-11-stack.md), [tooling](research/2026-11-tooling.md), [sync-crypto](research/2026-11-sync-crypto.md), [feature-debate](research/2026-11-feature-debate.md) | Evidence behind the ADRs |
 | Guides | [getting-started](guides/getting-started.md) | Set up a Fedora/Nobara machine |
 | Guides | [dropbox-setup](guides/dropbox-setup.md) | Create your own Dropbox app key |
 | Guides | [releases](guides/releases.md) | Publish a version; go back to an older one |
 | Guides | [dependency updates](guides/dependency-updates.md) | Renovate, the weekly task, security exceptions |
-| Guides | [add a call](guides/add-a-call.md), [add a page kind](guides/add-a-page-kind.md), [change the vault format](guides/change-the-vault-format.md), [add a remote](architecture/sync.md), add a screen (in `crates/ui/AGENTS.md`), [Android](guides/android.md) | Recipes for common changes |
+| Guides | [add a call](guides/add-a-call.md), [add a page kind](guides/add-a-page-kind.md), [change the vault format](guides/change-the-vault-format.md), [plain-text backup](guides/plaintext-backup.md), [add a remote](architecture/sync.md), add a screen (in `crates/ui/AGENTS.md`), [Android](guides/android.md) | Recipes for common changes |
 
 ## ADR index
 
@@ -47,6 +47,7 @@ flowchart LR
 | [0012](adr/0012-missing-is-not-deleted.md) | A missing file is never a deletion |
 | [0013](adr/0013-page-lineage.md) | Page lineage |
 | [0014](adr/0014-vault-format-2.md) | Vault format 2, and how it may change |
+| [0015](adr/0015-plaintext-backup-format.md) | The plain-text backup is a stored format |
 
 ## Doc rules
 

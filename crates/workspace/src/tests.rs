@@ -1,6 +1,8 @@
 //! Tests through [`Workspace::handle`]: JSON in, JSON out.
 
 mod backlinks;
+mod backup;
+mod backup_props;
 #[cfg(feature = "demo")]
 mod demo;
 mod edit;
