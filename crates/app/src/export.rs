@@ -5,6 +5,7 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
+use wa_domain::{ExportScope, MANIFEST_FILE};
 use wa_vault::fsx;
 
 use crate::error::AppError;
@@ -17,11 +18,15 @@ const MARKER_TEXT: &[u8] =
 
 /// Writes `files` (relative `/` paths and contents) into `folder`; returns how many it wrote.
 ///
-/// The folder must be new, empty, or an earlier export. Paths that could leave it are
-/// skipped. Files of the earlier export that this one no longer has are removed; the
-/// marker lists what was written. On Unix, files are 0600 and new folders 0700.
-pub(crate) fn write_folder(folder: &Path, files: &[(String, String)]) -> Result<u32, AppError> {
-    check_target(folder)?;
+/// The folder must be new, empty, or an earlier export of the same `scope`. Paths that
+/// could leave it are skipped. Files of the earlier export that this one no longer has are
+/// removed; the marker lists what was written. On Unix, files are 0600 and new folders 0700.
+pub(crate) fn write_folder(
+    folder: &Path,
+    files: &[(String, String)],
+    scope: &ExportScope,
+) -> Result<u32, AppError> {
+    check_target(folder, scope)?;
     let previous = listed(folder);
     let now: BTreeSet<&str> = files
         .iter()
@@ -119,20 +124,40 @@ fn remove_stale(folder: &Path, relative: &str) {
     }
 }
 
-/// Accepts a missing or empty folder, or one holding the export marker.
-fn check_target(folder: &Path) -> Result<(), AppError> {
+/// Accepts a missing or empty folder, or one holding an earlier export of the same scope.
+fn check_target(folder: &Path, scope: &ExportScope) -> Result<(), AppError> {
     let mut entries = match fs::read_dir(folder) {
         Ok(entries) => entries,
         Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(()),
         Err(err) => return Err(err.into()),
     };
-    if entries.next().is_none() || folder.join(MARKER).is_file() {
+    if entries.next().is_none() {
+        return Ok(());
+    }
+    if !folder.join(MARKER).is_file() {
+        return Err(AppError::invalid(
+            "that folder is not empty and holds no earlier Writer Aid export",
+        ));
+    }
+    if earlier_scope(folder).as_ref() == Some(scope) {
         Ok(())
     } else {
         Err(AppError::invalid(
-            "that folder is not empty and holds no earlier Writer Aid export",
+            "this folder holds a different backup; choose an empty folder",
         ))
     }
+}
+
+/// What the export in `folder` covers: its manifest's scope, or the whole vault for exports
+/// made before manifests existed; `None` if the manifest cannot be read.
+fn earlier_scope(folder: &Path) -> Option<ExportScope> {
+    let bytes = match fsx::read_optional(&folder.join(MANIFEST_FILE)) {
+        Ok(Some(bytes)) => bytes,
+        Ok(None) => return Some(ExportScope::Vault),
+        Err(_) => return None,
+    };
+    let manifest: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    serde_json::from_value(manifest.get("scope")?.clone()).ok()
 }
 
 /// `folder/relative`, or `None` if `relative` could point outside `folder`.
@@ -149,6 +174,8 @@ fn inside(folder: &Path, relative: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use std::path::Path;
+
+    use wa_domain::ExportScope;
 
     use super::{inside, resolved, write_folder};
 
@@ -196,9 +223,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let out = dir.path().join("export");
         let file = |path: &str, text: &str| (path.to_owned(), text.to_owned());
-        write_folder(&out, &[file("Old/Gone.md", "a"), file("Kept.md", "b")]).unwrap();
+        let all = &ExportScope::Vault;
+        write_folder(&out, &[file("Old/Gone.md", "a"), file("Kept.md", "b")], all).unwrap();
         wa_vault::fsx::write_atomic(&out.join("mine.txt"), b"the writer's own").unwrap();
-        write_folder(&out, &[file("Kept.md", "c")]).unwrap();
+        write_folder(&out, &[file("Kept.md", "c")], all).unwrap();
         assert!(
             !out.join("Old").exists(),
             "stale file and its folder removed"

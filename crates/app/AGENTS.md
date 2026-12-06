@@ -13,7 +13,7 @@ folder export and import calls and hands every other call to `Workspace::handle`
 | `store.rs`, `load.rs` | `VaultStore` (encrypting `Store`: stamps lineage, counts pending writes); reading objects, skipping unreadable ones |
 | `settings.rs` | `settings.json` with this build's defaults (Android debug: privacy shield off, as `PrivacyShield.kt`); auto-lock clamped to 1–60 min on read |
 | `hardening.rs` | ADR 0011: `RLIMIT_CORE` 0 and not dumpable at startup (Linux, Android; Android debug stays dumpable) |
-| `fence.rs`, `paths.rs`, `files.rs`, `export.rs`, `import.rs`, `timers.rs`, `clock.rs`, `error.rs` | Dev-vault fence; folders; local JSON and device id; plain-text export; reading a backup folder (`.md` and manifest, no hidden entries or links, 16 MiB a file); auto-lock and sync threads; time; `AppError` |
+| `fence.rs`, `paths.rs`, `files.rs`, `export.rs`, `import.rs`, `timers.rs`, `clock.rs`, `error.rs` | Dev-vault fence; folders; local JSON and device id; plain-text export; reading a backup folder (`.md` and manifest, no hidden entries or links, 16 MiB a file, 512 MiB in all); auto-lock and sync threads; time; `AppError` |
 
 Folders under `app_data_dir()` (`dev/` inside it in debug builds), all in the format folder
 `v2/` so builds of other formats never see them: `v2/vault/` is the synced,
@@ -26,7 +26,7 @@ encrypted working copy; `v2/local/` holds `device.json`, `settings.json`, `remot
 |---|---|
 | `session.status`, `vault.create/unlock/recover/lock` | create seeds the demo world (debug) or the starter pages |
 | `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/disconnect/unreadable_versions` (`sync.dropbox_console`: shell) | sync works in any state: a new device joins by connecting to a remote that holds a vault, then unlocks |
-| `settings.get/set`, `export.to_folder` | export (`export.backup` of the call's scope): new, empty or earlier-export folder (marker `.writer-aid-export` lists the files; stale ones are removed), never in the app data or sync folder; 0600/0700 |
+| `settings.get/set`, `export.to_folder` | export (`export.backup` of the call's scope): new, empty or earlier-export folder of the same scope (marker `.writer-aid-export` lists the files; stale ones are removed), never in the app data or sync folder; 0600/0700 |
 | `import.from_folder` | reads a backup folder outside the app data into memory, then `import.files`; files it cannot read join the report's skipped list |
 | anything else | the workspace; `Locked` / `NoVault` errors otherwise |
 

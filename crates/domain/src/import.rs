@@ -3,6 +3,7 @@
 //! [`read_backup`] parses files without touching ids; [`rebind`] gives the pages and
 //! snapshots it kept their new ids, and turns `[[name]]` links into id links.
 
+mod cycles;
 mod front;
 mod links;
 mod read;
@@ -12,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use self::links::Targets;
-use crate::export::{ExportManifest, MANIFEST_FILE, SNAPSHOT_OF_KEY};
+use crate::export::{ExportManifest, FORMAT_KEY, MANIFEST_FILE, SNAPSHOT_OF_KEY};
 use crate::ids::{PageId, SnapshotId};
 use crate::page::Page;
 use crate::snapshot::Snapshot;
@@ -50,7 +51,10 @@ pub struct ReadSnapshot {
 /// Everything a backup export held that could be read.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ReadBackup {
-    /// The manifest, if there was a valid one.
+    /// The manifest's `writer-aid-export` number, read on its own; `None` if the manifest is
+    /// missing or has no readable number.
+    pub format: Option<u32>,
+    /// The manifest, if it is a valid format 1 manifest.
     pub manifest: Option<ExportManifest>,
     /// Page files, in path order; ids are unique.
     pub pages: Vec<ReadPage>,
@@ -69,7 +73,10 @@ pub fn read_backup(files: &[(String, String)], now: Timestamp) -> ReadBackup {
     let (mut pages, mut snapshots) = (BTreeSet::new(), BTreeSet::new());
     for (path, text) in sorted {
         match read_file(path, text, now) {
-            Ok(Read::Manifest(manifest)) => backup.manifest = Some(*manifest),
+            Ok(Read::Manifest(format, manifest)) => {
+                backup.format = format;
+                backup.manifest = manifest.map(|manifest| *manifest);
+            },
             Ok(Read::Page(read)) if pages.insert(read.page.id) => backup.pages.push(read),
             Ok(Read::Snapshot(snapshot)) if snapshots.insert(snapshot.id) => {
                 let file = path.clone();
@@ -87,7 +94,7 @@ pub fn read_backup(files: &[(String, String)], now: Timestamp) -> ReadBackup {
 /// The pages of `backup` that `ids` maps and their snapshots that `snapshot_ids` maps, with new ids.
 ///
 /// Parents, sheet links and body links between them follow. A parent not mapped is dropped
-/// (the page becomes a root); sheet links to pages not mapped keep their old id, for the
+/// (the page becomes a root), and so is the parent of the first page of each parent cycle; sheet links to pages not mapped keep their old id, for the
 /// caller to keep or drop; body links to them stay as written.
 pub fn rebind(
     backup: ReadBackup,
@@ -111,7 +118,8 @@ pub fn rebind(
         page.body = targets.body(&page.body);
         Some(page)
     });
-    let pages = pages.collect();
+    let mut pages: Vec<Page> = pages.collect();
+    cycles::cut(&mut pages);
     let snapshots = backup.snapshots.into_iter().filter_map(|read| {
         let mut snapshot = read.snapshot;
         snapshot.id = *snapshot_ids.get(&snapshot.id)?;
@@ -125,20 +133,25 @@ pub fn rebind(
 
 /// What one file held.
 enum Read {
-    Manifest(Box<ExportManifest>),
+    Manifest(Option<u32>, Option<Box<ExportManifest>>),
     Page(ReadPage),
     Snapshot(Snapshot),
 }
 
 fn read_file(path: &str, text: &str, now: Timestamp) -> Result<Read, front::Why> {
     if path == MANIFEST_FILE {
-        let manifest = serde_json::from_str(text).map_err(|_err| "the manifest is not valid")?;
-        return Ok(Read::Manifest(Box::new(manifest)));
+        let json: Option<serde_json::Value> = serde_json::from_str(text).ok();
+        let format = json
+            .as_ref()
+            .and_then(|json| json.get(FORMAT_KEY)?.as_u64())
+            .and_then(|number| u32::try_from(number).ok());
+        let manifest = json.and_then(|json| serde_json::from_value(json).ok());
+        return Ok(Read::Manifest(format, manifest.map(Box::new)));
     }
     let name = path.rsplit('/').next().unwrap_or(path);
     let stem = name.strip_suffix(".md").ok_or("not a Markdown file")?;
     let (front, body) = front::split(text).ok_or("no front matter")?;
-    if front.has(SNAPSHOT_OF_KEY) {
+    if front.has(SNAPSHOT_OF_KEY) && !front.has("kind") {
         return read::snapshot(&front, body, now).map(Read::Snapshot);
     }
     let page = read::page(&front, body, now)?;

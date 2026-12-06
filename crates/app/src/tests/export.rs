@@ -98,3 +98,33 @@ fn export_refuses_the_sync_folder_and_sneaky_paths_into_the_app() {
         "nothing written inside the app"
     );
 }
+
+#[test]
+fn a_part_never_replaces_a_whole_backup_or_the_other_way() {
+    let (device, _words) = Device::created();
+    let out = tempfile::tempdir().unwrap();
+    let path = out.path().join("backup");
+    let path = path.to_str().unwrap();
+    let page = device.ask(&wa_api::AllTitles).unwrap()[0].id;
+    let part = |to: &str| {
+        device.ask(&ExportToFolder {
+            path: to.to_owned(),
+            scope: ExportScope::Subtree { root: page },
+        })
+    };
+    export(&device, path).unwrap();
+    let whole = fs::read_dir(out.path().join("backup")).unwrap().count();
+    let refused = part(path).unwrap_err();
+    assert!(
+        format!("{refused:?}").contains("holds a different backup"),
+        "{refused:?}"
+    );
+    let after = fs::read_dir(out.path().join("backup")).unwrap().count();
+    assert_eq!(after, whole, "the whole backup is untouched");
+    export(&device, path).unwrap();
+    let other = out.path().join("part");
+    let other = other.to_str().unwrap();
+    part(other).unwrap();
+    part(other).unwrap();
+    assert!(export(&device, other).is_err(), "nor a whole over a part");
+}

@@ -76,7 +76,9 @@ flowchart TD
 - `import.files` never changes an existing page: new ids (same order as the old ones), top
   pages last under the parent (manuscript) or at the top level, templates for kinds the vault
   has are skipped and named, sheet links to unknown pages dropped, parents written first
-  ([guide](../../docs/guides/plaintext-backup.md)). A newer export format is refused whole.
+  ([guide](../../docs/guides/plaintext-backup.md)). A missing, damaged or newer manifest is
+  refused whole; a second template for one kind is skipped. `backup_meta_props.rs` round-trips
+  every kind of metadata.
 
 ## Tests
 

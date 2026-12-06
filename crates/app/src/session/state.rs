@@ -120,18 +120,20 @@ pub(crate) fn workspace_call(
 /// Never into the app's data or the sync folder, where plain text would spread.
 pub(crate) fn export_to_folder(
     manager: &SessionManager,
-    call: ExportToFolder,
+    call: &ExportToFolder,
 ) -> Result<u32, AppError> {
     let folder = outside_path(manager, &call.path)?;
     let sync_folder = manager.lock().remote.folder.clone();
     if sync_folder.is_some_and(|sync| folder.starts_with(export::resolved(&sync))) {
         return Err(AppError::invalid("choose a folder outside the sync folder"));
     }
-    let request = Request::new(&ExportBackup { scope: call.scope })?;
+    let request = Request::new(&ExportBackup {
+        scope: call.scope.clone(),
+    })?;
     let reply = workspace_call(manager, &request)?;
     let exported: ExportedFiles =
         serde_json::from_value(reply).map_err(|_err| AppError::Malformed)?;
-    let written = export::write_folder(&folder, &exported.files)?;
+    let written = export::write_folder(&folder, &exported.files, &call.scope)?;
     log::info!("exported {written} files as plain text");
     Ok(written)
 }

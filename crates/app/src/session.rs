@@ -140,7 +140,7 @@ impl SessionManager {
                 state::set_settings(self, call.settings)
             }),
             ExportToFolder::NAME => reply(request, |call: ExportToFolder| {
-                state::export_to_folder(self, call)
+                state::export_to_folder(self, &call)
             }),
             ImportFromFolder::NAME => reply(request, |call: ImportFromFolder| {
                 state::import_from_folder(self, &call)

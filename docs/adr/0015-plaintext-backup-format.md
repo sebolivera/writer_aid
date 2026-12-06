@@ -18,9 +18,9 @@
     order as the old ones, so ties broken by id stay), parents and links follow, top pages go
     last under the chosen parent (manuscript pages) or at the top level. A template for a kind
     the vault already has is left out and named. Bad files are skipped and named; each page
-    is one write; a newer `writer-aid-export` is refused whole.
-  - Plain text exists only in the folder the writer picks, outside the app's data and sync
-    folders. Import reads it into memory and stores pages encrypted. Logs say counts only.
+    is one write; a backup with a missing, damaged or newer manifest is refused whole.
+  - An export replaces only an earlier export of the same scope. Plain text exists only in
+    the folder the writer picks, outside the app's data and sync folders. Import reads it into memory and stores pages encrypted. Logs say counts only.
   - **Fixtures:** `crates/app/fixtures/golden/export-*` hold exports of a release (demo world,
     made-up text), pinned in `RELEASED` and guarded by `cargo xtask fixtures` like vaults.
     Every release must import each of them whole.

@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use wa_api::{ApiError, ExportedFiles, ImportFiles, ImportReport};
 use wa_domain::{
-    BackupOptions, Behavior, EXPORT_FORMAT, ExportScope, FieldValue, Page, PageId, Rank,
-    ReadBackup, SkippedFile, Snapshot, Timestamp, export_backup, read_backup, rebind,
+    BackupOptions, Behavior, EXPORT_FORMAT, ExportScope, FieldValue, MANIFEST_FILE, Page, PageId,
+    Rank, ReadBackup, SkippedFile, Snapshot, Timestamp, export_backup, read_backup, rebind,
 };
 
 use crate::ctx::Ctx;
@@ -47,15 +47,8 @@ pub(crate) fn import(cx: &mut Ctx<'_>, call: &ImportFiles) -> Result<ImportRepor
         cx.state.live(parent)?;
     }
     let mut read = read_backup(&call.files, cx.now);
-    if read
-        .manifest
-        .as_ref()
-        .is_some_and(|m| m.format > EXPORT_FORMAT)
-    {
-        return Err(invalid(
-            "this export was made by a newer Writer Aid: update the app first",
-        ));
-    }
+    let listed = call.files.iter().any(|(path, _)| path == MANIFEST_FILE);
+    check_manifest(&read, listed)?;
     let mut skipped = core::mem::take(&mut read.skipped);
     keep_own_templates(cx.state, &mut read, &mut skipped);
     let ids = new_ids(read.pages.iter().map(|page| page.page.id))?;
@@ -74,21 +67,44 @@ pub(crate) fn import(cx: &mut Ctx<'_>, call: &ImportFiles) -> Result<ImportRepor
     Ok(report)
 }
 
-/// Leaves out template pages for a kind the vault already defines with a live template.
+/// Refuses a backup whose manifest is missing (`listed` is false), damaged, or newer.
+fn check_manifest(read: &ReadBackup, listed: bool) -> Result<(), ApiError> {
+    match (read.format, &read.manifest) {
+        (Some(format), _) if format > EXPORT_FORMAT => Err(invalid(
+            "this export was made by a newer Writer Aid: update the app first",
+        )),
+        (_, Some(_)) => Ok(()),
+        (_, None) if !listed => Err(invalid(
+            "this folder has no manifest (writer-aid-export.json), so it is not a Writer Aid backup \
+             this app can read: nothing was imported",
+        )),
+        (_, None) => Err(invalid(
+            "the backup's manifest (writer-aid-export.json) is damaged: nothing was imported",
+        )),
+    }
+}
+
+/// Leaves out template pages for a kind the vault already defines with a live template, and
+/// all but the first file (by path) of templates for one kind.
 fn keep_own_templates(state: &State, read: &mut ReadBackup, skipped: &mut Vec<SkippedFile>) {
+    let mut seen = BTreeSet::new();
     read.pages.retain(|page| {
         let Some(spec) = &page.page.meta.template else {
             return true;
         };
         let held = state.template(&spec.kind);
-        if held.is_some_and(|template| template.meta.trashed.is_none()) {
-            skipped.push(SkippedFile {
-                file: page.file.clone(),
-                reason: "the vault already has a template for this kind".to_owned(),
-            });
-            return false;
-        }
-        true
+        let reason = if held.is_some_and(|template| template.meta.trashed.is_none()) {
+            "the vault already has a template for this kind"
+        } else if !seen.insert(spec.kind.clone()) {
+            "the backup has another template for this kind"
+        } else {
+            return true;
+        };
+        skipped.push(SkippedFile {
+            file: page.file.clone(),
+            reason: reason.to_owned(),
+        });
+        false
     });
 }
 

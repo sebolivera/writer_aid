@@ -25,7 +25,7 @@ has `extra`, and `tests/round_trip.rs` covers every type.
 | `snapshot.rs` | `Snapshot` |
 | `starter.rs` | `starter_templates`: the nine built-in template pages (tests in `starter/tests.rs`) |
 | `export.rs`, `export/` | `export_markdown`, `export_backup` (`tree` scopes, `paths`, `front`, `snapshots`, `manifest`, `data`, `yaml`) and `compile_manuscript` |
-| `import.rs`, `import/` | `read_backup` (`front` parser, `read`) and `rebind` (`links`: names back to id links, new ids) |
+| `import.rs`, `import/` | `read_backup` (`front` parser, `read`; the manifest's format number on its own) and `rebind` (`links`: names back to id links, new ids; `cycles`: parent cycles cut) |
 | `time/iso.rs` | `Timestamp::to_iso` / `parse_iso` (UTC, years 0–9999) |
 
 ## Contracts other crates rely on

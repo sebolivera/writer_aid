@@ -28,6 +28,7 @@ use std::collections::BTreeMap;
 pub use self::compile::compile_manuscript;
 pub(crate) use self::data::{KEY as DATA_KEY, PageData, SnapshotData};
 pub(crate) use self::front::clean as link_text;
+pub(crate) use self::manifest::FORMAT_KEY;
 pub use self::manifest::{EXPORT_FORMAT, ExportManifest, ExportScope, MANIFEST_FILE};
 pub(crate) use self::snapshots::OF_KEY as SNAPSHOT_OF_KEY;
 use crate::ids::{PageId, SnapshotId};
