@@ -48,7 +48,7 @@ Debug builds cannot open a real vault. For your phone, use `cargo xtask android 
 
 ## Windows and macOS (desktop)
 
-Development happens on Linux; these builds are checked by `cross-platform.yml` (run it by
+Development happens on Linux; these builds are checked by `cross-platform.yml` (on every push to `main`; run it by
 hand, or label a pull request `cross-platform`). Both use the same `cargo` commands.
 
 | | Windows 10/11 | macOS 12+ |

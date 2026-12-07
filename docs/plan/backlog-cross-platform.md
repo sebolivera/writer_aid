@@ -15,7 +15,7 @@ The vault format is the same everywhere; golden fixtures run on every platform i
 | ID | Item | Value |
 |---|---|---|
 | WX-01 | Port Unix-only code: file modes 0600/0700 (`cfg(unix)`; Windows relies on the per-user profile folder), paths, `~` expansion, data folders | Builds and behaves the same on Windows and macOS |
-| WX-02 | CI: tests, clippy and golden fixtures on `windows-latest` and `macos-latest`. While the repository is private (Windows minutes ×2, macOS ×10), only on PRs labelled `cross-platform` and by hand | Breakage found before a friend finds it |
+| WX-02 | CI: tests, clippy and golden fixtures on `windows-latest` and `macos-latest`. On every push to `main`, by hand, and on PRs labelled `cross-platform` (a run takes up to an hour) | Breakage found before a friend finds it |
 | WX-03 | Release: Windows installer (NSIS `.exe`, and `.msi`), macOS universal `.dmg`, Linux AppImage (any distribution), Linux arm64 DEB/RPM | One download per friend |
 | WX-04 | Manual trial on a Windows PC and a Mac: create, sync through Dropbox with Linux and Android, backup export/import | Proof, not hope |
 | WX-05 | Signing (decide later): Windows through SignPath Foundation (free for open source, needs a public repository) or a paid certificate; macOS Developer ID + notarization ($99/year) | No "unknown app" warnings |

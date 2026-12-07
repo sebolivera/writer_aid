@@ -9,7 +9,7 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 ### Changed
 
 - Windows and macOS desktop: the code is ready for them and a CI workflow
-  (`cross-platform.yml`, on demand) builds, lints and tests both. On Windows the app keeps
+  (`cross-platform.yml`, on every push to `main`) builds, lints and tests both. On Windows the app keeps
   its data in the local, never-roaming profile folder (`%LOCALAPPDATA%`).
 
 ### Fixed
