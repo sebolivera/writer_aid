@@ -52,4 +52,4 @@ jobs:
       # xtask is Linux-only dev automation.
       - run: cargo clippy --workspace --exclude wa-ui --exclude xtask --all-targets --all-features --locked
       - name: Tests, golden fixtures included (every earlier vault still opens)
-        run: cargo nextest run --workspace --exclude wa-ui --exclude xtask --locked
+        run: cargo nextest run --profile cross --workspace --exclude wa-ui --exclude xtask --locked
