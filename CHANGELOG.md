@@ -6,6 +6,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+## 0.2.1 — 2026-12-07
+
 ### Added
 
 - Settings → About → Open-source licenses: the license notices of every library, font and
