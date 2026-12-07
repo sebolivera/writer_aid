@@ -18,6 +18,7 @@ mod pages;
 mod perf;
 mod progress;
 mod props;
+mod purge_snapshots;
 mod stale;
 mod ties;
 

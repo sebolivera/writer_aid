@@ -36,7 +36,7 @@ pub use markers::{LooseEnd, LooseEndKind, loose_ends, strip_comments};
 pub use page::{Extra, FieldValue, Page, PageMeta, PageRecord, Status, Tombstone};
 pub use rank::{Rank, RankError};
 pub use slug::{FieldKey, KEY_MAX_LEN, KeyError, KindKey};
-pub use snapshot::Snapshot;
+pub use snapshot::{Snapshot, SnapshotRecord, SnapshotTombstone};
 pub use starter::starter_templates;
 pub use time::{DayKey, Timestamp};
 pub use words::count_words;

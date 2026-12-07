@@ -7,7 +7,7 @@ use std::path::Path;
 use serde::Serialize;
 use serde_json::Value;
 use wa_api::{ApiError, ConnectFolder, RecoverVault, UnreadableVersions};
-use wa_domain::{DeviceState, Id, PageRecord, Snapshot};
+use wa_domain::{DeviceState, Id, PageRecord, SnapshotRecord};
 use wa_vault::{ObjectKind, SecretString, Vault, fsx};
 
 use super::super::join::{unlock, write};
@@ -48,7 +48,7 @@ fn assert_records(vault: &Vault, expected: &Expected) {
             let record: Value = serde_json::from_slice(&plain.unwrap()).unwrap();
             let lineage = match kind {
                 ObjectKind::Page => understood::<PageRecord>(vault, object),
-                ObjectKind::Snapshot => understood::<Snapshot>(vault, object),
+                ObjectKind::Snapshot => understood::<SnapshotRecord>(vault, object),
                 ObjectKind::Device => understood::<DeviceState>(vault, object),
                 ObjectKind::Secret => None,
             };

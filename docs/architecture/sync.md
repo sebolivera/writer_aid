@@ -3,10 +3,10 @@
 Each device keeps an encrypted working copy of the vault. `wa_sync::sync_once` brings it in
 line with one **remote** in a round: a three-way compare of the local file (SHA-256), the
 remote revision and the **base** recorded in `SyncState` when both sides last agreed.
-Every file has one writer except pages, so real conflicts are pages edited on two devices. Code: [`crates/sync`](../../crates/sync/AGENTS.md). The vault sits in the place's format folder `v2/` (`Versioned`, [ADR 0014](../adr/0014-vault-format-2.md)); nothing outside it is used or changed.
+Every file has one writer except pages (and snapshot tombstones), so real conflicts are pages edited on two devices. Code: [`crates/sync`](../../crates/sync/AGENTS.md). The vault sits in the place's format folder `v2/` (`Versioned`, [ADR 0014](../adr/0014-vault-format-2.md)); nothing outside it is used or changed.
 
 **A missing file is never proof of a deletion** ([ADR 0012](../adr/0012-missing-is-not-deleted.md)):
-the app deletes no vault file, and pages are purged by a tombstone, which is a changed file.
+the app deletes no vault file; a purged page and its snapshots become tombstones, changed files ([ADR 0016](../adr/0016-snapshot-tombstones.md)).
 **Text is replaced without a copy only with proof** that the new version is built on it,
 by [lineage](../adr/0013-page-lineage.md), never by clocks or the base.
 
@@ -109,7 +109,7 @@ the only remote files ever deleted, once the remote holds their content elsewher
   goes into one new page tagged `conflict`; a stale save can leave two. A value changed on both
   sides (a whole tag list too) stays ours; theirs is in the copy. A snapshot restore may
   replace synced text nobody saw, and keeps it only in a snapshot.
-- **Purges.** Once every copy of a tombstone is gone, a stale page can come back. **Copies** can change on the remote between our check and our write.
+- **Purges.** Once every copy of a tombstone is gone, a stale page can come back. Builds 0.3.0 and older keep a purged page's snapshots. **Copies** can change on the remote between our check and our write.
 - **Headers.** Whoever can write to the remote can replace keyslots, and putting back only
   an old `vault.json` can revert a passphrase; the 24 words still work. A location swapped
   after the last check can receive uploads. A same-vault clone there looks genuine.

@@ -6,7 +6,9 @@ use std::collections::BTreeMap;
 use std::hash::DefaultHasher;
 
 use wa_api::ApiError;
-use wa_domain::{DeviceId, DeviceState, Page, PageId, Snapshot, SnapshotId, Tombstone};
+use wa_domain::{
+    DeviceId, DeviceState, Page, PageId, Snapshot, SnapshotId, SnapshotTombstone, Tombstone,
+};
 
 use crate::workspace::Loaded;
 
@@ -45,6 +47,13 @@ pub trait Store {
     /// Returns a [`StoreError`] if the snapshot could not be saved.
     fn put_snapshot(&mut self, snapshot: &Snapshot) -> Result<(), StoreError>;
 
+    /// Replaces a snapshot of a purged page by its marker, built on the snapshot it
+    /// replaces (ADR 0016).
+    ///
+    /// # Errors
+    /// Returns a [`StoreError`] if the marker could not be saved.
+    fn put_snapshot_tombstone(&mut self, tombstone: &SnapshotTombstone) -> Result<(), StoreError>;
+
     /// Saves a device's state: always this device's, except when seeding the demo.
     ///
     /// # Errors
@@ -79,8 +88,10 @@ pub struct MemoryStore {
     pub pages: BTreeMap<PageId, Page>,
     /// Markers of purged pages.
     pub tombstones: BTreeMap<PageId, Tombstone>,
-    /// Every snapshot.
+    /// Every snapshot that is not replaced by its marker.
     pub snapshots: BTreeMap<SnapshotId, Snapshot>,
+    /// Markers of snapshots whose page was purged.
+    pub snapshot_tombstones: BTreeMap<SnapshotId, SnapshotTombstone>,
     /// Latest state of each device.
     pub devices: BTreeMap<DeviceId, DeviceState>,
     /// Number of files written so far.
@@ -153,6 +164,14 @@ impl Store for MemoryStore {
         Ok(())
     }
 
+    fn put_snapshot_tombstone(&mut self, tombstone: &SnapshotTombstone) -> Result<(), StoreError> {
+        self.accept()?;
+        self.snapshots.remove(&tombstone.id);
+        self.snapshot_tombstones
+            .insert(tombstone.id, tombstone.clone());
+        Ok(())
+    }
+
     fn put_device(&mut self, device: &DeviceState) -> Result<(), StoreError> {
         self.accept()?;
         self.devices.insert(device.device, device.clone());
@@ -166,6 +185,7 @@ impl fmt::Debug for MemoryStore {
             .field("pages", &self.pages.len())
             .field("tombstones", &self.tombstones.len())
             .field("snapshots", &self.snapshots.len())
+            .field("snapshot_tombstones", &self.snapshot_tombstones.len())
             .field("devices", &self.devices.len())
             .field("writes", &self.writes)
             .field("refuse", &self.refuse)

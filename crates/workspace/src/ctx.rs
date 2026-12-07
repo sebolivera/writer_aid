@@ -1,7 +1,9 @@
 //! One call's access to the workspace: its state, the store and the current time.
 
 use wa_api::ApiError;
-use wa_domain::{DeviceState, Extra, Page, PageId, Snapshot, Timestamp, Tombstone};
+use wa_domain::{
+    DeviceState, Extra, Page, PageId, Snapshot, SnapshotTombstone, Timestamp, Tombstone,
+};
 
 use crate::state::State;
 use crate::store::Store;
@@ -30,7 +32,8 @@ impl Ctx<'_> {
         Ok(())
     }
 
-    /// Deletes a page for good, leaving a tombstone so the deletion syncs.
+    /// Deletes a page for good, leaving a tombstone so the deletion syncs, then its
+    /// snapshots, each leaving its own.
     pub(crate) fn purge(&mut self, id: PageId) -> Result<(), ApiError> {
         let tombstone = Tombstone {
             id,
@@ -40,7 +43,33 @@ impl Ctx<'_> {
         self.store.put_tombstone(&tombstone)?;
         self.state.forget(id);
         self.state.tombstones.insert(id, tombstone);
-        Ok(())
+        self.purge_snapshots(|page| page == id).map(drop)
+    }
+
+    /// Replaces every snapshot of a page `purged` says yes to by its marker; answers how
+    /// many. Stops at the first write that fails: the rest stay for a later call.
+    pub(crate) fn purge_snapshots(
+        &mut self,
+        purged: impl Fn(PageId) -> bool,
+    ) -> Result<usize, ApiError> {
+        let doomed: Vec<_> = self
+            .state
+            .snapshots
+            .values()
+            .filter(|snapshot| purged(snapshot.page))
+            .map(|snapshot| (snapshot.id, snapshot.page))
+            .collect();
+        for &(id, page) in &doomed {
+            let tombstone = SnapshotTombstone {
+                id,
+                page,
+                deleted: self.now,
+                extra: Extra::new(),
+            };
+            self.store.put_snapshot_tombstone(&tombstone)?;
+            self.state.snapshots.remove(&id);
+        }
+        Ok(doomed.len())
     }
 
     /// Saves a new snapshot.

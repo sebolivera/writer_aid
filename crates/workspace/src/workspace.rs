@@ -4,7 +4,9 @@ use core::fmt;
 
 use serde_json::Value;
 use wa_api::{ApiError, Request};
-use wa_domain::{DeviceId, DeviceState, Page, PageId, PageRecord, Snapshot, Timestamp, Tombstone};
+use wa_domain::{
+    DeviceId, DeviceState, Page, PageId, PageRecord, Snapshot, SnapshotRecord, Timestamp, Tombstone,
+};
 
 use crate::ctx::Ctx;
 use crate::state::State;
@@ -113,9 +115,28 @@ impl<S: Store> Workspace<S> {
         self.state.apply(record);
     }
 
-    /// Takes in a snapshot that sync already stored; writes nothing.
-    pub fn apply_snapshot(&mut self, snapshot: Snapshot) {
-        self.state.snapshots.insert(snapshot.id, snapshot);
+    /// Takes in a snapshot or its marker that sync already stored; writes nothing.
+    pub fn apply_snapshot(&mut self, record: SnapshotRecord) {
+        match record {
+            SnapshotRecord::Live(snapshot) => {
+                self.state.snapshots.insert(snapshot.id, *snapshot);
+            },
+            SnapshotRecord::Gone(gone) => {
+                self.state.snapshots.remove(&gone.id);
+            },
+        }
+    }
+
+    /// Replaces every snapshot whose page is purged by its marker: those that arrived
+    /// after the purge, or that a failed write left. Answers how many.
+    ///
+    /// # Errors
+    /// Fails if the store refuses a write; the rest wait for the next call.
+    pub fn purge_leftover_snapshots(&mut self, now: Timestamp) -> Result<usize, ApiError> {
+        let mut cx = self.cx(now);
+        let purged: std::collections::BTreeSet<PageId> =
+            cx.state.tombstones.keys().copied().collect();
+        cx.purge_snapshots(|page| purged.contains(&page))
     }
 
     /// Takes in a device's state that sync already stored; writes nothing.

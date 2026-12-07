@@ -5,7 +5,10 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde::Serialize;
-use wa_domain::{DeviceState, Id, Page, PageId, PageRecord, Snapshot, Tombstone};
+use wa_domain::{
+    DeviceState, Id, Page, PageId, PageRecord, Snapshot, SnapshotRecord, SnapshotTombstone,
+    Tombstone,
+};
 use wa_sync::lineage::{Dot, Lineage};
 use wa_vault::{ObjectKind, Vault};
 use wa_workspace::{Store, StoreError};
@@ -170,6 +173,11 @@ impl Store for VaultStore {
 
     fn put_snapshot(&mut self, snapshot: &Snapshot) -> Result<(), StoreError> {
         self.put(ObjectKind::Snapshot, &snapshot.id, snapshot, Parent::Held)
+    }
+
+    fn put_snapshot_tombstone(&mut self, tombstone: &SnapshotTombstone) -> Result<(), StoreError> {
+        let record = SnapshotRecord::Gone(Box::new(tombstone.clone()));
+        self.put(ObjectKind::Snapshot, &tombstone.id, &record, Parent::Held)
     }
 
     fn put_device(&mut self, device: &DeviceState) -> Result<(), StoreError> {

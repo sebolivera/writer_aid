@@ -15,7 +15,7 @@ flowchart TD
     A -- "bad JSON" --> I["ApiError::Invalid"]
     A --> H["handler in calls/family.rs"]
     H -- "reads" --> S["State: pages, search index, derived data"]
-    H -- "writes" --> C["Ctx: put_page, purge, put_snapshot, put_device"]
+    H -- "writes" --> C["Ctx: put_page, purge, purge_snapshots, put_snapshot, put_device"]
     C --> ST["Store: encrypt + write one file"]
     ST -- "error" --> E["ApiError::Storage, memory unchanged"]
     ST -- "ok" --> M["State::commit: pages, index, backlinks, titles, words"]
@@ -35,7 +35,8 @@ flowchart TD
 | `add_conflict_copy(id, version, now)` | Keeps a version as page `id` after the original, tagged `conflict`; false if `id` was ever used |
 | `is_copy_of`, `take_copies()` | Whether a copy still holds a version; copies made by saves |
 | `bury(id, now)` | Writes the tombstone again for a purged page that came back |
-| `apply_page`, `apply_snapshot`, `apply_device` | Sync already stored a newer file: update memory only |
+| `apply_page`, `apply_snapshot`, `apply_device` | Sync already stored a newer file: update memory only (`apply_snapshot` takes a `SnapshotRecord`) |
+| `purge_leftover_snapshots(now)` | Markers for snapshots of purged pages that arrived later or a failed write left ([ADR 0016](../../docs/adr/0016-snapshot-tombstones.md)) |
 | `store()`, `store_mut()` | The store (pending counts live there) |
 | `Store`, `StoreError`, `MemoryStore`, `Loaded` | The storage port and its in-memory version |
 
@@ -59,7 +60,8 @@ flowchart TD
 - Binder: live manuscript pages by parent and rank; top-level pages first, then pages whose
   parent is missing, trashed or not manuscript; a sync cycle is cut, never hidden.
 - Trash marks a page and its descendants with one time; restore brings back those trashed
-  with it; purge (trashed pages only) leaves tombstones for it and its trashed descendants.
+  with it; purge (trashed pages only) leaves tombstones for it and its trashed descendants,
+  and replaces each of their snapshots by a marker (`Store::put_snapshot_tombstone`).
 - Words today: gains from `page.save_text` on this device, on the day given by the UTC offset
   of the first `stats.week` after unlock (fixed until lock; UTC before it). Other calls never count words.
 - A save to a page that is gone here (purged elsewhere, unreadable, unknown) is stored at once

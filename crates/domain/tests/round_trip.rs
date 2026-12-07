@@ -8,7 +8,7 @@ mod tests {
     use serde::Serialize;
     use serde::de::DeserializeOwned;
     use serde_json::{Value, json};
-    use wa_domain::{DeviceState, PageRecord, Snapshot};
+    use wa_domain::{DeviceState, PageRecord, Snapshot, SnapshotRecord};
 
     const ID: &str = "00000000000000000000000001";
 
@@ -33,7 +33,7 @@ mod tests {
             "later": {"deep": [1]}})
     }
 
-    fn records() -> [Value; 4] {
+    fn records() -> [Value; 6] {
         [
             json!({"state": "live", "id": ID, "meta": meta(), "body": "B", "later": {"deep": [1]}}),
             json!({"state": "gone", "id": ID, "deleted": 1, "later": 1}),
@@ -42,6 +42,9 @@ mod tests {
             json!({"device": ID, "name": "N", "days": {"20783": 5}, "later": 1,
                 "bridge": {"text": "T", "written": 1, "page": ID, "later": 1},
                 "last_open": {"page": ID, "cursor": 1, "at": 1, "later": 1}}),
+            json!({"id": ID, "page": ID, "label": "L", "taken": 1, "meta": meta(), "body": "B",
+                "later": 1}),
+            json!({"state": "gone", "id": ID, "page": ID, "deleted": 1, "later": {"deep": [1]}}),
         ]
     }
 
@@ -55,7 +58,8 @@ mod tests {
         match kind {
             0 | 1 => back::<PageRecord>(record),
             2 => back::<Snapshot>(record),
-            _ => back::<DeviceState>(record),
+            3 => back::<DeviceState>(record),
+            _ => back::<SnapshotRecord>(record),
         }
     }
 
@@ -80,5 +84,32 @@ mod tests {
             *record.pointer_mut(at).unwrap() = to;
             assert_eq!(round_trip(0, &record), None, "{at}");
         }
+    }
+
+    #[test]
+    fn a_snapshot_file_is_live_without_state_and_refuses_unknown_states() {
+        let [.., live, gone] = records();
+        let read = |record: &Value| serde_json::from_value::<SnapshotRecord>(record.clone());
+        assert!(
+            matches!(read(&live), Ok(SnapshotRecord::Live(_))),
+            "as before"
+        );
+        assert!(
+            matches!(read(&gone), Ok(SnapshotRecord::Gone(_))),
+            "a tombstone"
+        );
+        for state in [json!("live"), json!("archived"), json!(null), json!(1)] {
+            let mut odd = live.clone();
+            odd["state"] = state.clone();
+            assert!(read(&odd).is_err(), "{state}: a newer record");
+        }
+        let mut short = gone;
+        short.as_object_mut().unwrap().remove("page");
+        assert!(read(&short).is_err(), "a tombstone names its page");
+        let old = serde_json::from_value::<Snapshot>(records()[5].clone());
+        assert!(
+            old.is_err(),
+            "older builds cannot read a tombstone as a snapshot"
+        );
     }
 }

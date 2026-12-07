@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use wa_domain::{DeviceState, Id, Page, PageRecord, Snapshot};
+use wa_domain::{DeviceState, Id, Page, PageRecord, Snapshot, SnapshotTombstone};
 use wa_sync::lineage::Lineage;
 use wa_vault::{ObjectKind, Vault};
 use wa_workspace::Store as _;
@@ -78,7 +78,8 @@ fn pages() -> Vec<Value> {
     all
 }
 
-/// Fills a new vault: the pages, a snapshot, a device, a conflict copy and a page written
+/// Fills a new vault: the pages, a snapshot, a snapshot of the purged page 12 replaced by
+/// its marker (from `format-2-b`), a device, a conflict copy and a page written
 /// by three sessions, so its stamp names three chains.
 pub(super) fn fill(vault: &Arc<Vault>) {
     let mut store = VaultStore::new(Arc::clone(vault), 0);
@@ -92,6 +93,7 @@ pub(super) fn fill(vault: &Arc<Vault>) {
         "meta": meta("scene", Some("draft")), "body": "An older synthetic text.", "later": 6});
     let snapshot: Snapshot = serde_json::from_value(snapshot).unwrap();
     store.put_snapshot(&snapshot).unwrap();
+    gone_snapshot(&mut store);
     let device = json!({"device": id(14), "name": "Test device", "days": {"20783": 12},
         "bridge": {"text": "Next.", "written": 7, "page": id(1), "later": 7},
         "last_open": {"page": id(1), "cursor": 3, "at": 8, "later": 8}, "later": 9});
@@ -100,6 +102,17 @@ pub(super) fn fill(vault: &Arc<Vault>) {
     copy_of_first(vault, &mut store);
     chains(vault);
     stamp_with_more(vault);
+}
+
+/// Snapshot 18 of the purged page 12, then its marker, built on it (ADR 0016).
+fn gone_snapshot(store: &mut VaultStore) {
+    let snapshot = json!({"id": id(18), "page": id(12), "label": "Before the purge",
+        "taken": 4, "meta": meta("scene", None), "body": "Purged synthetic text."});
+    let snapshot: Snapshot = serde_json::from_value(snapshot).unwrap();
+    store.put_snapshot(&snapshot).unwrap();
+    let gone = json!({"id": id(18), "page": id(12), "deleted": 5, "later": 10});
+    let gone: SnapshotTombstone = serde_json::from_value(gone).unwrap();
+    store.put_snapshot_tombstone(&gone).unwrap();
 }
 
 /// Gives the stamp of page 1 a key this version does not know; every rewrite keeps it.
