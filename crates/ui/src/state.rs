@@ -7,6 +7,7 @@ pub mod app_key;
 pub mod attempt;
 pub mod linking;
 pub mod overlays;
+pub mod sprint;
 pub mod toasts;
 pub mod window;
 
@@ -25,6 +26,7 @@ use wa_domain::PageId;
 
 pub use self::linking::{Linking, use_linking};
 pub use self::overlays::{BackHook, Overlays};
+pub use self::sprint::{Sprints, use_sprint};
 pub use self::toasts::{Toast, Toasts};
 pub use self::window::WindowClass;
 use crate::backend::{self, LocalFuture};

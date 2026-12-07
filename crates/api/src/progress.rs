@@ -17,6 +17,15 @@ impl Call for WeekStats {
     type Reply = WeekSummary;
 }
 
+/// Asks for the words in every page outside the trash, for a writing sprint's delta.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WordTotal;
+
+impl Call for WordTotal {
+    const NAME: &'static str = "stats.words";
+    type Reply = u32;
+}
+
 /// Asks for the newest bridge note and the last open page across devices.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GetBridge;

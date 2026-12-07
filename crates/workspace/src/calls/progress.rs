@@ -1,4 +1,4 @@
-//! `stats.week`, `bridge.get`, `bridge.set`, `bridge.last_open`, `export.markdown`, `export.compile`.
+//! `stats.week`, `stats.words`, `bridge.get`, `bridge.set`, `bridge.last_open`, `export.markdown`, `export.compile`.
 
 use wa_api::{ApiError, ExportedFiles};
 use wa_domain::{
@@ -17,6 +17,17 @@ pub(crate) fn week(cx: &mut Ctx<'_>, utc_offset_minutes: i32) -> WeekSummary {
     let offset = *cx.state.utc_offset.get_or_insert(utc_offset_minutes);
     let devices: Vec<DeviceState> = cx.state.devices.values().cloned().collect();
     week_summary(&devices, cx.now.day(offset))
+}
+
+/// Words in every page outside the trash.
+pub(crate) fn words(state: &State) -> u32 {
+    state
+        .pages
+        .values()
+        .filter(|page| page.meta.trashed.is_none())
+        .fold(0, |sum, page| {
+            sum.saturating_add(state.derived.words(page.id))
+        })
 }
 
 /// The newest bridge note (none if the newest was cleared) and the newest last-open page.

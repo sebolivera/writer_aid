@@ -5,6 +5,7 @@
 # new sign-in, `?join=paused` with sync stopped at an empty location (`?join=gone`: during a join).
 # `/settings?backup=export|import` opens the plain-text backup dialog.
 # `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
+# `?sprint=running` shows a writing sprint 312 words in, `?sprint=over` its closing snackbar.
 # `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`.
 
 [[shot]]
@@ -723,3 +724,51 @@ name = "join-code-builtin-light-phone"
 route = "/unlock?join=code&dropbox=builtin"
 theme = "light"
 viewport = "phone"
+
+[[shot]]
+name = "sprint-running-light-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=running"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "sprint-over-light-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=over"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "sprint-running-light-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=running"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "sprint-over-light-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=over"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "sprint-running-dark-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=running"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "sprint-over-dark-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=over"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "sprint-running-dark-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=running"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "sprint-over-dark-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=over"
+theme = "dark"
+viewport = "desktop"
