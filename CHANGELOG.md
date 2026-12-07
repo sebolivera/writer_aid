@@ -10,6 +10,10 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 - An install guide for friends: which file, the one-time warnings, first start, sync
   and safety basics ([install](docs/guides/install.md)).
+- **French typography** (Settings → Writing, per device, off by default): as you type, `"`
+  becomes « guillemets » and `; : ! ?` get a no-break space before them (narrow U+202F
+  inside guillemets and before `; ! ?`, U+00A0 before `:`). Times like 10:30 and web
+  addresses are left alone; one undo keeps the plain character.
 
 ## 0.3.0 — 2026-12-07
 

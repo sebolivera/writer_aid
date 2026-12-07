@@ -7,7 +7,7 @@ export interface Config {
   fontSize: number;
   focusMode: boolean;
   typewriter: boolean;
-  typography: "en" | "none";
+  typography: "en" | "fr" | "none";
   placeholder: string;
   editContext: boolean;
 }
@@ -36,7 +36,7 @@ export function parseConfig(json: string, base: Readonly<Config>): Config {
     fontSize: fontSize(field(raw, "fontSize"), base.fontSize),
     focusMode: flag(field(raw, "focusMode"), base.focusMode),
     typewriter: flag(field(raw, "typewriter"), base.typewriter),
-    typography: oneOf(field(raw, "typography"), ["en", "none"], base.typography),
+    typography: oneOf(field(raw, "typography"), ["en", "fr", "none"], base.typography),
     placeholder: text(field(raw, "placeholder"), base.placeholder),
     editContext: flag(field(raw, "editContext"), base.editContext),
   };

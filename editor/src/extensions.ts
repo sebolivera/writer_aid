@@ -11,7 +11,7 @@ import { focusMode, typewriter } from "./focus";
 import { markdownHighlighting } from "./highlight";
 import { markers } from "./marks";
 import { pills } from "./pills";
-import { smartTypography } from "./smart";
+import { frenchTypography, smartTypography } from "./smart";
 import { type Emit, emitFacet } from "./state";
 import { appearance, editorTheme } from "./theme";
 
@@ -62,6 +62,17 @@ export function configExtensions(config: Config): Extension {
     config.placeholder === "" ? [] : placeholder(config.placeholder),
     config.focusMode ? focusMode : [],
     config.typewriter ? typewriter : [],
-    config.typography === "en" ? smartTypography : [],
+    typography(config),
   ];
+}
+
+function typography(config: Config): Extension {
+  switch (config.typography) {
+    case "en":
+      return smartTypography;
+    case "fr":
+      return frenchTypography;
+    default:
+      return [];
+  }
 }

@@ -1,10 +1,10 @@
-//! Appearance (theme, editor typeface and size) and Writing (focus mode, typewriter).
+//! Appearance (theme, editor typeface and size) and Writing (focus mode, typewriter, French).
 
 use leptos::prelude::{
     AddAnyAttr, AriaAttributes, ClassAttribute, ElementChild, GlobalAttributes, IntoView, Signal,
     With, component, view,
 };
-use wa_api::{EditorFont, Theme};
+use wa_api::{EditorFont, Theme, Typography};
 
 use super::row::{Row, Section, SwitchRow};
 use crate::components::{IconButton, IconButtonStyle, Segmented};
@@ -75,7 +75,7 @@ fn TextSize() -> impl IntoView {
     }
 }
 
-/// Focus mode and typewriter scrolling.
+/// Focus mode, typewriter scrolling and French typography.
 #[component]
 pub fn Writing() -> impl IntoView {
     let app = use_app();
@@ -92,6 +92,18 @@ pub fn Writing() -> impl IntoView {
                 detail="Keep the line you are writing in the middle of the screen."
                 checked=Signal::derive(move || app.settings.with(|s| s.editor.typewriter))
                 on_toggle=move |on| app.edit_settings(|s| s.editor.typewriter = on)
+            />
+            <SwitchRow
+                title="French typography"
+                detail="As you type: «\u{202f}guillemets\u{202f}» and no-break spaces before ;\u{a0}:\u{a0}!\u{a0}?"
+                checked=Signal::derive(move || {
+                    app.settings.with(|s| s.editor.typography == Typography::French)
+                })
+                on_toggle=move |on| {
+                    app.edit_settings(|s| {
+                        s.editor.typography = if on { Typography::French } else { Typography::English };
+                    });
+                }
             />
         </Section>
     }
