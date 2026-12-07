@@ -38,6 +38,16 @@ ignoreUntil = 2027-01-15
 reason = "zvariant_derive, via tauri-plugin-opener on Linux; no fixed release yet"
 
 [[IgnoredVulns]]
+id = "RUSTSEC-2026-0649"
+ignoreUntil = 2026-12-21
+reason = "serde_json RawValue from Map; no RawValue in our code; fix 1.0.157 younger than 14 days"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0650"
+ignoreUntil = 2026-12-21
+reason = "serde_json RawValue stack overflow; at worst a crash on a crafted file; fix 1.0.157 younger than 14 days"
+
+[[IgnoredVulns]]
 id = "RUSTSEC-2026-0594"
 ignoreUntil = 2026-12-21
 reason = "cookie fix 0.18.3 is younger than 14 days until 2026-12-07; Renovate proposes it"
