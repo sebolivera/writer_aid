@@ -17,6 +17,12 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - The Markdown export's front matter also carries `id`, `parent`, `rank`, `created`,
   `updated` and `writer-aid` (exact values); bodies get no added final newline.
 
+### Fixed
+
+- "Choose…" next to a folder field did nothing: the app now shows the folder picker itself
+  (sync folder, joining, backup). Android no longer shows the button.
+- Folder paths may start with `~/` (your home folder).
+
 ### Data safety
 
 - The export layout is format 1 (`writer-aid-export.json`), with a golden fixture every

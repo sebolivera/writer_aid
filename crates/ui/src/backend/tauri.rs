@@ -1,10 +1,10 @@
-//! The Tauri host: `invoke("call", { request })`, app events, the Android back button,
-//! and the dialog plugin when the app registers it. It never opens web pages: Rust does.
+//! The Tauri host: `invoke("call", { request })`, app events and the Android back button.
+//! It never opens web pages or dialogs itself: Rust does, through calls.
 
 use js_sys::{JSON, Reflect};
 use serde::Serialize;
 use serde_json::Value;
-use wa_api::{ApiError, Request};
+use wa_api::{ApiError, PickFolder, Request};
 use wasm_bindgen::JsValue;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -30,9 +30,6 @@ extern "C" {
 
     #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "app"], js_name = exit, catch)]
     async fn tauri_exit(code: i32) -> Result<JsValue, JsValue>;
-
-    #[wasm_bindgen(js_namespace = ["window", "__TAURI__", "dialog"], js_name = open, catch)]
-    async fn tauri_dialog_open(options: JsValue) -> Result<JsValue, JsValue>;
 }
 
 /// The arguments of the app's single `call` command.
@@ -92,15 +89,17 @@ pub fn exit() {
     });
 }
 
-/// Whether the app registered the dialog plugin (native folder picker).
+/// Whether the app can show a native folder picker (desktop only).
 pub fn has_folder_picker() -> bool {
-    has(&["dialog", "open"])
+    !crate::platform::is_android()
 }
 
-/// Asks for a folder with the native picker; `None` if cancelled or unavailable.
+/// Asks the app for a folder with its native picker; `None` if cancelled or unavailable.
 pub fn pick_folder(title: &str) -> LocalFuture<Option<String>> {
-    let options = to_js(&serde_json::json!({ "directory": true, "title": title }));
-    Box::pin(async move { tauri_dialog_open(options?).await.ok()?.as_string() })
+    let asked = super::call(&PickFolder {
+        title: title.to_owned(),
+    });
+    Box::pin(async move { asked.await.ok().flatten() })
 }
 
 /// Screenshot states exist only in the demo: always `None`.
