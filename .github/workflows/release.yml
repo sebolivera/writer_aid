@@ -120,8 +120,9 @@ jobs:
           cargo cyclonedx --format json --override-filename sbom
           mkdir release-files
           cp crates/app/sbom*.json release-files/writer-aid.cdx.json
-          find target/release/bundle -type f \( -name '*.deb' -o -name '*.rpm' \) \
-            -exec cp {} release-files/ \;
+          version="${RELEASE_TAG#v}"
+          cp target/release/bundle/rpm/*.rpm "release-files/writer-aid-${version}.x86_64.rpm"
+          cp target/release/bundle/deb/*.deb "release-files/writer-aid_${version}_amd64.deb"
       - name: Attest build provenance
         # Attestations need a public repository on GitHub Free.
         if: ${{ !github.event.repository.private }}
