@@ -6,6 +6,17 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Added
+
+- Settings → About → Open-source licenses: the license notices of every library, font and
+  icon the app ships, generated at each build (`cargo xtask licenses`).
+- The desktop packages state their license and copyright.
+
+### Changed
+
+- The README explains how to install from Releases; a guide lists the GitHub settings for the
+  public repository; the weekly dependency task only acts on Renovate's own pull requests.
+
 ## 0.2.0 — 2026-12-07
 
 ### Added
@@ -13,8 +24,6 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - Plain-text backup: export the whole vault, a page with everything under it, or chosen
   pages as Markdown with full metadata, snapshots and a manifest; import a backup back as
   new pages (desktop). The files are not encrypted; the app warns before both.
-- Settings → About → Open-source licenses: the license notices of every library, font and
-  icon the app ships, generated at each build (`cargo xtask licenses`).
 
 ### Changed
 
