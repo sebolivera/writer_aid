@@ -21,7 +21,8 @@ flowchart LR
 3. `git push --atomic origin main v0.2.0`. The workflow checks that the tag, versions and
    changelog agree, builds, signs, and publishes the release with the changelog section as notes.
 
-To rebuild a tag whose release is missing: Actions → Release → *Run workflow* → the tag.
+A failed release: fix the cause, then release the next patch version; a tag is never moved.
+`v0.1.0` (the first trialled build) has no release: `v0.1.1` is the same app.
 
 ## One-time setup (GitHub)
 
@@ -44,7 +45,7 @@ new pin, and an uninstall on the phone.
 ```sh
 gh release download v0.1.0 --pattern '*.rpm' --pattern SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify ./*.rpm --repo sebolivera/writer_aid
+gh attestation verify ./*.rpm --repo sebolivera/writer_aid   # public repository only
 sudo dnf downgrade ./*.rpm
 ```
 

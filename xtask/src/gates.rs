@@ -50,7 +50,13 @@ pub(crate) fn typos() -> Result<Verdict, Failure> {
 
 /// Rustdoc with warnings denied.
 pub(crate) fn docs() -> Result<Verdict, Failure> {
-    let mut command = cargo(&["doc", "--workspace", "--no-deps", "--locked"]);
+    let mut command = cargo(&[
+        "doc",
+        "--workspace",
+        "--no-deps",
+        "--document-private-items",
+        "--locked",
+    ]);
     command.env("RUSTDOCFLAGS", "-D warnings");
     pass(run("docs", &mut command))
 }
