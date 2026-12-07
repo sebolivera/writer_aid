@@ -16,7 +16,8 @@ Gates fail with a non-zero exit; tool-missing errors point to `cargo xtask setup
 | `dep-age` | Locked crates ≥ 14 days old via the crates.io sparse index; `supply-chain/dep-age-allowlist.toml` |
 | `fixtures` | Every commit reachable from HEAD, against each parent: a released fixture's files, manifest lines and pin are added once, never changed, deleted or renamed; the tree matches; fails without full git history (`fixtures/history.rs`) |
 | `commit-msg <file>` | Conventional Commits header check (used by `.githooks`) |
-| `editor` | pnpm install + build, vendor `wa-editor.js` into `crates/ui/vendor` |
+| `editor` | pnpm install + build, vendor `wa-editor.js` into `crates/ui/vendor`, then `licenses` (Trunk's pre-build hook) |
+| `licenses` | `crates/ui/vendor/third-party-licenses.txt` (gitignored): license files of the crates `wa-app`/`wa-ui` link (normal deps, no proc macros, `cargo metadata --offline`), the editor's prod npm packages, fonts, icons; texts equal up to spacing kept once; standard texts in `xtask/licenses/` when a crate ships none |
 | `demo` | `editor`, then `trunk serve --features demo` on :8080 |
 | `shots [--only NAME]` | Headless Chrome screenshots from `crates/ui/shots.toml` to `target/shots/` |
 | `android build\|install\|run\|shot NAME` | Debug APK, adb install, emulator `wa_phone`, screenshot |

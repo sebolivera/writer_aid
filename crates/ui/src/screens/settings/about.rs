@@ -21,14 +21,12 @@ pub fn About() -> impl IntoView {
                     <li>"Sync moves only encrypted files with random names: the remote never sees your writing."</li>
                 </ul>
             </div>
-            <div class="wa-setting wa-setting--stack">
-                <div class="wa-setting__text">
-                    <span class="wa-setting__title">"Licenses"</span>
-                    <span class="wa-setting__detail">
-                        "Writer Aid: MIT or Apache-2.0. Literata and Atkinson Hyperlegible: SIL Open Font License 1.1. Material Symbols: Apache-2.0."
-                    </span>
-                </div>
-            </div>
+            <ListItem
+                icon="article"
+                headline="Open-source licenses"
+                supporting="Writer Aid is MIT or Apache-2.0. See the notices of the code, fonts and icons it is built with."
+                href="/settings/licenses"
+            />
         </Section>
     }
 }

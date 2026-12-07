@@ -2,7 +2,7 @@
 
 use crate::util::say;
 
-const COMMANDS: [(&str, &str); 20] = [
+const COMMANDS: [(&str, &str); 21] = [
     ("help", "list commands"),
     (
         "quick",
@@ -20,7 +20,14 @@ const COMMANDS: [(&str, &str); 20] = [
         "released golden fixtures equal the commit that added them (full git history)",
     ),
     ("commit-msg <file>", "Conventional Commits check"),
-    ("editor", "build the CodeMirror island and vendor it"),
+    (
+        "editor",
+        "build the CodeMirror island and vendor it with the license notices",
+    ),
+    (
+        "licenses",
+        "write the third-party license notices the UI ships",
+    ),
     ("demo", "serve the UI with demo data on :8080"),
     (
         "shots [--only NAME]",

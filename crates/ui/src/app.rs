@@ -18,6 +18,7 @@ use crate::screens::inbox::Inbox;
 use crate::screens::page::{PageScreen, saver};
 use crate::screens::search::Search;
 use crate::screens::settings::SettingsScreen;
+use crate::screens::settings::licenses::LicensesScreen;
 use crate::screens::unlock::Unlock;
 use crate::screens::wiki::WikiScreen;
 use crate::state::{AppState, BackHook, Linking, use_app};
@@ -49,6 +50,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("inbox") view=Inbox />
                     <Route path=path!("capture") view=CaptureScreen />
                     <Route path=path!("settings") view=SettingsScreen />
+                    <Route path=path!("settings/licenses") view=LicensesScreen />
                     <Route path=path!("sync") view=SyncScreen />
                     <Route path=path!("gallery") view=Gallery />
                 </ParentRoute>

@@ -1,11 +1,14 @@
-//! Settings (`/settings`): appearance, writing, security, sync, export, about. Each change
-//! shows at once and is saved with `settings.set` (device-only, never synced).
+//! Settings (`/settings`): appearance, writing, security, sync, export, about.
+//!
+//! Each change shows at once and is saved with `settings.set` (device-only, never synced).
+//! The open-source licenses have their own screen, `/settings/licenses`.
 
 pub mod about;
 pub mod appearance;
 pub mod backup;
 pub mod export;
 pub mod folder;
+pub mod licenses;
 pub mod row;
 pub mod security;
 pub mod sync;

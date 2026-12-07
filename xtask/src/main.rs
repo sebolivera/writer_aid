@@ -22,6 +22,13 @@ mod fixtures;
 mod gate;
 mod gates;
 mod help;
+mod licenses;
+mod licenses_cargo;
+mod licenses_files;
+mod licenses_npm;
+#[cfg(test)]
+mod licenses_tests;
+mod licenses_text;
 mod quick;
 mod setup;
 mod shots;
@@ -49,6 +56,7 @@ fn main() -> ExitCode {
         "dep-age" => depage::run(rest),
         "editor" => editor::run(rest),
         "fixtures" => fixtures::run(rest),
+        "licenses" => licenses::run(rest),
         "quick" => quick::run(rest),
         "setup" => setup::run(rest),
         "shots" => shots::run(rest),
