@@ -1,8 +1,8 @@
 # Release: builds, signs and publishes one version of the app. Published releases are never
 # deleted, so any older version can be reinstalled (docs/guides/releases.md).
 #
-# Starts on a tag pushed after `cargo xtask bump X.Y.Z`, or by hand with an existing tag
-# (to rebuild a version whose release is missing).
+# Starts only on a tag pushed after `cargo xtask bump X.Y.Z`: the `release` environment
+# admits `v*` tags only, so the signing secrets never reach a branch run.
 #
 # Setup, once (Settings → Environments → `release`, deployment tags `v*` only):
 #   ANDROID_KEYSTORE_BASE64    base64 of the keystore the phone app was first installed with
@@ -14,12 +14,6 @@ name: Release
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing tag to build and publish, for example v0.1.0
-        required: true
-        type: string
 
 permissions: {}
 
@@ -30,7 +24,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_BUILD_WARNINGS: deny
-  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  RELEASE_TAG: ${{ github.ref_name }}
   ANDROID_CERT_SHA256: 263eb2b15dcd04e3ef61e14006fc27577b2b553c6d9ffabe18df9c5a27241131
 
 jobs:
@@ -129,12 +123,16 @@ jobs:
           find target/release/bundle -type f \( -name '*.deb' -o -name '*.rpm' \) \
             -exec cp {} release-files/ \;
       - name: Attest build provenance
+        # Attestations need a public repository on GitHub Free.
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: |
             release-files/*.deb
             release-files/*.rpm
       - name: Attest SBOM
+        # Attestations need a public repository on GitHub Free.
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: release-files/*.rpm
@@ -230,6 +228,8 @@ jobs:
         if: ${{ always() }}
         run: rm -f "$RUNNER_TEMP/release.keystore"
       - name: Attest build provenance
+        # Attestations need a public repository on GitHub Free.
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: release-files/*.apk
