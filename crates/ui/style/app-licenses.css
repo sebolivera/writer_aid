@@ -1,0 +1,39 @@
+/* Open-source licenses (screens/settings/licenses.rs): one long text to scroll through. */
+
+.wa-licenses {
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  padding: var(--wa-space-2) var(--wa-space-4) var(--wa-space-7);
+}
+
+.wa-licenses__text {
+  margin: 0;
+  padding: var(--wa-space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.wa-licenses__note {
+  padding: var(--wa-space-4);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+}
+
+/* Phones: more of each line fits, so fewer hard-wrapped lines break twice. */
+@media (max-width: 599px) {
+  .wa-licenses {
+    padding-inline: var(--wa-space-2);
+  }
+
+  .wa-licenses__text {
+    padding: var(--wa-space-3);
+    font: var(--wa-type-body-small);
+    letter-spacing: var(--md-sys-typescale-body-small-tracking);
+  }
+}

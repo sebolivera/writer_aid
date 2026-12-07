@@ -33,7 +33,9 @@ impl Place {
             "/search" => Self::Search,
             "/inbox" => Self::Inbox,
             "/capture" => Self::Capture,
-            "/settings" => Self::Settings,
+            settings if settings == "/settings" || settings.starts_with("/settings/") => {
+                Self::Settings
+            },
             page if page.starts_with("/page/") => Self::Page,
             _ => Self::Other,
         }
@@ -106,6 +108,7 @@ mod tests {
             ("/binder/", Place::Binder),
             ("/page/3k9x", Place::Page),
             ("/settings", Place::Settings),
+            ("/settings/licenses", Place::Settings),
             ("/pages", Place::Other),
         ];
         for (path, place) in cases {

@@ -22,6 +22,8 @@
   "bundle": {
     "active": true,
     "targets": ["deb", "rpm"],
+    "copyright": "Copyright (c) 2026 Writer Aid contributors",
+    "license": "MIT OR Apache-2.0",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"],
     "android": { "minSdkVersion": 29 }
   }

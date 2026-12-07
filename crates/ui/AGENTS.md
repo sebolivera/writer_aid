@@ -64,8 +64,9 @@ Passphrase and recovery-word fields use `autocomplete="off"`; keys, codes and pa
   sync is a fake Dropbox "synced 2 minutes ago"; `export.to_folder` and `import.from_folder` are
   Unsupported; `/settings?backup=export|import` opens the backup dialog (`settings/backup.rs`,
   also opened from the binder row menu; hidden on Android).
-- Trunk copies `style/`, `assets/` and `vendor/wa-editor.js` (pre-build hook `cargo xtask editor`),
-  builds offline and `--locked`. Set `TRUNK_SKIP_VERSION_CHECK=true` to stop its update check.
+- Trunk copies `style/`, `assets/`, `vendor/wa-editor.js` and `vendor/third-party-licenses.txt`
+  (pre-build hook `cargo xtask editor`), builds offline and `--locked`. Settings → About links to
+  `/settings/licenses` (`settings/licenses.rs`), which fetches that file. Set `TRUNK_SKIP_VERSION_CHECK=true` to stop its update check.
 - Tests: `cargo test -p wa-ui` (pure logic, demo session with `--features demo`, sprite check).
   Clippy: wasm with and without `demo`, and native.
 

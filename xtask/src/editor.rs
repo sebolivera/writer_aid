@@ -1,9 +1,11 @@
-//! `cargo xtask editor`: build the CodeMirror island and vendor it into the UI.
+//! `cargo xtask editor`: build the CodeMirror island and vendor it into the UI, with the
+//! license notices (Trunk's pre-build hook, so every UI build carries both).
 
 use crate::failure::Failure;
+use crate::licenses;
 use crate::util::{cmd, root, run as run_cmd, say, write_atomic};
 
-/// Installs, builds and copies the editor bundle.
+/// Installs, builds and copies the editor bundle, then writes the license notices.
 pub(crate) fn build() -> Result<(), Failure> {
     run_cmd(
         "editor",
@@ -23,7 +25,7 @@ pub(crate) fn build() -> Result<(), Failure> {
     }
     write_atomic(&target, &bytes).map_err(fail)?;
     say("✓ editor bundle copied to crates/ui/vendor/wa-editor.js");
-    Ok(())
+    licenses::build()
 }
 
 /// Runs the command.

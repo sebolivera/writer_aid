@@ -644,3 +644,27 @@ name = "join-gone-dark-phone"
 route = "/unlock?join=gone"
 theme = "dark"
 viewport = "phone"
+
+[[shot]]
+name = "licenses-light-desktop"
+route = "/settings/licenses"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "licenses-light-phone"
+route = "/settings/licenses"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "licenses-dark-desktop"
+route = "/settings/licenses"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "licenses-dark-phone"
+route = "/settings/licenses"
+theme = "dark"
+viewport = "phone"

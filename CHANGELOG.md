@@ -11,6 +11,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - Plain-text backup: export the whole vault, a page with everything under it, or chosen
   pages as Markdown with full metadata, snapshots and a manifest; import a backup back as
   new pages (desktop). The files are not encrypted; the app warns before both.
+- Settings → About → Open-source licenses: the license notices of every library, font and
+  icon the app ships, generated at each build (`cargo xtask licenses`).
 
 ### Changed
 
