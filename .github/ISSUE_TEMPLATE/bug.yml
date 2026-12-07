@@ -19,7 +19,7 @@ body:
     id: version
     attributes:
       label: Version or commit
-      placeholder: 0.1.0 or 022e74c
+      placeholder: 0.2.0 or 64fbd05
     validations:
       required: true
   - type: textarea

@@ -1,5 +1,9 @@
 # Contributing
 
+Writer Aid is a personal project. Issues (bugs, ideas) are welcome; please open one before a
+pull request, as features outside the author's own writing needs may be declined.
+Security problems: [SECURITY.md](SECURITY.md), never a public issue.
+
 Read [AGENTS.md](AGENTS.md) first (golden rules, map). Develop only on synthetic vaults: `cargo xtask demo`.
 
 ## Add a feature in 5 steps

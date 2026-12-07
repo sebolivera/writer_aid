@@ -23,9 +23,22 @@ flowchart LR
 
 More: [architecture overview](docs/architecture/overview.md), [threat model](docs/security/threat-model.md).
 
-## Quickstart
+## Install
 
-Needs Fedora/Nobara packages and Rust; see [getting started](docs/guides/getting-started.md).
+Download the RPM (Fedora, Nobara), DEB (Debian, Ubuntu) or APK (Android) from
+[Releases](https://github.com/sebolivera/writer_aid/releases), then check it:
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+Sync needs your own free Dropbox app ([setup](docs/guides/dropbox-setup.md)) or a folder you
+sync yourself (Syncthing). Going back to an older version: [releases](docs/guides/releases.md).
+
+## Build from source
+
+Written for Fedora/Nobara packages (other distributions: adapt the package names) and Rust;
+see [getting started](docs/guides/getting-started.md).
 
 ```sh
 cargo xtask setup          # tools and targets
@@ -37,7 +50,13 @@ Sync with Dropbox: [Dropbox setup](docs/guides/dropbox-setup.md). Android: [buil
 
 ## Status
 
-Version 0.1 is done: desktop and Android, synced through Dropbox, tried on real devices. See the [roadmap](docs/plan/ROADMAP.md) and [backlog](docs/plan/backlog-v0.1.md). Version 0.2 items (biometric unlock, sealed inbox, WebDAV, and others) are listed in [backlog v0.2](docs/plan/backlog-v0.2.md).
+A personal project, built for one writer and used for real writing: version 0.2 on desktop
+Linux and Android, synced through Dropbox, with a plain-text backup. Expect rough edges.
+What came first: [roadmap](docs/plan/ROADMAP.md) and [backlog](docs/plan/backlog-v0.1.md);
+ideas for later (biometric unlock, sealed inbox, WebDAV…): [next backlog](docs/plan/backlog-v0.2.md).
+
+Bug reports and ideas are welcome as issues. Please open an issue before a pull request:
+features outside the author's own writing needs may be declined.
 
 ## Screenshots
 

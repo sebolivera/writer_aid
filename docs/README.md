@@ -27,6 +27,7 @@ flowchart LR
 | Guides | [dropbox-setup](guides/dropbox-setup.md) | Create your own Dropbox app key |
 | Guides | [releases](guides/releases.md) | Publish a version; go back to an older one |
 | Guides | [dependency updates](guides/dependency-updates.md) | Renovate, the weekly task, security exceptions |
+| Guides | [GitHub settings](guides/github-settings.md) | Settings for the public repository: rulesets, Actions, security |
 | Guides | [add a call](guides/add-a-call.md), [add a page kind](guides/add-a-page-kind.md), [change the vault format](guides/change-the-vault-format.md), [plain-text backup](guides/plaintext-backup.md), [add a remote](architecture/sync.md), add a screen (in `crates/ui/AGENTS.md`), [Android](guides/android.md) | Recipes for common changes |
 
 ## ADR index
