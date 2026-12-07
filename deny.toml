@@ -16,6 +16,8 @@ ignore = [
     { id = "RUSTSEC-2026-0371", reason = "zvariant, via tauri-plugin-opener on Linux (xdg portal); no fixed release yet" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive, via tauri-plugin-opener on Linux; no fixed release yet" },
     { id = "RUSTSEC-2026-0594", reason = "cookie fix 0.18.3 is younger than 14 days; bump on 2026-12-07 (WA-F2)" },
+    # Remove on 2026-12-16, when 0.2.19 is 14 days old and Renovate proposes it.
+    { crate = "pin-project-lite@0.2.17", reason = "every version but 0.2.19 was yanked without advisory; 0.2.19 (2026-12-02) is younger than 14 days until 2026-12-16" },
 ]
 
 [licenses]

@@ -44,7 +44,8 @@ Work on GitHub only through pull requests; never push to `main`. Read `AGENTS.md
    comment with the error and label `needs-review`.
 5. **Merge** every PR whose checks are all green and that has no `needs-review` label:
    squash, keeping Renovate's Conventional Commit title.
-6. **Clean up**: remove expired entries from `dep-age-allowlist.toml` and lower the budget.
+6. **Clean up**: remove expired entries from `dep-age-allowlist.toml`, and `deny.toml` ignores
+   whose "Remove on <date>" comment has passed once the fix is locked; lower the budgets.
 7. **Report**: replace the body of the open issue titled `Weekly dependency report` (create
    it once) with: merged, waiting and why, exemptions added. Editing a body does not notify;
    only severe security issues reach the writer.
