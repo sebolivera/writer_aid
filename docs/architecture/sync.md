@@ -119,13 +119,13 @@ the only remote files ever deleted, once the remote holds their content elsewher
 
 | Remote | Revision | Conditional writes | Use |
 |---|---|---|---|
-| `FolderRemote` | SHA-256 of the content | checked just before writing; a missing root is never created; lists only `v2/` and its layout folders; at the root it only looks for other formats' headers (never read, no link followed) | Syncthing, Dropbox-desktop folder |
+| `FolderRemote` | SHA-256 of the content | checked just before writing; a missing root is never created; lists only `v2/` and its layout folders; at the root it only looks for other formats' headers (never read, no link followed; one it cannot look at counts as there) | Syncthing, Dropbox-desktop folder |
 | `MemoryRemote` | counter, new on every write | exact | tests here and in other crates; `Fault` injection |
 | `DropboxRemote` | Dropbox `rev` | `files/upload` `add` or `update(rev)`, `strict_conflict`; `delete_v2` `parent_rev` | Dropbox App folder over HTTPS |
 
 Dropbox paths are App-folder relative (`/v2/pages/x.wa`). It lists `/v2` (`files/list_folder`,
 recursive, `/continue`) and the App folder's top (not recursive), and looks for other formats'
-headers with `files/get_metadata`; `files/download` gives metadata in `Dropbox-API-Result`.
+headers with `files/get_metadata` (only `not_found` or a folder is absent; `restricted_content` or any refusal lists it unreadable); `files/download` gives metadata in `Dropbox-API-Result`.
 Mapping: 409 `conflict` → `Conflict`, 409 `not_found` → `NotFound`, 401 → refresh the access
 token once, then `Auth`; 403 → `Auth`; 429, 5xx, network → `Offline`; any other refused
 download → `Unreadable` (that file only, with a `reason`), as is a listed file without `rev`.

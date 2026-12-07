@@ -67,6 +67,9 @@ fn entries(server: &Server, path: &str, recursive: bool) -> Option<Vec<Value>> {
 pub(super) fn metadata(server: &mut Server, arg: &Value) -> HttpResponse {
     let path = arg["path"].as_str().unwrap().to_lowercase();
     server.probes.push(path.clone());
+    if let Some(summary) = server.refusals.get(&path) {
+        return reply(409, &json!({"error_summary": summary}));
+    }
     if server.files.keys().any(|file| file.to_lowercase() == path) {
         reply(200, &json!({".tag": "file", "path_lower": path}))
     } else {
