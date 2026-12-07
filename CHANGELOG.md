@@ -6,6 +6,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+## 0.1.1 — 2026-12-07
+
 The app itself is unchanged from 0.1.0, the version tried on real devices: this is the first
 version published as a release.
 
