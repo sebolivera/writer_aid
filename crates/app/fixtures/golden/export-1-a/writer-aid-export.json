@@ -1,0 +1,11 @@
+{
+  "writer-aid-export": 1,
+  "app_version": "0.1.0",
+  "exported": "2026-12-06T23:16:26.620Z",
+  "scope": {
+    "type": "vault"
+  },
+  "pages": 44,
+  "snapshots": 2,
+  "note": "Plain-text backup written by Writer Aid. These files are NOT encrypted: anyone who can open this folder can read them. Import it back from the app."
+}

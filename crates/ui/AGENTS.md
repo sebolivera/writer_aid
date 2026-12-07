@@ -61,7 +61,9 @@ Passphrase and recovery-word fields use `autocomplete="off"`; keys, codes and pa
 
 - `cargo xtask demo` (port 8080) or `cargo xtask shots [--only NAME]` (list in `shots.toml`).
   Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?theme=light|dark`; any passphrase unlocks;
-  sync is a fake Dropbox "synced 2 minutes ago"; `export.to_folder` is Unsupported.
+  sync is a fake Dropbox "synced 2 minutes ago"; `export.to_folder` and `import.from_folder` are
+  Unsupported; `/settings?backup=export|import` opens the backup dialog (`settings/backup.rs`,
+  also opened from the binder row menu; hidden on Android).
 - Trunk copies `style/`, `assets/` and `vendor/wa-editor.js` (pre-build hook `cargo xtask editor`),
   builds offline and `--locked`. Set `TRUNK_SKIP_VERSION_CHECK=true` to stop its update check.
 - Tests: `cargo test -p wa-ui` (pure logic, demo session with `--features demo`, sprite check).

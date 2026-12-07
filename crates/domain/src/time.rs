@@ -1,5 +1,7 @@
 //! Instants and calendar days, without any clock: callers pass "now" in.
 
+mod iso;
+
 use serde::{Deserialize, Serialize};
 
 const MILLIS_PER_MINUTE: i64 = 60_000;
@@ -30,6 +32,16 @@ impl Timestamp {
             .saturating_add(i64::from(utc_offset_minutes) * MILLIS_PER_MINUTE);
         let days = local.div_euclid(MILLIS_PER_DAY);
         DayKey(i32::try_from(days).unwrap_or(if days < 0 { i32::MIN } else { i32::MAX }))
+    }
+
+    /// ISO 8601 text in UTC, such as `2026-12-06T10:00:00.000Z`; `None` outside years 0–9999.
+    pub fn to_iso(self) -> Option<String> {
+        iso::format(self.0)
+    }
+
+    /// Reads ISO 8601 UTC text as [`Timestamp::to_iso`] writes it (seconds optional).
+    pub fn parse_iso(text: &str) -> Option<Self> {
+        iso::parse(text).map(Self)
     }
 }
 

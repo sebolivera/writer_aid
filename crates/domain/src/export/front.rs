@@ -2,15 +2,36 @@
 
 use std::collections::BTreeMap;
 
+use super::data::{self, PageData};
 use super::paths::Place;
+use super::yaml::{json, list, quote, quote_all, scalar, time};
 use crate::ids::PageId;
 use crate::kind::TemplateSpec;
 use crate::links::{LinkTarget, find_links};
 use crate::page::{FieldValue, Page, PageMeta, Status};
 use crate::slug::FieldKey;
 
-/// Keys the page itself fills; a sheet field with one of these keys gets a `field-` prefix.
-const RESERVED: [&str; 6] = ["title", "kind", "status", "synopsis", "tags", "aliases"];
+/// Keys the export writes for a page or a snapshot; a sheet field with one of these keys, or
+/// one starting with [`FIELD_PREFIX`], is written with that prefix, so no two keys meet.
+const RESERVED: [&str; 15] = [
+    "title",
+    "kind",
+    "status",
+    "synopsis",
+    "tags",
+    "aliases",
+    "id",
+    "parent",
+    "rank",
+    "created",
+    "updated",
+    data::KEY,
+    super::snapshots::OF_KEY,
+    "label",
+    "taken",
+];
+/// Prefix of a sheet field whose key the export already uses.
+const FIELD_PREFIX: &str = "field-";
 
 /// Turns page ids into Obsidian links to exported files.
 pub(super) struct Links<'a> {
@@ -76,12 +97,31 @@ pub(super) fn render(page: &Page, spec: Option<&TemplateSpec>, links: &Links<'_>
     for (key, value) in sheet(meta, spec) {
         field(&mut out, &key, value, links);
     }
+    identity(&mut out, page);
     out.push_str("---\n");
     out.push_str(&rewrite(&page.body, links));
-    if !out.ends_with('\n') {
-        out.push('\n');
-    }
     out
+}
+
+/// The keys an import needs to rebuild the page exactly.
+fn identity(out: &mut String, page: &Page) {
+    let meta = &page.meta;
+    scalar(out, "id", &quote(&page.id.to_string()));
+    if let Some(parent) = meta.parent {
+        scalar(out, "parent", &quote(&parent.to_string()));
+    }
+    scalar(out, "rank", &quote(meta.rank.as_str()));
+    time(out, "created", meta.created);
+    time(out, "updated", meta.updated);
+    let stored = PageData {
+        fields: meta.fields.clone(),
+        template: meta.template.clone(),
+        meta: meta.extra.clone(),
+        page: page.extra.clone(),
+    };
+    if !stored.is_empty() {
+        json(out, data::KEY, &stored);
+    }
 }
 
 /// Sheet fields in template order (unknown keys last), keyed for the front matter.
@@ -99,14 +139,12 @@ fn sheet<'m>(meta: &'m PageMeta, spec: Option<&TemplateSpec>) -> Vec<(String, &'
     fields
         .into_iter()
         .map(|(key, value)| match key.as_str() {
-            reserved if RESERVED.contains(&reserved) => (format!("field-{reserved}"), value),
+            taken if RESERVED.contains(&taken) || taken.starts_with(FIELD_PREFIX) => {
+                (format!("{FIELD_PREFIX}{taken}"), value)
+            },
             plain => (plain.to_owned(), value),
         })
         .collect()
-}
-
-fn quote_all(items: &[String]) -> Vec<String> {
-    items.iter().map(|item| quote(item)).collect()
 }
 
 fn field(out: &mut String, key: &str, value: &FieldValue, links: &Links<'_>) {
@@ -129,21 +167,8 @@ fn field(out: &mut String, key: &str, value: &FieldValue, links: &Links<'_>) {
     }
 }
 
-fn scalar(out: &mut String, key: &str, value: &str) {
-    out.extend([key, ": ", value, "\n"]);
-}
-
-fn list(out: &mut String, key: &str, items: &[String]) {
-    if !items.is_empty() {
-        out.extend([key, ":\n"]);
-        for item in items {
-            out.extend(["  - ", item.as_str(), "\n"]);
-        }
-    }
-}
-
 /// `body` with id links replaced; title links, comments and all other text unchanged.
-fn rewrite(body: &str, links: &Links<'_>) -> String {
+pub(super) fn rewrite(body: &str, links: &Links<'_>) -> String {
     let mut out = String::with_capacity(body.len());
     let mut from = 0;
     for link in find_links(body) {
@@ -158,43 +183,12 @@ fn rewrite(body: &str, links: &Links<'_>) -> String {
 }
 
 /// Link text without the characters that would end an Obsidian link.
-fn clean(text: &str) -> String {
+pub(crate) fn clean(text: &str) -> String {
     let kept: String = text
         .chars()
         .filter(|c| !matches!(c, '[' | ']' | '|') && !c.is_control())
         .collect();
     kept.trim().to_owned()
-}
-
-/// `text` as a double-quoted scalar using only escapes valid in both JSON and YAML.
-fn quote(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 2);
-    out.push('"');
-    for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{2028}' | '\u{2029}' | '\u{FEFF}' | '\u{FFFE}' | '\u{FFFF}' => escape(&mut out, c),
-            other if other.is_control() => escape(&mut out, other),
-            other => out.push(other),
-        }
-    }
-    out.push('"');
-    out
-}
-
-/// Writes `c` (a character of the basic plane) as `\\uXXXX`.
-fn escape(out: &mut String, c: char) {
-    out.push_str("\\u");
-    let code = u32::from(c);
-    for shift in [12, 8, 4, 0] {
-        out.extend(
-            char::from_digit((code >> shift) & 0xF, 16).map(|digit| digit.to_ascii_uppercase()),
-        );
-    }
 }
 
 const fn status_name(status: Status) -> &'static str {
@@ -203,25 +197,5 @@ const fn status_name(status: Status) -> &'static str {
         Status::Draft => "draft",
         Status::Revised => "revised",
         Status::Final => "final",
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::quote;
-
-    #[test]
-    fn quoting_is_json_and_yaml_safe() {
-        let text = "Say \"hi\"\\\n\t\u{7F}\u{85}\u{2028}é";
-        let quoted = quote(text);
-        assert_eq!(
-            quoted, r#""Say \"hi\"\\\n\t\u007F\u0085\u2028é""#,
-            "escapes"
-        );
-        assert_eq!(
-            serde_json::from_str::<String>(&quoted).unwrap(),
-            text,
-            "valid JSON string"
-        );
     }
 }

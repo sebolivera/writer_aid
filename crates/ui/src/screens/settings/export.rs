@@ -1,64 +1,56 @@
-//! Export: the Markdown folder (plaintext, after a warning) and the compiled manuscript.
+//! Export: the plain-text backup out and back in (after a warning), and the compiled manuscript.
 
 use leptos::prelude::{
     AddAnyAttr, AriaAttributes, ClassAttribute, ElementChild, Get, GetUntracked, IntoView,
     PropAttribute, RwSignal, Set, component, view,
 };
 use leptos::task::spawn_local;
-use wa_api::{Binder, CompileManuscript, ExportToFolder};
+use wa_api::{Binder, CompileManuscript};
 use wa_domain::PageId;
 
-use super::folder::FolderField;
+use super::backup::{Ask, BackupDialog};
 use super::row::{Row, Section};
 use crate::backend::LocalFuture;
 use crate::components::{Button, ButtonStyle, Dialog};
-use crate::platform;
 use crate::state::{AppState, use_app};
+use crate::{platform, start};
 
 /// The export section.
 #[component]
 pub fn Export() -> impl IntoView {
     view! {
         <Section id="export" title="Export">
-            {(!platform::is_android()).then(|| view! { <MarkdownFolder /> })}
+            {(!platform::is_android()).then(|| view! { <Backup /> })}
             <Compile />
         </Section>
     }
 }
 
-/// Every page as a Markdown file in a folder, after the plaintext warning.
+/// The plain-text backup: export every page, or import a backup as new pages.
+///
+/// `?backup=export` or `?backup=import` opens the dialog at start (for screenshots).
 #[component]
-fn MarkdownFolder() -> impl IntoView {
-    let app = use_app();
-    let open = RwSignal::new(false);
-    let path = RwSignal::new(String::new());
-    let export = move |_| {
-        let target = path.get_untracked();
-        if target.trim().is_empty() {
-            return;
-        }
-        open.set(false);
-        spawn_local(async move {
-            match app.call(&ExportToFolder { path: target }).await {
-                Ok(files) => app.toasts.show(format!("Exported {files} files.")),
-                Err(error) => app.toasts.error(&error),
-            }
-        });
-    };
+fn Backup() -> impl IntoView {
+    let ask = RwSignal::new(start_ask());
     view! {
-        <Row title="Markdown folder" detail="Every page as a plain Markdown file, for Obsidian or any editor.">
-            <Button variant=ButtonStyle::Outlined icon="folder" on:click=move |_| open.set(true)>"Export…"</Button>
+        <Row title="Plain-text backup" detail="Every page and snapshot as Markdown files, for Obsidian or any editor. Not encrypted.">
+            <Button variant=ButtonStyle::Outlined icon="ios_share" on:click=move |_| ask.set(Some(Ask::Export(None)))>"Export…"</Button>
         </Row>
-        <Dialog open=open headline="Plain text ahead" icon="visibility">
-            <p class="wa-dialog__body">
-                "This writes your words to a folder without encryption. Anyone who can open that folder can read them."
-            </p>
-            <FolderField value=path picker_title="Choose where to export" />
-            <div class="wa-dialog__actions">
-                <Button variant=ButtonStyle::Text on:click=move |_| open.set(false)>"Cancel"</Button>
-                <Button variant=ButtonStyle::Text on:click=export>"Export"</Button>
-            </div>
-        </Dialog>
+        <Row title="Import a backup" detail="Adds the pages of a backup folder as new pages; nothing here is changed.">
+            <Button variant=ButtonStyle::Outlined icon="folder" on:click=move |_| ask.set(Some(Ask::Import(None)))>"Import…"</Button>
+        </Row>
+        <BackupDialog ask=ask />
+    }
+}
+
+/// The dialog the address bar asks for, if any.
+fn start_ask() -> Option<Ask> {
+    let search = start::search();
+    let wanted = start::pairs(&search).find(|(key, _value)| *key == "backup")?;
+    match wanted.1 {
+        "export" => Some(Ask::Export(None)),
+        "import" => Some(Ask::Import(None)),
+        _ => None,
     }
 }
 

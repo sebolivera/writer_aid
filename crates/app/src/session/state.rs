@@ -3,7 +3,10 @@
 use std::path::PathBuf;
 
 use serde_json::Value;
-use wa_api::{ApiError, ExportMarkdown, ExportedFiles, Request, SessionStatus, Settings};
+use wa_api::{
+    ApiError, ExportBackup, ExportToFolder, ExportedFiles, ImportFiles, ImportFromFolder,
+    ImportReport, Request, SessionStatus, Settings,
+};
 use wa_domain::Timestamp;
 use wa_vault::{Profile, Vault};
 
@@ -11,6 +14,7 @@ use super::{Event, Inner, Session, SessionManager, vault};
 use crate::error::AppError;
 use crate::export;
 use crate::files;
+use crate::import;
 use crate::sync;
 
 const MINUTE_MS: i64 = 60_000;
@@ -111,22 +115,52 @@ pub(crate) fn workspace_call(
     reply
 }
 
-/// `export.to_folder`: writes the Markdown export as plain files; answers the file count.
+/// `export.to_folder`: writes the backup export as plain files; answers the file count.
 ///
 /// Never into the app's data or the sync folder, where plain text would spread.
-pub(crate) fn export_to_folder(manager: &SessionManager, path: &str) -> Result<u32, AppError> {
-    let folder = outside_path(manager, path)?;
+pub(crate) fn export_to_folder(
+    manager: &SessionManager,
+    call: &ExportToFolder,
+) -> Result<u32, AppError> {
+    let folder = outside_path(manager, &call.path)?;
     let sync_folder = manager.lock().remote.folder.clone();
     if sync_folder.is_some_and(|sync| folder.starts_with(export::resolved(&sync))) {
         return Err(AppError::invalid("choose a folder outside the sync folder"));
     }
-    let request = Request::new(&ExportMarkdown)?;
+    let request = Request::new(&ExportBackup {
+        scope: call.scope.clone(),
+    })?;
     let reply = workspace_call(manager, &request)?;
     let exported: ExportedFiles =
         serde_json::from_value(reply).map_err(|_err| AppError::Malformed)?;
-    let written = export::write_folder(&folder, &exported.files)?;
+    let written = export::write_folder(&folder, &exported.files, &call.scope)?;
     log::info!("exported {written} files as plain text");
     Ok(written)
+}
+
+/// `import.from_folder`: reads an export folder and adds its pages as new pages.
+pub(crate) fn import_from_folder(
+    manager: &SessionManager,
+    call: &ImportFromFolder,
+) -> Result<ImportReport, AppError> {
+    let folder = outside_path(manager, &call.path)?;
+    let read = import::read_folder(&folder)?;
+    let request = Request::new(&ImportFiles {
+        files: read.files,
+        parent: call.parent,
+    })?;
+    let reply = workspace_call(manager, &request)?;
+    let mut report: ImportReport =
+        serde_json::from_value(reply).map_err(|_err| AppError::Malformed)?;
+    report.skipped.extend(read.skipped);
+    report.skipped.sort_by(|a, b| a.file.cmp(&b.file));
+    log::info!(
+        "imported {} pages and {} snapshots; {} files skipped",
+        report.pages,
+        report.snapshots,
+        report.skipped.len()
+    );
+    Ok(report)
 }
 
 /// An absolute folder outside the app's own data folder, with links and `..` resolved.

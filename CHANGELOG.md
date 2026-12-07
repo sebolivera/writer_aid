@@ -6,6 +6,22 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Added
+
+- Plain-text backup: export the whole vault, a page with everything under it, or chosen
+  pages as Markdown with full metadata, snapshots and a manifest; import a backup back as
+  new pages (desktop). The files are not encrypted; the app warns before both.
+
+### Changed
+
+- The Markdown export's front matter also carries `id`, `parent`, `rank`, `created`,
+  `updated` and `writer-aid` (exact values); bodies get no added final newline.
+
+### Data safety
+
+- The export layout is format 1 (`writer-aid-export.json`), with a golden fixture every
+  release must import ([ADR 0015](docs/adr/0015-plaintext-backup-format.md)).
+
 ## 0.1.1 — 2026-12-07
 
 The app itself is unchanged from 0.1.0, the version tried on real devices: this is the first

@@ -2,11 +2,15 @@
 //!
 //! Fixtures are only ever added, never changed or removed: see
 //! `docs/guides/change-the-vault-format.md`. Their passphrases and words are test-only.
-//! Each fixture holds a sync place's format folder (`v2/`), its sealed secret and what it
-//! must decode to. The hash of its manifest lines is pinned in [`RELEASED`].
+//! Each vault fixture (`format-*`) holds a sync place's format folder (`v2/`), its sealed
+//! secret and what it must decode to; each export fixture (`export-*`) a plain-text backup
+//! every release must import (`export.rs`). The hash of its manifest lines is pinned in
+//! [`RELEASED`].
 
 mod add;
 mod cases;
+mod export;
+mod export_meta;
 mod open;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,7 +30,11 @@ use crate::load::Object;
 
 /// Every released fixture, and the SHA-256 of its lines of `MANIFEST.sha256` (each line
 /// with its newline, in order). Changing a fixture and its lines needs a change here too.
-const RELEASED: [(&str, &str); 2] = [
+const RELEASED: [(&str, &str); 3] = [
+    (
+        "export-1-a",
+        "ea55be56baed732301784920c1afaf611d5f0f63f8d34cf7ee163cc7c8406b59",
+    ),
     (
         "format-2-a",
         "95dc1ad286fd05fa6f10ee8488ae4429581946b750de1bf0ea6947a622c16d21",
@@ -76,6 +84,12 @@ fn manifest() -> BTreeMap<String, String> {
         (name.to_owned(), hash.to_owned())
     });
     lines.collect()
+}
+
+/// The vault fixtures (`format-*`); export fixtures (`export-*`) are plain-text backups.
+fn vaults() -> BTreeSet<String> {
+    let names = fixtures().into_iter();
+    names.filter(|name| name.starts_with("format-")).collect()
 }
 
 fn fixtures() -> BTreeSet<String> {

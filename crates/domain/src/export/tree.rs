@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::manifest::ExportScope;
 use crate::ids::PageId;
 use crate::kind::{Behavior, TemplateSpec, builtin};
 use crate::page::Page;
@@ -26,11 +27,18 @@ pub(super) struct Vault<'a> {
 impl<'a> Vault<'a> {
     /// Indexes `pages`; siblings are sorted by rank, then id.
     pub(super) fn new(pages: &'a BTreeMap<PageId, Page>) -> Self {
+        Self::scoped(pages, &ExportScope::Vault)
+    }
+
+    /// Like [`Vault::new`], keeping only the live pages `scope` covers; templates still
+    /// come from every page.
+    pub(super) fn scoped(pages: &'a BTreeMap<PageId, Page>, scope: &ExportScope) -> Self {
         let live: BTreeSet<PageId> = pages
             .values()
             .filter(|page| is_live(page, pages))
             .map(|page| page.id)
             .collect();
+        let live = narrow(live, pages, scope);
         let mut children: BTreeMap<PageId, Vec<&'a Page>> = BTreeMap::new();
         for page in pages.values().filter(|page| live.contains(&page.id)) {
             if let Some(parent) = page.meta.parent {
@@ -118,6 +126,33 @@ impl<'a> Vault<'a> {
         self.templates
             .get(&page.meta.kind)
             .map(|template| template.meta.title.as_str())
+    }
+}
+
+/// The pages of `live` that `scope` covers: a subtree follows parents among live pages.
+fn narrow(
+    live: BTreeSet<PageId>,
+    pages: &BTreeMap<PageId, Page>,
+    scope: &ExportScope,
+) -> BTreeSet<PageId> {
+    match scope {
+        ExportScope::Vault => live,
+        ExportScope::Pages { ids } => ids
+            .iter()
+            .copied()
+            .filter(|page| live.contains(page))
+            .collect(),
+        ExportScope::Subtree { root } => {
+            let mut kept = BTreeSet::new();
+            let mut todo: Vec<PageId> = live.contains(root).then_some(*root).into_iter().collect();
+            while let Some(top) = todo.pop() {
+                if kept.insert(top) {
+                    let under = pages.values().filter(|page| page.meta.parent == Some(top));
+                    todo.extend(under.map(|page| page.id).filter(|id| live.contains(id)));
+                }
+            }
+            kept
+        },
     }
 }
 

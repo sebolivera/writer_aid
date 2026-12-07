@@ -13,7 +13,7 @@ use wa_vault::{ObjectKind, SecretString, Vault, fsx};
 
 use super::super::join::{unlock, write};
 use super::super::{Device, files_under};
-use super::{Expected, copied, expected, fence_for, fixtures, folder, root};
+use super::{Expected, copied, expected, fence_for, folder, root, vaults};
 use crate::fence::Fence;
 use crate::load::{self, Object, Read};
 
@@ -66,7 +66,7 @@ where
 
 #[test]
 fn every_fixture_opens_read_only_with_each_passphrase_and_says_exactly_what_it_did() {
-    for name in fixtures() {
+    for name in vaults() {
         let expected = expected(&name);
         let place = folder(&name);
         let before = files_under(&place);
@@ -95,7 +95,7 @@ fn every_fixture_opens_read_only_with_each_passphrase_and_says_exactly_what_it_d
 
 #[test]
 fn every_fixture_opens_with_its_words_and_keeps_everything_through_an_edit() {
-    for name in fixtures() {
+    for name in vaults() {
         let expected = expected(&name);
         let device = copied(&name, fence_for(&name));
         let new_passphrase = "a new synthetic passphrase".to_owned();
@@ -129,7 +129,7 @@ fn every_fixture_opens_with_its_words_and_keeps_everything_through_an_edit() {
 
 #[test]
 fn every_fixture_can_be_joined_from_a_place_and_stays_as_it_was_there() {
-    for name in fixtures() {
+    for name in vaults() {
         let expected = expected(&name);
         let fence = fence_for(&name);
         let place = tempfile::tempdir().unwrap();
