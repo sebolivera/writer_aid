@@ -20,6 +20,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   streams (`a:b`); the dev scripts no longer need a Unix shell.
 - Windows and macOS: checks that a folder lies outside the app's data and the sync folder
   ignore case, as those disks do.
+- Exports never skip a file: a page named like a Windows device (`Con`, `Nul`, `Com1`…) is
+  exported as `Con_.md` on every system; a name the system still refuses stops the export.
 
 ## 0.2.1 — 2026-12-07
 
