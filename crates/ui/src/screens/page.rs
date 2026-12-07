@@ -17,6 +17,7 @@ pub mod mount;
 pub mod saver;
 pub mod session;
 pub mod sheet;
+pub mod sprint;
 pub mod text;
 pub mod thumbs;
 

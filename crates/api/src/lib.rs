@@ -34,7 +34,7 @@ pub use pages::{
     Backlink, Binder, CreatePage, Crumb, EditableMeta, GetPage, KindGroup, PageSummary, PageView,
     RefreshPage, SaveBody, SaveMeta, Saved, TreeNode, Wiki,
 };
-pub use progress::{GetBridge, SetBridge, SetLastOpen, WeekStats};
+pub use progress::{GetBridge, SetBridge, SetLastOpen, WeekStats, WordTotal};
 pub use session::{
     CreateVault, CreatedVault, GetSession, LockVault, RecoverVault, SessionState, SessionStatus,
     UnlockVault,

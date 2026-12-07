@@ -199,3 +199,17 @@ fn a_linked_format_folder_is_refused_and_nothing_changes() {
     assert!(!elsewhere.path().join("pages").join(page(2)).exists());
     assert!(elsewhere.path().join("pages").join(page(1)).exists());
 }
+
+#[cfg(unix)]
+#[test]
+fn a_header_that_cannot_be_looked_at_counts_as_there() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("v3");
+    write_atomic(&folder.join("vault.json"), b"format 3").unwrap();
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o000)).unwrap();
+    let mut ours = Versioned::new(FolderRemote::new(dir.path()));
+    let listed = ours.list();
+    fs::set_permissions(&folder, fs::Permissions::from_mode(0o700)).unwrap();
+    assert_eq!(listed.unwrap(), [], "nothing of ours");
+    assert!(ours.others(), "may hide a newer format");
+}

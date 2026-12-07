@@ -1,4 +1,4 @@
-//! `stats.week`, `bridge.get`, `bridge.set`, `bridge.last_open`, `export.markdown`, `export.compile`.
+//! `stats.week`, `stats.words`, `bridge.get`, `bridge.set`, `bridge.last_open`, `export.markdown`, `export.compile`.
 
 use std::collections::BTreeMap;
 
@@ -66,6 +66,22 @@ fn words_count_on_the_writers_own_day() {
         NOW.day(0),
         "which is already tomorrow in UTC terms"
     );
+}
+
+#[test]
+fn word_total_follows_net_changes_and_the_trash() {
+    let mut ws = fresh();
+    let total = |w: &mut super::Ws| ok(w, "stats.words", Value::Null).as_u64().unwrap();
+    let start = total(&mut ws);
+    let scene = id_of(&ws, "Scene 1");
+    write(&mut ws, &scene, "one two three four");
+    assert_eq!(total(&mut ws), start + 4, "added words count");
+    write(&mut ws, &scene, "one");
+    assert_eq!(total(&mut ws), start + 1, "deleted words come off");
+    ok(&mut ws, "page.trash", json!({"id": scene}));
+    assert_eq!(total(&mut ws), start, "pages in the trash are left out");
+    let days = &ws.store().devices[&me()].days;
+    assert_eq!(days.get(&NOW.day(0)), Some(&4), "asking stores nothing");
 }
 
 #[test]

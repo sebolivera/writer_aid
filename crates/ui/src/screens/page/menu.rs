@@ -1,5 +1,5 @@
-//! The page's overflow menu: snapshot now, freeze the draft, focus mode, typewriter scrolling,
-//! stop for today, move to trash.
+//! The page's overflow menu: snapshot now, freeze the draft, writing sprint, focus mode,
+//! typewriter scrolling, stop for today, move to trash.
 
 pub mod freeze;
 pub mod stop;
@@ -19,11 +19,12 @@ use self::stop::StopDialog;
 use super::details::snapshots;
 use super::editor::EditorRef;
 use super::session::PageState;
+use super::sprint::SprintDialog;
 use super::text::behavior;
 use super::{changes, saver};
 use crate::components::{Menu, MenuItem};
 use crate::layout::use_shell;
-use crate::state::{AppState, use_app};
+use crate::state::{AppState, use_app, use_sprint};
 
 /// Goes to an address; kept in the component so menu items stay `Copy`.
 type Leave = StoredValue<Box<dyn Fn(&str)>, LocalStorage>;
@@ -37,6 +38,7 @@ pub fn PageMenu(
     editor: EditorRef,
 ) -> impl IntoView {
     let app = use_app();
+    let sprint = use_sprint();
     let freezing = RwSignal::new(false);
     let stopping = RwSignal::new(false);
     let navigate = use_navigate();
@@ -55,6 +57,7 @@ pub fn PageMenu(
             <Show when=move || manuscript.get()>
                 <MenuItem icon="bookmark" label="Freeze draft…" on:click=move |_| freezing.set(true) />
             </Show>
+            <MenuItem icon="edit_note" label="Writing sprint…" on:click=move |_| sprint.dialog().set(true) />
             <ModeItems />
             <hr class="wa-menu__divider" />
             <MenuItem icon="dark_mode" label="Stop for today…" on:click=move |_| stopping.set(true) />
@@ -67,6 +70,7 @@ pub fn PageMenu(
         </Menu>
         <FreezeDialog open=freezing state=state editor=editor />
         <StopDialog open=stopping state=state editor=editor />
+        <SprintDialog />
     }
 }
 

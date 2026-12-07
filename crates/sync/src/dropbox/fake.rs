@@ -43,6 +43,8 @@ pub(super) struct Server {
     pub(super) lists: Vec<(String, bool)>,
     /// Paths whose metadata was asked for so far.
     pub(super) probes: Vec<String>,
+    /// Error summaries answered (409) for the metadata of these lowercase paths.
+    pub(super) refusals: BTreeMap<String, String>,
     writes: u64,
 }
 

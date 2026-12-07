@@ -93,13 +93,16 @@ impl<H: Http> DropboxRemote<H> {
         Err(SyncError::Protocol("listing never ends".to_owned()))
     }
 
-    /// Whether the file `path` is there, without downloading it. Only being offline or
-    /// signed out is an error: a file that cannot be looked at counts as absent.
+    /// Whether the file `path` may be there, without downloading it. Only a genuine
+    /// `not_found` or another kind of entry means absent: a refusal such as
+    /// `restricted_content` may hide a header, so it counts as there. Being offline or
+    /// signed out is an error.
     fn exists(&mut self, path: &str) -> Result<bool, SyncError> {
         match self.rpc(api::METADATA, &api::metadata_arg(path), path) {
-            Ok(response) => Ok(api::is_file(&response.body)),
+            Ok(response) => Ok(api::may_be_file(&response.body)),
+            Err(SyncError::NotFound(_)) => Ok(false),
             Err(err @ (SyncError::Offline(_) | SyncError::Auth)) => Err(err),
-            Err(_) => Ok(false),
+            Err(_) => Ok(true),
         }
     }
 

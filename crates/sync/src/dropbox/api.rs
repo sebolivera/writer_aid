@@ -82,14 +82,15 @@ pub(super) fn metadata_arg(path: &str) -> String {
     object([("path", Value::from(path))]).to_string()
 }
 
-/// Whether a metadata reply describes a file; an odd reply does not.
-pub(super) fn is_file(body: &[u8]) -> bool {
+/// Whether a metadata reply may describe a file: only another kind of entry (a folder)
+/// rules it out. An odd reply cannot.
+pub(super) fn may_be_file(body: &[u8]) -> bool {
     #[derive(Deserialize)]
     struct Tagged {
         #[serde(rename = ".tag")]
         tag: String,
     }
-    parse::<Tagged>(body, "metadata").is_ok_and(|meta| meta.tag == "file")
+    !parse::<Tagged>(body, "metadata").is_ok_and(|meta| meta.tag != "file")
 }
 
 /// Of the entries at the top of the App folder: a format 1 header, listed as unreadable,
