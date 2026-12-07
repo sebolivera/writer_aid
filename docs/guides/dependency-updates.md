@@ -22,6 +22,9 @@ Work on GitHub only through pull requests; never push to `main`. Read `AGENTS.md
 1. **Collect**: `gh pr list --label dependencies --state open`; the Dependabot alerts
    (`gh api repos/{owner}/{repo}/dependabot/alerts --jq '.[] | select(.state=="open")'`);
    `cargo deny check advisories` on `main`.
+   Before calling a version "waiting", check what `main`'s `Cargo.lock` already holds.
+   Advisories in `deny.toml` ignores or `osv-scanner.toml` were reviewed and accepted:
+   report them only when their date has passed or a fix became usable.
 2. **Security first.** For each advisory with a fix, read its severity (GHSA or CVSS):
    - **High or critical**: on the fix PR (or a new branch `deps/security-<crate>`), lock the
      fixed version with `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update -p <crate>
