@@ -6,6 +6,11 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Added
+
+- An install guide for friends: which file, the one-time warnings, first start, sync
+  and safety basics ([install](docs/guides/install.md)).
+
 ### Fixed
 
 - A newer vault format in the sync place is no longer missed when Dropbox refuses to

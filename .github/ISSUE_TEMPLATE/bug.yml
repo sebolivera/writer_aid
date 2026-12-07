@@ -12,14 +12,14 @@ body:
     id: device
     attributes:
       label: Device
-      options: [Desktop (Linux), Android, Both]
+      options: [Windows, macOS, Linux, Android, Several]
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Version or commit
-      placeholder: 0.2.0 or 64fbd05
+      placeholder: 0.3.0 or 952c886
     validations:
       required: true
   - type: textarea
