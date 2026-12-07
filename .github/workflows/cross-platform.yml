@@ -1,0 +1,53 @@
+name: Cross-platform
+
+# Windows and macOS minutes cost more, so this runs only on demand: by hand, or on a pull
+# request that carries the `cross-platform` label.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, synchronize, opened, reopened]
+
+permissions: {}
+
+concurrency:
+  group: cross-platform-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_WARNINGS: deny
+  RUSTUP_MAX_RETRIES: "3"
+
+jobs:
+  native:
+    name: ${{ matrix.os }}
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || contains(github.event.pull_request.labels.*.name, 'cross-platform')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain
+        run: rustup toolchain install
+      - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+        with:
+          tool: cargo-nextest@0.9.152
+          fallback: none
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          key: cross-platform
+      - run: cargo clippy --workspace --all-targets --all-features --locked
+      - name: Golden fixtures (every earlier vault still opens)
+        run: cargo nextest run --package wa-app --locked -E "test(/golden/)"
+      - name: Tests (xtask is Linux-only dev automation)
+        run: cargo nextest run --workspace --exclude xtask --locked -E "not test(/golden/)"

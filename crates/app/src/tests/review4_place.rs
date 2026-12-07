@@ -17,7 +17,7 @@ use crate::fence::Fence;
 fn tree(dir: &Path) -> BTreeMap<String, Vec<u8>> {
     files_under(dir)
         .into_iter()
-        .map(|(p, b)| (p.strip_prefix(dir).unwrap().to_str().unwrap().to_owned(), b))
+        .map(|(p, b)| (super::slashed(&p, dir), b))
         .collect()
 }
 
@@ -35,7 +35,10 @@ fn a_v3_folder_and_format_1_files_are_never_touched() {
     fsx::write_atomic(&p.join("pages/0000000000000000000000000a.wa"), b"F1").unwrap();
     fsx::write_atomic(&p.join("v3/vault.json"), br#"{"format":3}"#).unwrap();
     fsx::write_atomic(&p.join("v3/pages/0000000000000000000000000a.wa"), b"F3").unwrap();
-    fsx::write_atomic(&p.join("V2/pages/0000000000000000000000000b.wa"), b"UPPER").unwrap();
+    if !cfg!(any(windows, target_os = "macos")) {
+        let upper = p.join("V2/pages/0000000000000000000000000b.wa");
+        fsx::write_atomic(&upper, b"UPPER").unwrap();
+    }
     let before = tree(p);
     let (laptop, _w) = Device::created();
     let status = connect(&laptop, p).unwrap();
@@ -113,6 +116,7 @@ fn joining_while_only_the_header_reached_a_new_place() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn errors_never_name_the_folders() {
     use std::os::unix::fs::PermissionsExt as _;
@@ -146,6 +150,7 @@ fn errors_never_name_the_folders() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn one_unreadable_file_never_blocks_the_others() {
     use std::os::unix::fs::PermissionsExt as _;

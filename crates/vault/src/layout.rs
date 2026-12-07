@@ -113,11 +113,15 @@ mod tests {
             format!("{text}.wa.tmp-write"),
             format!("{text} (conflicted copy).wa"),
             format!("{text}.sync-conflict-20261128-120000-ABCDEFG.wa"),
-            format!("{}.wa", text.to_uppercase()),
             format!("{text}.txt"),
             "notes.wa".to_owned(),
         ] {
             write_atomic(&pages.join(name), b"foreign").unwrap();
+        }
+        // On case-insensitive disks (Windows, macOS) the upper-case name is the real file.
+        if !cfg!(any(windows, target_os = "macos")) {
+            let upper = format!("{}.wa", text.to_uppercase());
+            write_atomic(&pages.join(upper), b"foreign").unwrap();
         }
         fs::create_dir_all(pages.join(format!("{}.wa", Id::<()>::from_bytes([6; 16])))).unwrap();
         assert_eq!(

@@ -21,10 +21,9 @@ const OLD_PAGE: &str = "pages/0000000000000000000000000a.wa";
 
 /// Every file under `dir`, by path relative to it.
 fn tree(dir: &Path) -> BTreeMap<String, Vec<u8>> {
-    let files = files_under(dir).into_iter().map(|(path, bytes)| {
-        let inside = path.strip_prefix(dir).unwrap();
-        (inside.to_str().unwrap().to_owned(), bytes)
-    });
+    let files = files_under(dir)
+        .into_iter()
+        .map(|(path, bytes)| (super::slashed(&path, dir), bytes));
     files.collect()
 }
 

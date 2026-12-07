@@ -1,6 +1,7 @@
 //! The folder remote: contract, missing roots, listing, paths, sync-tool conflict files.
 
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt as _;
 
 use super::FolderRemote;
@@ -112,6 +113,7 @@ fn turns_syncthing_conflict_files_into_conflict_copies() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn notices_vaults_of_other_formats_without_touching_them() {
     for header in [
@@ -149,6 +151,7 @@ fn notices_vaults_of_other_formats_without_touching_them() {
     assert!(!ours.others(), "not a format folder, or a link");
 }
 
+#[cfg(unix)]
 #[test]
 fn only_this_formats_folder_is_read() {
     let dir = tempfile::tempdir().unwrap();
@@ -174,6 +177,7 @@ fn only_this_formats_folder_is_read() {
     assert!(ours.others(), "and theirs noticed");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_linked_format_folder_is_refused_and_nothing_changes() {
     let dir = tempfile::tempdir().unwrap();

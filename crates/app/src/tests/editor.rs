@@ -1,23 +1,35 @@
 //! The UI's real save queue against the real session, with sync in between.
 
-use std::fs;
-use std::os::unix::fs::PermissionsExt as _;
-
-use wa_api::{ListSnapshots, LockVault, RestoreSnapshot, SyncNow, TakeSnapshot};
+use wa_api::{ListSnapshots, RestoreSnapshot, TakeSnapshot};
+#[cfg(unix)]
+use wa_api::{LockVault, SyncNow};
 use wa_workspace::demo_page_id;
 
+use super::Device;
+#[cfg(unix)]
+use super::PASSPHRASE;
 use super::copies::texts;
-use super::join::{body, save, unlock};
+#[cfg(unix)]
+use super::join::unlock;
+use super::join::{body, save};
 use super::lineage::{PAGE, count, pair, settle};
 use super::remote::Cloud;
 pub(super) use super::screen::Editor;
-use super::{Device, PASSPHRASE};
 
 /// Lets the disk of `device` take pages, or refuses every write of one.
+///
+/// Unix only: Windows has no plain per-folder write refusal, so there it does nothing and
+/// the tests that need a refusal run on Unix alone.
 pub(super) fn disk(device: &Device, works: bool) {
-    let mode = if works { 0o700 } else { 0o500 };
-    let pages = device.vault_dir().join("pages");
-    fs::set_permissions(pages, fs::Permissions::from_mode(mode)).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let mode = if works { 0o700 } else { 0o500 };
+        let pages = device.vault_dir().join("pages");
+        std::fs::set_permissions(pages, std::fs::Permissions::from_mode(mode)).unwrap();
+    }
+    #[cfg(not(unix))]
+    let _: (&Device, bool) = (device, works);
 }
 
 fn assert_kept(devices: [&Device; 2], owed: &[&str]) {
@@ -53,6 +65,7 @@ fn details_saved_over_a_synced_body_never_hide_it_from_the_next_keystroke() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn a_failed_save_keeps_its_base_when_the_page_is_opened_again() {
     for lock in [false, true] {

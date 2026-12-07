@@ -209,6 +209,7 @@ fn a_new_passphrase_from_elsewhere_never_hides_text_from_an_open_editor() {
     assert_eq!(count(&phone, "Synced from the laptop."), 1, "kept");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_write_that_may_have_landed_never_shares_its_name() {
     let (device, _words) = Device::created();

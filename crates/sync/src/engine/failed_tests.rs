@@ -1,14 +1,18 @@
 //! Files that fail alone: conflict copies of an original that fails, copies that cannot be
 //! checked, and remote files that are damaged. The round goes on and names each once.
 
+#[cfg(unix)]
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt as _;
+#[cfg(unix)]
 use std::path::Path;
 
 use crate::layout::HEADER;
 use crate::testkit::{DAMAGED, Replica, built, page, text};
 use crate::{Expect, MemoryRemote, Remote, RemoteEntry, SyncError};
 
+#[cfg(unix)]
 fn mode(file: &Path, bits: u32) {
     fs::set_permissions(file, fs::Permissions::from_mode(bits)).unwrap();
 }
@@ -46,6 +50,7 @@ impl Remote for Restricted {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn a_copy_of_an_unreadable_original_waits_and_the_rounds_settle() {
     let dir = tempfile::tempdir().unwrap();

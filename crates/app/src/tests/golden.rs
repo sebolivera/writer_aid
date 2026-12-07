@@ -67,7 +67,7 @@ fn root() -> PathBuf {
 fn hashes() -> BTreeMap<String, String> {
     let root = root();
     let files = files_under(&root).into_iter().filter_map(|(path, bytes)| {
-        let name = path.strip_prefix(&root).unwrap().to_str()?.to_owned();
+        let name = super::slashed(&path, &root);
         name.contains('/').then(|| (name, content_hash(&bytes)))
     });
     files.collect()

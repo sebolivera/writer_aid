@@ -49,6 +49,21 @@ pages in the system browser: the sign-in and the fixed App Console. The UI can o
 - Beta-reader leaks after you export plaintext (watermarks are a later idea).
 - Anyone who can open a plain-text backup folder: it is not encrypted, by the writer's choice.
 
+## Windows and macOS desktop
+
+- **File permissions.** On Unix, exports are 0600 and their new folders 0700. Windows has
+  no such modes: the app keeps its data in `%LOCALAPPDATA%` (never the roaming profile,
+  which a server copies), readable only by the user by the profile's default ACLs. An
+  export folder the writer picks outside the profile keeps that folder's ACLs: choose one
+  inside your user folder.
+- **Core dumps.** The ADR 0011 hardening is Linux and Android only. macOS writes no core
+  files unless enabled; Windows Error Reporting may keep a crash dump of a crashed app
+  (with decrypted text in RAM) under the user's profile. Turn off WER dumps if that matters.
+- **Names.** Export and sync names that Windows would read as a device (`CON`), a stream
+  (`a:b`) or trims (`name.`) are refused (`fsx::plain_name`); such an export file is skipped.
+- **Case.** The disks ignore case by default; vault file names are lowercase ids and export
+  names are unique ignoring case, so none collide. Folder checks ignore case there too.
+
 ## Related
 
 [ADR 0003](../adr/0003-rustcrypto-not-age.md), [0008](../adr/0008-no-ai-in-app.md), [0009](../adr/0009-dev-vault-fence.md), [0010](../adr/0010-android-hardening.md); [vault format](../architecture/vault-format.md); [research](../research/2026-11-sync-crypto.md).

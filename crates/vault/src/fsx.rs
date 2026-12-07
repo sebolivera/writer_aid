@@ -3,6 +3,17 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+pub use name::plain_name;
+
+mod name;
+
+/// How often a replace is tried on Windows, where another program may hold the file open.
+const WINDOWS_TRIES: u32 = 5;
+/// Numbers the temp files of [`write_new`] on Windows, so racing callers never share one.
+static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
 /// Writes `bytes` to `path` atomically: temp file in the same folder, fsync, rename.
 ///
@@ -12,7 +23,7 @@ use std::path::{Path, PathBuf};
 /// Returns the underlying I/O error; the previous file (if any) is untouched.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let (parent, temp_path) = write_temp(path, bytes, ".tmp-write", Folders::Shared)?;
-    fs::rename(&temp_path, path)?;
+    replace(&temp_path, path)?;
     sync_folder(parent)
 }
 
@@ -22,7 +33,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// Returns the underlying I/O error; the previous file (if any) is untouched.
 pub fn write_existing(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let (parent, temp_path) = write_temp(path, bytes, ".tmp-write", Folders::Existing)?;
-    fs::rename(&temp_path, path)?;
+    replace(&temp_path, path)?;
     sync_folder(parent)
 }
 
@@ -32,20 +43,39 @@ pub fn write_existing(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// The check and the rename happen under a lock on the folder, which the system drops when
 /// the process ends, so a crash leaves at most a temp file. No hard link: Android forbids
 /// them. Without folder locks (some network file systems) it fails and writes nothing.
+/// Windows cannot lock a folder: there a hard link from a temp file of its own decides.
 ///
 /// # Errors
 /// [`io::ErrorKind::AlreadyExists`] if `path` exists; other I/O errors.
 pub fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let parent = parent_of(path)?;
     make_folders(parent, Folders::Shared)?;
+    if cfg!(windows) {
+        return write_new_linked(path, bytes);
+    }
     let folder = File::open(parent)?;
     folder.lock()?;
     if fs::symlink_metadata(path).is_ok() {
         return Err(io::ErrorKind::AlreadyExists.into());
     }
     let (_parent, temp_path) = write_temp(path, bytes, ".tmp-new", Folders::Existing)?;
-    fs::rename(&temp_path, path)?;
+    replace(&temp_path, path)?;
     folder.sync_all()
+}
+
+/// [`write_new`] without a folder lock: a hard link from a temp file of this call's own
+/// fails if `path` exists, so of racing callers exactly one wins. A crash leaves at most
+/// that temp file. Needs hard links (NTFS has them; FAT drives do not).
+fn write_new_linked(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    if fs::symlink_metadata(path).is_ok() {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    let count = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
+    let suffix = format!(".tmp-new-{}-{count}", std::process::id());
+    let (_parent, temp_path) = write_temp(path, bytes, &suffix, Folders::Existing)?;
+    let linked = fs::hard_link(&temp_path, path);
+    remove_optional(&temp_path)?;
+    linked
 }
 
 /// Like [`write_atomic`], but on Unix only the owner may read the file (0600) and the
@@ -55,7 +85,7 @@ pub fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// Returns the underlying I/O error; the previous file (if any) is untouched.
 pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let (parent, temp_path) = write_temp(path, bytes, ".tmp-write", Folders::Private)?;
-    fs::rename(&temp_path, path)?;
+    replace(&temp_path, path)?;
     sync_folder(parent)
 }
 
@@ -102,6 +132,21 @@ fn write_temp<'a>(
     temp.write_all(bytes)?;
     temp.sync_all()?;
     Ok((parent, temp_path))
+}
+
+/// Renames `temp` over `path`. Windows refuses while another program, such as a virus
+/// scanner or a sync client, holds `path` open, so there it waits and tries again.
+fn replace(temp: &Path, path: &Path) -> io::Result<()> {
+    let mut left = if cfg!(windows) { WINDOWS_TRIES } else { 1 };
+    loop {
+        match fs::rename(temp, path) {
+            Err(err) if left > 1 && err.kind() == io::ErrorKind::PermissionDenied => {
+                left -= 1;
+                std::thread::sleep(Duration::from_millis(50));
+            },
+            other => return other,
+        }
+    }
 }
 
 fn parent_of(path: &Path) -> io::Result<&Path> {

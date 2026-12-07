@@ -1,21 +1,29 @@
 //! Files that cannot be read, on either side, and rounds that run out of time.
 
+#[cfg(unix)]
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt as _;
+#[cfg(unix)]
 use std::path::Path;
 use std::time::Instant;
 
+#[cfg(unix)]
 use wa_vault::fsx::write_atomic;
 
-use crate::testkit::{Replica, built, page, text};
-use crate::{
-    Expect, FolderRemote, MemoryRemote, Remote, RemoteEntry, SyncError, Versioned, sync_until,
-};
+#[cfg(unix)]
+use crate::testkit::built;
+use crate::testkit::{Replica, page, text};
+use crate::{Expect, MemoryRemote, Remote, RemoteEntry, SyncError, sync_until};
+#[cfg(unix)]
+use crate::{FolderRemote, Versioned};
 
+#[cfg(unix)]
 fn mode(file: &Path, bits: u32) {
     fs::set_permissions(file, fs::Permissions::from_mode(bits)).unwrap();
 }
 
+#[cfg(unix)]
 #[test]
 fn an_unreadable_remote_file_is_skipped_named_and_never_taken_as_missing() {
     let dir = tempfile::tempdir().unwrap();
@@ -49,6 +57,7 @@ fn an_unreadable_remote_file_is_skipped_named_and_never_taken_as_missing() {
     assert_eq!(a.text(&page(1)).unwrap(), "one", "back once readable");
 }
 
+#[cfg(unix)]
 #[test]
 fn an_unreadable_local_file_is_skipped_and_the_rest_syncs() {
     let dir = tempfile::tempdir().unwrap();

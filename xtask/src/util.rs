@@ -58,8 +58,14 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 }
 
 /// A command that runs in the repository root. Trunk never phones home for updates.
+/// On Windows `pnpm` is a `pnpm.cmd` script, which `Command` does not find by that name.
 pub(crate) fn cmd(program: &str, args: &[&str]) -> Command {
-    let mut command = Command::new(program);
+    let name = if cfg!(windows) && program == "pnpm" {
+        "pnpm.cmd"
+    } else {
+        program
+    };
+    let mut command = Command::new(name);
     command.args(args).current_dir(root());
     if program == "trunk" {
         command.env("TRUNK_SKIP_VERSION_CHECK", "true");

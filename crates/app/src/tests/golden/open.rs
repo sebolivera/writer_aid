@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 
 use serde::Serialize;
@@ -17,7 +16,11 @@ use super::{Expected, copied, expected, fence_for, folder, root, vaults};
 use crate::fence::Fence;
 use crate::load::{self, Object, Read};
 
+/// Makes `folder` read-only, or writable again. Unix only: elsewhere it does nothing and
+/// the fixtures are checked unchanged afterwards instead.
+#[cfg(unix)]
 fn protect(folder: &Path, yes: bool) {
+    use std::os::unix::fs::PermissionsExt as _;
     let mode = |bits| fs::Permissions::from_mode(bits);
     for entry in fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
@@ -29,6 +32,9 @@ fn protect(folder: &Path, yes: bool) {
     }
     fs::set_permissions(folder, mode(if yes { 0o500 } else { 0o700 })).unwrap();
 }
+
+#[cfg(not(unix))]
+const fn protect(_folder: &Path, _yes: bool) {}
 
 /// Checks that `vault` holds exactly the expected records, and that this version
 /// understands each of them, can write it back whole, and accepts its stamp.

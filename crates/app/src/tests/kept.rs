@@ -7,6 +7,7 @@ use wa_api::{Binder, GetPage, GetSession, LockVault, TreeNode, UnreadableVersion
 use wa_vault::fsx;
 use wa_workspace::demo_page_id;
 
+#[cfg(unix)]
 use super::editor::disk;
 use super::join::{body, save, unlock};
 use super::{Device, PASSPHRASE, files_under};
@@ -68,6 +69,7 @@ fn an_unreadable_version_is_kept() {
     assert_eq!(device.ask(&UnreadableVersions).unwrap(), 1, "and surfaced");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_version_that_cannot_be_imported_yet_stays_set_aside() {
     let (device, file, _bytes) = set_aside();

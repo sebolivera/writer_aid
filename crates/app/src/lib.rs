@@ -19,6 +19,7 @@ mod shell;
 mod store;
 mod sync;
 mod timers;
+mod typed_path;
 
 #[cfg(test)]
 mod tests;

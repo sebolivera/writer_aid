@@ -1,6 +1,8 @@
 //! File helper tests: atomic, exclusive and private writes.
 
+use std::fs;
 use std::io;
+use std::path::Path;
 use std::sync::{Barrier, Mutex};
 
 use super::{read_optional, remove_optional, write_atomic, write_existing, write_new};
@@ -42,7 +44,7 @@ fn write_new_never_replaces() {
         Some(&b"first"[..]),
         "kept"
     );
-    let left = std::fs::read_dir(dir.path()).unwrap().count();
+    let left = fs::read_dir(dir.path()).unwrap().count();
     assert_eq!(left, 1, "no temp file left behind");
 }
 
@@ -53,14 +55,33 @@ fn private_files_and_folders_are_owner_only() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("new").join("notes.md");
     super::write_private(&path, b"plain").unwrap();
-    let mode =
-        |file: &std::path::Path| std::fs::metadata(file).unwrap().permissions().mode() & 0o777;
+    let mode = |file: &Path| fs::metadata(file).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode(&path), 0o600, "file");
     assert_eq!(mode(path.parent().unwrap()), 0o700, "folder");
 }
 
 #[test]
 fn write_new_has_one_winner_and_never_a_partial_file() {
+    one_winner(write_new);
+}
+
+#[test]
+fn the_windows_way_of_write_new_has_one_winner_and_leaves_nothing_behind() {
+    one_winner(|path, bytes| {
+        fs::create_dir_all(path.parent().unwrap())?;
+        super::write_new_linked(path, bytes)
+    });
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("vault.json");
+    super::write_new_linked(&path, b"first").unwrap();
+    let again = super::write_new_linked(&path, b"second").unwrap_err();
+    assert_eq!(again.kind(), io::ErrorKind::AlreadyExists, "refused");
+    assert_eq!(fs::read(&path).unwrap(), b"first", "kept");
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1, "no temp file");
+}
+
+/// Eight threads race `write` to one new file, fifty times: one wins, its bytes whole.
+fn one_winner(write_new: fn(&Path, &[u8]) -> io::Result<()>) {
     for _ in 0..50 {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("vault").join("vault.json");
@@ -85,6 +106,8 @@ fn write_new_has_one_winner_and_never_a_partial_file() {
     }
 }
 
+/// Not on Windows, whose temp files have names of their own (`write_new_linked`).
+#[cfg(not(windows))]
 #[test]
 fn write_new_starts_over_after_a_crash_left_its_temp_file() {
     let dir = tempfile::tempdir().unwrap();
@@ -95,4 +118,54 @@ fn write_new_starts_over_after_a_crash_left_its_temp_file() {
     let kept = read_optional(&path).unwrap();
     assert_eq!(kept.as_deref(), Some(&b"whole"[..]), "installed");
     assert!(!temp.exists(), "the leftover is gone");
+}
+
+#[test]
+fn plain_names_stay_in_their_folder_on_every_system() {
+    use super::name::plain_name_on;
+    for name in [
+        "notes.md",
+        "01 Book",
+        "Mira (2).md",
+        "Ça va",
+        ".writer-aid-export",
+        "~x",
+    ] {
+        assert!(plain_name_on(name, false), "{name} on Unix");
+        assert!(plain_name_on(name, true), "{name} on Windows");
+    }
+    for name in ["", ".", "..", "a\\b", "a\0b"] {
+        assert!(!plain_name_on(name, false), "{name:?} on Unix");
+        assert!(!plain_name_on(name, true), "{name:?} on Windows");
+    }
+    let windows_only = [
+        "a:b",
+        "C:",
+        "x.md:stream",
+        "what?",
+        "a*b",
+        "a|b",
+        "<a>",
+        "\"q\"",
+        "tab\tname",
+        "dot.",
+        "space ",
+        "CON",
+        "con.md",
+        "Nul.txt",
+        "aux",
+        "PRN.tar.gz",
+        "COM1",
+        "lpt9.md",
+        "COM\u{b9}",
+        "CONIN$",
+        "con .md",
+    ];
+    for name in windows_only {
+        assert!(plain_name_on(name, false), "{name:?} is fine on Unix");
+        assert!(!plain_name_on(name, true), "{name:?} is not on Windows");
+    }
+    for name in ["CONSOLE.md", "COM10", "LPT", "Comet.md", "nullable"] {
+        assert!(plain_name_on(name, true), "{name:?} is no device");
+    }
 }
