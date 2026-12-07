@@ -4,6 +4,7 @@
 # `?join=code` waits for the Dropbox code. `?join=lost` starts unlocked with Dropbox needing a
 # new sign-in, `?join=paused` with sync stopped at an empty location (`?join=gone`: during a join).
 # `/settings?backup=export|import` opens the plain-text backup dialog.
+# `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
 # `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`.
 
 [[shot]]
@@ -667,4 +668,58 @@ viewport = "desktop"
 name = "licenses-dark-phone"
 route = "/settings/licenses"
 theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "join-builtin-light-desktop"
+route = "/unlock?join=form&dropbox=builtin"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "join-builtin-light-phone"
+route = "/unlock?join=form&dropbox=builtin"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "join-builtin-dark-desktop"
+route = "/unlock?join=form&dropbox=builtin"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "join-builtin-dark-phone"
+route = "/unlock?join=form&dropbox=builtin"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "join-cut-builtin-light-desktop"
+route = "/unlock?join=cut&dropbox=builtin"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "join-cut-builtin-light-phone"
+route = "/unlock?join=cut&dropbox=builtin"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "join-cut-builtin-dark-desktop"
+route = "/unlock?join=cut&dropbox=builtin"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "join-cut-builtin-dark-phone"
+route = "/unlock?join=cut&dropbox=builtin"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "join-code-builtin-light-phone"
+route = "/unlock?join=code&dropbox=builtin"
+theme = "light"
 viewport = "phone"

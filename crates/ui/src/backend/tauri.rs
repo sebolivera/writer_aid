@@ -107,6 +107,11 @@ pub const fn preview() -> Option<String> {
     None
 }
 
+/// Screenshot states exist only in the demo: always `None`.
+pub const fn preview_app_key() -> Option<&'static str> {
+    None
+}
+
 /// Whether `window.__TAURI__.<path…>` exists.
 fn has(path: &[&str]) -> bool {
     let mut value = JsValue::from(js_sys::global());

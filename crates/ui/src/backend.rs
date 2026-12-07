@@ -1,6 +1,6 @@
 //! The typed client for backend calls: the Tauri app, or the in-browser demo (feature `demo`).
 //!
-//! Both hosts offer the same few functions (`send`, `pick_folder`, `preview`); this file
+//! Both hosts offer the same few functions (`send`, `pick_folder`, `preview`…); this file
 //! picks one at compile time, so screens never check which build they run in.
 
 #[cfg(feature = "demo")]
@@ -15,7 +15,7 @@ use self::tauri as host;
 
 use core::pin::Pin;
 
-pub use host::{has_folder_picker, pick_folder, preview};
+pub use host::{has_folder_picker, pick_folder, preview, preview_app_key};
 use wa_api::{ApiError, Call, Request};
 
 /// A boxed future for the browser's single thread.

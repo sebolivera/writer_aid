@@ -32,7 +32,7 @@ Download the RPM (Fedora, Nobara), DEB (Debian, Ubuntu) or APK (Android) from
 sha256sum --check --ignore-missing SHA256SUMS
 ```
 
-Sync needs your own free Dropbox app ([setup](docs/guides/dropbox-setup.md)) or a folder you
+Sync needs a free Dropbox account ([setup](docs/guides/dropbox-setup.md)) or a folder you
 sync yourself (Syncthing). Going back to an older version: [releases](docs/guides/releases.md).
 
 ## Build from source

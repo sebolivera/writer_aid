@@ -21,3 +21,4 @@
 | WB-22 | `get_metadata` errors such as `restricted_content` can hide another format's header; treat them as unreadable, not absent | Never miss a newer format |
 | WB-23 | Fixture gate run time grows linearly with history: use one `git log --raw -z -m` or cache by tree id | Fast CI as history grows |
 | WB-24 | ✓ Plain-text backup: export (vault, part, pages) with full metadata and snapshots, import as new pages, export format 1 with golden fixtures ([ADR 0015](../adr/0015-plaintext-backup-format.md)). Android: needs folder access (SAF) | An escape hatch if the vault cannot be opened |
+| WB-25 | ✓ Shared Writer Aid Dropbox app (WX-10, WX-12 Dropbox part): build-time `WA_DROPBOX_APP_KEY`, "Use my own Dropbox app" kept; [guide](../guides/dropbox-setup.md) | Friends sync without creating a Dropbox app |

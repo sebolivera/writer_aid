@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use wa_api::{ApiError, DropboxStart, RemoteKind, SyncStatus};
+use wa_api::{ApiError, DropboxStart, RemoteKind, SyncStatus, is_app_key};
 use wa_domain::Timestamp;
 use wa_sync::dropbox::{DropboxRemote, Pkce, authorize_url, exchange_code};
 use wa_sync::{Http, UreqHttp, content_hash};
@@ -24,10 +24,7 @@ pub(crate) fn dropbox_begin(
     manager: &SessionManager,
     app_key: String,
 ) -> Result<DropboxStart, AppError> {
-    let plausible = !app_key.is_empty()
-        && app_key.len() <= 64
-        && app_key.bytes().all(|byte| byte.is_ascii_alphanumeric());
-    if !plausible {
+    if !is_app_key(&app_key) {
         return Err(AppError::invalid(
             "a Dropbox app key has only letters and digits",
         ));

@@ -21,7 +21,7 @@ pub const fn checks(remote: RemoteKind) -> &'static [&'static str] {
         RemoteKind::Dropbox => &[
             "On dropbox.com, look in Apps, then your app's folder: are its files there?",
             "If they are gone, look in Deleted files on dropbox.com. Dropbox can often restore them.",
-            "Check that the App key is the one your other devices use.",
+            "Check that this device uses the same Dropbox account and app as your other devices.",
         ],
         RemoteKind::Folder => &[
             "Is the drive plugged in, and the folder where it was?",
@@ -93,6 +93,7 @@ mod tests {
             problem: Some(SyncProblem::LocationMissing),
             other_versions: false,
             failed_files: Vec::new(),
+            app_key: None,
         };
         assert!(is_paused(&status), "whatever the wording");
         status.problem = None;
