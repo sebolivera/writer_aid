@@ -111,6 +111,27 @@
   padding-inline: 0.45em;
 }
 
+/* A running writing sprint: time left and net words, a small pill before the word count. */
+.wa-page-sprint {
+  display: inline-flex;
+  gap: 0.4em;
+  align-self: center;
+  margin-inline-end: 0.5em;
+  padding: 1px 0.6em;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font: var(--wa-type-label-medium);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.wa-page-sprint--paused {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
 .wa-page-save--failed {
   color: var(--md-sys-color-error);
   font: inherit;
@@ -126,7 +147,8 @@
     content: none;
   }
 
-  .wa-page-crumbs .wa-page-save--done {
+  .wa-page-crumbs .wa-page-save--done,
+  .wa-page-crumbs .wa-page-sprint ~ .wa-page-words {
     display: none;
   }
 
