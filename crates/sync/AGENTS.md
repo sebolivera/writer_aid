@@ -46,6 +46,8 @@ flowchart LR
   `FolderRemote` and `DropboxRemote` list only `v2/`: elsewhere they only look for other
   formats' headers (`vault.json` at the root; `vN/vault.json`, `N` from 1 without leading
   zeros, `v`/`V`, not 2), never read them and never follow a link. So they cannot stop us.
+  Only a genuine not-found means no header: a lookup refused (`restricted_content`, no
+  permission) lists it as unreadable, so a newer format is never missed.
 - A remote without `vault.json` is `Vanished` before any change, unless `may_start_empty`:
   then our header goes up first, before any object.
   Downloaded bytes are used only after `check`; header bytes are fetched again at the end.

@@ -11,6 +11,12 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - An install guide for friends: which file, the one-time warnings, first start, sync
   and safety basics ([install](docs/guides/install.md)).
 
+### Fixed
+
+- A newer vault format in the sync place is no longer missed when Dropbox refuses to
+  describe its `vault.json` (for example `restricted_content`) or a synced folder cannot be
+  looked into: only a genuine "not found" means no other format is there (WB-22).
+
 ## 0.3.0 — 2026-12-07
 
 ### Added
