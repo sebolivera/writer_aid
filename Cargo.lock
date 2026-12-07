@@ -5708,7 +5708,7 @@ dependencies = [
 
 [[package]]
 name = "wa-api"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5718,7 +5718,7 @@ dependencies = [
 
 [[package]]
 name = "wa-app"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "log",
  "rustix",
@@ -5742,7 +5742,7 @@ dependencies = [
 
 [[package]]
 name = "wa-domain"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "getrandom 0.4.3",
  "insta",
@@ -5755,7 +5755,7 @@ dependencies = [
 
 [[package]]
 name = "wa-search"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "proptest",
  "unicode-normalization",
@@ -5765,7 +5765,7 @@ dependencies = [
 
 [[package]]
 name = "wa-sync"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "getrandom 0.4.3",
  "proptest",
@@ -5781,7 +5781,7 @@ dependencies = [
 
 [[package]]
 name = "wa-ui"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "console_error_panic_hook",
  "getrandom 0.4.3",
@@ -5800,7 +5800,7 @@ dependencies = [
 
 [[package]]
 name = "wa-vault"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -5819,7 +5819,7 @@ dependencies = [
 
 [[package]]
 name = "wa-workspace"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "insta",
  "proptest",
@@ -6515,7 +6515,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "material-colors",
  "serde",
