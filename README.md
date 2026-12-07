@@ -1,6 +1,6 @@
 # Writer Aid
 
-A personal writing app for a hobby novelist: chapters, drafts, notes, character sheets and a wiki in one place, on **desktop Linux and Android**. It is built in Rust (Tauri 2 and Leptos) with a single TypeScript module for the editor. Everything you write is encrypted on your device before it is stored or synced, and nothing in the app uses AI.
+A personal writing app for a hobby novelist: chapters, drafts, notes, character sheets and a wiki in one place, on **Windows, macOS, Linux and Android**. It is built in Rust (Tauri 2 and Leptos) with a single TypeScript module for the editor. Everything you write is encrypted on your device before it is stored or synced, and nothing in the app uses AI.
 
 > **Your words stay yours**
 >
@@ -55,8 +55,9 @@ Sync with Dropbox: [Dropbox setup](docs/guides/dropbox-setup.md). Android: [buil
 
 ## Status
 
-A personal project, built for one writer and used for real writing: version 0.2 on desktop
-Linux and Android, synced through Dropbox, with a plain-text backup. Expect rough edges.
+A personal project, built for one writer and used for real writing: version 0.3, synced
+through Dropbox, with a plain-text backup. Used daily on Linux and Android; Windows and macOS
+pass every test but are new, and their builds are not signed yet. Expect rough edges.
 What came first: [roadmap](docs/plan/ROADMAP.md) and [backlog](docs/plan/backlog-v0.1.md);
 ideas for later (biometric unlock, sealed inbox, WebDAV…): [next backlog](docs/plan/backlog-v0.2.md).
 
