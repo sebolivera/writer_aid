@@ -34,7 +34,9 @@ Work on GitHub only through pull requests; never push to `main`. Read `AGENTS.md
      green. Open an issue **assigned to the repository owner**, labels `security`, title
      `Security: <crate> <advisory> (<severity>)`: what was fixed, and that a release
      (`cargo xtask bump`) is needed to reach the phone and desktop.
-   - **Medium or low**: no exception; the fix arrives when it is 14 days old.
+   - **Medium or low**: no exception to the 14-day rule. Keep CI green meanwhile with a
+     `deny.toml` ignore (and `osv-scanner.toml` entry) dated "Remove on <fix + 14 days>",
+     with the exposure in its reason; raise `advisory_ignores` by one each.
    - No fix yet, high or critical: issue as above, saying there is no fix.
 3. **Vet failures** on a PR: `cargo vet` → first `cargo vet regenerate imports`. Still
    failing: for each crate, `git diff origin/main -- Cargo.lock`. A **patch or minor** bump
