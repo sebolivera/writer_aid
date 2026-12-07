@@ -32,18 +32,9 @@ any branch; nothing signed or published; downloads kept 3 days).
 
 ## Install for friends
 
-Windows and macOS builds are not signed with a paid certificate yet (WX-05), so each
-system warns once, at the first start:
-
-- **Windows**: run the `-setup.exe`. SmartScreen says "Windows protected your PC":
-  choose **More info**, then **Run anyway**. A newer version installs over the old one.
-- **macOS**: open the `.dmg`, drag Writer Aid into Applications, open it. macOS refuses
-  ("cannot verify"): choose **Done**, then System Settings → **Privacy & Security** →
-  scroll down → **Open Anyway** next to Writer Aid, and confirm with your password.
-- **Linux AppImage**: `chmod +x writer-aid_*.AppImage`, then run it (no install needed).
-- **Android**: see [Android](android.md).
-
-Then connect Dropbox: [Dropbox setup](dropbox-setup.md).
+Step by step, for non-technical friends (which file, the one-time Windows, macOS and
+Android warnings, first start): [install](install.md). The builds are not signed with a
+paid certificate yet (WX-05), so each system warns once at the first start.
 
 ## Make a release
 

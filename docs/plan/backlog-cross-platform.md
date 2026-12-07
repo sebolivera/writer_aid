@@ -26,7 +26,7 @@ The vault format is the same everywhere; golden fixtures run on every platform i
 |---|---|---|
 | WX-10 | ✓ One shared Writer Aid Dropbox app built in (public app key, PKCE, no secret); "use my own app" stays as an advanced option | Friends click "Connect Dropbox", nothing else |
 | WX-11 | Dropbox console: enable additional users (development apps allow up to 500), or apply for production | Friends' accounts may connect |
-| WX-12 | Guides: install per platform, first-run, what the warnings mean | Friends manage alone |
+| WX-12 | ✓ Guides: install per platform, first-run, what the warnings mean | Friends manage alone |
 
 ## Phase 3: in-app updates
 

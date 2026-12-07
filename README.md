@@ -38,6 +38,8 @@ sha256sum --check --ignore-missing SHA256SUMS
 Sync needs a free Dropbox account ([setup](docs/guides/dropbox-setup.md)) or a folder you
 sync yourself (Syncthing). Going back to an older version: [releases](docs/guides/releases.md).
 
+Step-by-step for friends: [docs/guides/install.md](docs/guides/install.md).
+
 ## Build from source
 
 Written for Fedora/Nobara packages (other distributions: adapt the package names) and Rust;

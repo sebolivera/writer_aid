@@ -23,6 +23,7 @@ flowchart LR
 | Security | [threat-model](security/threat-model.md) | What we defend, what we do not |
 | Decisions | [adr/](adr/) | Fifteen ADRs, 0001 to 0015 |
 | Research | [stack](research/2026-11-stack.md), [tooling](research/2026-11-tooling.md), [sync-crypto](research/2026-11-sync-crypto.md), [feature-debate](research/2026-11-feature-debate.md) | Evidence behind the ADRs |
+| Guides | [install](guides/install.md) | Install, first start, the warnings: for friends |
 | Guides | [getting-started](guides/getting-started.md) | Set up a Fedora/Nobara machine |
 | Guides | [dropbox-setup](guides/dropbox-setup.md) | Connect Dropbox; your own app; register the shared app |
 | Guides | [releases](guides/releases.md) | Publish a version; go back to an older one |
