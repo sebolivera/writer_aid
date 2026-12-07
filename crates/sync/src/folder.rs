@@ -120,9 +120,16 @@ fn collect(folder: &Path, prefix: &str, out: &mut Vec<RemoteEntry>) -> Result<()
     Ok(())
 }
 
-/// Whether `file` is a file, without following a link to one.
+/// Whether `file` may be a file, without following a link to one. Only a missing file
+/// or another kind of entry rules it out: one that cannot be looked at may be there.
 fn plain_file(file: &Path) -> bool {
-    fs::symlink_metadata(file).is_ok_and(|meta| meta.is_file())
+    match fs::symlink_metadata(file) {
+        Ok(meta) => meta.is_file(),
+        Err(err) => !matches!(
+            err.kind(),
+            io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
+        ),
+    }
 }
 
 /// The headers of other formats: `vault.json` at the root, and in other formats' folders
