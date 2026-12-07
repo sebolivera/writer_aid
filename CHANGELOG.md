@@ -6,11 +6,19 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+The app itself is unchanged from 0.1.0, the version tried on real devices: this is the first
+version published as a release.
+
 ### Added
 
-- Release workflow: every version published on GitHub with RPM, DEB, signed APK, checksums
-  and attestations; `cargo xtask bump`; a guide to going back to an older version.
+- Release workflow: every version published on GitHub with RPM, DEB, an APK signed with
+  the pinned key, and checksums (attestations once the repository is public);
+  `cargo xtask bump`; a guide to going back to an older version.
 - Renovate with a 14-day wait and a weekly dependency procedure; Dependabot version updates removed.
+
+### Fixed
+
+- CI runs on GitHub: a mistyped action pin, the UI build tool and runner disk space.
 
 ## 0.1.0 — 2026-12-06
 
