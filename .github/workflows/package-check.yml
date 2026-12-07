@@ -1,0 +1,49 @@
+# Package check: builds the desktop packages of any commit, by hand (Actions → Package check
+# → Run workflow), so they can be tried before a tag. Same build as a release, but nothing
+# is signed, attested or published, and no secret or environment is used. The packages
+# stay downloadable from the run's page for 3 days. No caches, as in a release.
+name: Package check
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: package-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_WARNINGS: deny
+  # Public App key of the shared Dropbox app (repository variable), as in a release.
+  WA_DROPBOX_APP_KEY: ${{ vars.WA_DROPBOX_APP_KEY }}
+
+jobs:
+  desktop:
+    name: Desktop ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux x64, os: ubuntu-24.04, artifact: packages-linux-x64 }
+          - { name: Linux arm64, os: ubuntu-24.04-arm, artifact: packages-linux-arm64 }
+          - { name: Windows x64, os: windows-latest, artifact: packages-windows }
+          - { name: macOS universal, os: macos-latest, artifact: packages-macos }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the packages (tools, editor, cargo-auditable, Tauri bundler)
+        # Not the `$/` (self-repository) form: actionlint 1.7.12 rejects it.
+        uses: ./.github/actions/desktop-bundles # zizmor: ignore[self-repository]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: release-files
+          if-no-files-found: error
+          retention-days: 3

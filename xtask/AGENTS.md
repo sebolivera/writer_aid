@@ -62,5 +62,6 @@ All gates run even after a failure. Cargo gates set `CARGO_BUILD_WARNINGS=deny`.
 - Add a gate as `fn() -> Result<Verdict, Failure>` and list it in `ci.rs`.
 - Budget scanning of Rust ignores comments and string contents (`budget_rust.rs`).
 - xtask runs on Linux (CI and the owner's machine); `cross-platform.yml` leaves it out.
-  It still builds on Windows and macOS; `cmd("pnpm")` runs `pnpm.cmd` on Windows.
+  It still builds on Windows and macOS, and must: release packages run `cargo xtask editor`
+  (Trunk's hook) on every desktop runner. `cmd("pnpm")` runs `pnpm.cmd` on Windows.
 - Config: `.config/nextest.toml`, `.cargo/mutants.toml`, `typos.toml`, `quality/tools.toml`.

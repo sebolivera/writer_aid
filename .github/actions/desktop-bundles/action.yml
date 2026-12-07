@@ -1,0 +1,49 @@
+# Installs the build tools and builds the desktop packages of the checked-out commit for the
+# runner's system into release-files/ (.github/scripts/desktop-bundles.sh names them).
+# Shared by release.yml and package-check.yml. No caches: a poisoned cache must not reach a
+# package. Linux x64 and arm64, Windows x64, macOS (universal).
+name: Desktop bundles
+description: Builds the Writer Aid desktop packages for this runner into release-files/.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Tauri system libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends --yes \
+          libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+          libxdo-dev libssl-dev patchelf rpm
+    - name: Install toolchain
+      shell: bash
+      run: rustup toolchain install
+    - name: Add both Mac targets (universal build)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+    - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+      with:
+        tool: cargo-auditable@0.7.7,cargo-cyclonedx@0.5.10,trunk@0.22.1,wasm-bindgen@0.2.130
+        fallback: none
+    - name: Install tauri-cli
+      shell: bash
+      run: cargo install --locked --version 2.12.4 tauri-cli
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: editor/package.json
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 22.23.3
+        package-manager-cache: false
+    - name: Install editor dependencies
+      shell: bash
+      working-directory: editor
+      run: pnpm install --frozen-lockfile
+    - name: Fetch crates for the offline UI build
+      shell: bash
+      run: cargo fetch --locked
+    - name: Build the packages with cargo-auditable
+      shell: bash
+      run: bash .github/scripts/desktop-bundles.sh

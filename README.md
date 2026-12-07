@@ -25,8 +25,11 @@ More: [architecture overview](docs/architecture/overview.md), [threat model](doc
 
 ## Install
 
-Download the RPM (Fedora, Nobara), DEB (Debian, Ubuntu) or APK (Android) from
-[Releases](https://github.com/sebolivera/writer_aid/releases), then check it:
+From [Releases](https://github.com/sebolivera/writer_aid/releases): the `-setup.exe`
+(Windows), the `.dmg` (macOS), the RPM (Fedora, Nobara), DEB (Debian, Ubuntu) or AppImage
+(any Linux), or the APK (Android). Windows and macOS warn once at the first start (the
+app is not signed yet): [what to click](docs/guides/releases.md#install-for-friends).
+On Linux, check the download:
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS

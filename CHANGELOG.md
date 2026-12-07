@@ -11,6 +11,11 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - A shared Writer Aid Dropbox app: builds made with `WA_DROPBOX_APP_KEY` (a public key, set
   at build time) offer **Connect Dropbox** with no App key to create or paste. **Use my own
   Dropbox app** keeps the old way. Without the variable, the app asks for a key as before.
+- Releases for every desktop: a Windows installer (`-setup.exe`, and an `.msi`), a macOS
+  `.dmg` for Intel and Apple silicon, a Linux AppImage, and DEB and RPM for ARM Linux.
+  Windows and macOS are not signed yet: each warns once at the first start ([what to
+  click](docs/guides/releases.md#install-for-friends)). A by-hand **Package check**
+  workflow builds the same packages before a tag.
 
 ### Changed
 

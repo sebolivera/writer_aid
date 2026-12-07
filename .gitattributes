@@ -8,6 +8,7 @@
 *.kt diff=kotlin
 *.kts diff=kotlin
 *.bat text eol=crlf
+*.cmd text eol=crlf
 
 *.png binary
 *.ico binary

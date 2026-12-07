@@ -8,10 +8,42 @@ flowchart LR
     C["CHANGELOG: entries under Unreleased"] --> B["cargo xtask bump X.Y.Z"]
     B --> P["git push --atomic origin main vX.Y.Z"]
     P --> W["Release workflow"]
-    W --> D["RPM + DEB"]
+    W --> D["Linux, Windows, macOS packages"]
     W --> A["APK, signed with your key"]
     D & A --> R["GitHub release + SHA256SUMS + attestations"]
 ```
+
+## What each file is for
+
+| File | Who |
+|---|---|
+| `writer-aid-X.Y.Z.x86_64.rpm` / `.aarch64.rpm` | Fedora, Nobara (PC / ARM) |
+| `writer-aid_X.Y.Z_amd64.deb` / `_arm64.deb` | Debian, Ubuntu, Mint (PC / ARM) |
+| `writer-aid_X.Y.Z_amd64.AppImage` / `_arm64.AppImage` | Any other Linux from 2024 on (glibc 2.39) |
+| `writer-aid_X.Y.Z_x64-setup.exe` | Windows 10 and 11: the installer to use |
+| `writer-aid_X.Y.Z_x64.msi` | Windows, for admins who deploy MSI packages |
+| `writer-aid_X.Y.Z_universal.dmg` | macOS 10.13 or newer, Intel and Apple silicon |
+| `writer-aid-X.Y.Z.apk` | Android 10 or newer |
+| `SHA256SUMS`, `writer-aid.cdx.json` | Checksums of every file; list of components (SBOM) |
+
+Every package is attested (`gh attestation verify FILE --repo sebolivera/writer_aid`).
+To try the packages before tagging: Actions → **Package check** → *Run workflow* (from
+any branch; nothing signed or published; downloads kept 3 days).
+
+## Install for friends
+
+Windows and macOS builds are not signed with a paid certificate yet (WX-05), so each
+system warns once, at the first start:
+
+- **Windows**: run the `-setup.exe`. SmartScreen says "Windows protected your PC":
+  choose **More info**, then **Run anyway**. A newer version installs over the old one.
+- **macOS**: open the `.dmg`, drag Writer Aid into Applications, open it. macOS refuses
+  ("cannot verify"): choose **Done**, then System Settings → **Privacy & Security** →
+  scroll down → **Open Anyway** next to Writer Aid, and confirm with your password.
+- **Linux AppImage**: `chmod +x writer-aid_*.AppImage`, then run it (no install needed).
+- **Android**: see [Android](android.md).
+
+Then connect Dropbox: [Dropbox setup](dropbox-setup.md).
 
 ## Make a release
 
@@ -43,12 +75,23 @@ new pin, and an uninstall on the phone.
 
 ## Go back on the desktop
 
+Your vault stays where it is: only the app changes. Download the older version, check it,
+then install it over the newer one.
+
 ```sh
 gh release download v0.1.1 --pattern '*.rpm' --pattern SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 gh attestation verify ./*.rpm --repo sebolivera/writer_aid   # releases built since it is public
 sudo dnf downgrade ./*.rpm
 ```
+
+- **Debian, Ubuntu**: `sudo apt install --allow-downgrades ./writer-aid_X.Y.Z_amd64.deb`.
+- **AppImage**: run the older file instead of the newer one.
+- **Windows**: run the older `-setup.exe` and let it remove the newer version first.
+  Never tick **Delete the application data** in an uninstaller: that is this computer's
+  copy of the vault (`%LOCALAPPDATA%\dev.writeraid.app`).
+- **macOS**: open the older `.dmg` and drag Writer Aid into Applications, choosing
+  **Replace** (the vault in `~/Library/Application Support/dev.writeraid.app` stays).
 
 ## Go back on the phone
 
