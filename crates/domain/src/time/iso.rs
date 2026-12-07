@@ -19,7 +19,7 @@ pub(super) fn format(millis: i64) -> Option<String> {
     ))
 }
 
-/// Reads what [`format`] writes; seconds and milliseconds may be left out.
+/// Reads what [`format()`] writes; seconds and milliseconds may be left out.
 pub(super) fn parse(text: &str) -> Option<i64> {
     let (date, time) = text.strip_suffix('Z')?.split_once('T')?;
     let mut date = date.split('-').map(number);
