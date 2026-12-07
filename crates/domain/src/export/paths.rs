@@ -87,7 +87,7 @@ fn folder(vault: &Vault<'_>, page: &Page) -> String {
     }
     let name = vault.kind_title(page).map_or_else(String::new, sanitize);
     if name.is_empty() {
-        page.meta.kind.as_str().to_owned()
+        portable(page.meta.kind.as_str().to_owned())
     } else {
         fit("", &name, "")
     }
@@ -130,17 +130,53 @@ fn sanitize(text: &str) -> String {
 fn fit(prefix: &str, base: &str, suffix: &str) -> String {
     let room = MAX_NAME.saturating_sub(prefix.chars().count() + suffix.chars().count());
     let kept: String = base.chars().take(room).collect();
-    format!(
+    portable(format!(
         "{prefix}{}{suffix}",
         kept.trim_end_matches(|c: char| c == '.' || c.is_whitespace())
-    )
+    ))
+}
+
+/// `name` with `_` added when Windows reserves it for a device (`CON`, `nul`, `Com1`…),
+/// so an export copied anywhere keeps every file.
+fn portable(mut name: String) -> String {
+    let upper = name.to_uppercase();
+    let numbered = |prefix: &str| {
+        upper.strip_prefix(prefix).is_some_and(|rest| {
+            let mut chars = rest.chars();
+            matches!(
+                (chars.next(), chars.next()),
+                (Some('0'..='9' | '¹' | '²' | '³'), None)
+            )
+        })
+    };
+    let device = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"].contains(&upper.as_str());
+    if device || numbered("COM") || numbered("LPT") {
+        name.push('_');
+    }
+    name
 }
 
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
 
-    use super::{claim, sanitize};
+    use super::{claim, portable, sanitize};
+
+    #[test]
+    fn windows_device_names_get_a_mark() {
+        for (title, stem) in [
+            ("Con", "Con_"),
+            ("nul", "nul_"),
+            ("COM1", "COM1_"),
+            ("Lpt9", "Lpt9_"),
+        ] {
+            assert_eq!(portable(title.to_owned()), stem);
+        }
+        for title in ["Console", "COM10", "Aux pages", "01 Con"] {
+            assert_eq!(portable(title.to_owned()), title);
+        }
+        assert_eq!(claim(&mut BTreeSet::new(), "", "Con"), "Con_");
+    }
 
     #[test]
     fn names_are_safe_and_short() {
