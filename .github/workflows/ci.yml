@@ -233,6 +233,9 @@ jobs:
       contents: read
     env:
       NDK_VERSION: 29.0.14206865
+      # Update both together; the digest is on the GitHub release page of tauri-cli.
+      TAURI_CLI_VERSION: 2.12.4
+      TAURI_CLI_SHA256: 820ae3c7580ca637cad15f65638960ee2a96e5a491e224691c86d6f25e6c9e8a
     steps:
       - name: Free disk space (unused preinstalled tools)
         run: |
@@ -254,6 +257,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: gradle
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       - name: Install Android SDK packages
         run: |
@@ -269,8 +273,17 @@ jobs:
       - name: Install editor dependencies
         working-directory: editor
         run: pnpm install --frozen-lockfile
-      - name: Install tauri-cli
-        run: cargo install --locked --version 2.12.4 tauri-cli
+      - name: Install tauri-cli (official prebuilt, hash pinned)
+        run: |
+          archive="cargo-tauri-x86_64-unknown-linux-gnu.tgz"
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v${TAURI_CLI_VERSION}/$archive"
+          echo "$TAURI_CLI_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/tauri-cli"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/tauri-cli"
+          echo "$RUNNER_TEMP/tauri-cli" >> "$GITHUB_PATH"
+      - name: Check tauri-cli
+        run: cargo tauri --version | grep -Fx "tauri-cli ${TAURI_CLI_VERSION}"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
