@@ -18,7 +18,8 @@ flowchart LR
 1. List what changed under `## Unreleased` in `CHANGELOG.md` (lines starting with `- `).
 2. `cargo xtask bump 0.2.0`: sets the version in `Cargo.toml`, `Cargo.lock` and
    `tauri.conf.json`, moves the changelog entries under `## 0.2.0 — <today>`, commits and tags.
-3. `git push --atomic origin main v0.2.0`. The workflow checks that the tag, versions and
+3. `git push --atomic origin main v0.2.0` (the one direct push to `main`: the repository
+   admin bypasses the `main` ruleset, see [GitHub settings](github-settings.md)). The workflow checks that the tag, versions and
    changelog agree, builds, signs, and publishes the release with the changelog section as notes.
 
 A failed release: fix the cause, then release the next patch version; a tag is never moved.
@@ -27,7 +28,7 @@ A failed release: fix the cause, then release the next patch version; a tag is n
 ## One-time setup (GitHub)
 
 1. Settings → Environments → **New environment** `release`. Deployment branches and tags:
-   *Selected* → tag rule `v*`. Optionally add yourself as required reviewer.
+   *Selected* → tag rule `v*`. Required reviewer: yourself (each release waits for your OK).
 2. Add the two secrets, from a terminal (`gh` prompts for the password; it never lands in
    your shell history):
 
@@ -43,9 +44,9 @@ new pin, and an uninstall on the phone.
 ## Go back on the desktop
 
 ```sh
-gh release download v0.1.0 --pattern '*.rpm' --pattern SHA256SUMS
+gh release download v0.1.1 --pattern '*.rpm' --pattern SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify ./*.rpm --repo sebolivera/writer_aid   # public repository only
+gh attestation verify ./*.rpm --repo sebolivera/writer_aid   # releases built since it is public
 sudo dnf downgrade ./*.rpm
 ```
 
@@ -56,7 +57,7 @@ which **deletes the phone's copy** of the vault, so:
 
 1. On the desktop: sync and check the chip says **Synced**.
 2. On the phone: sync once more if it still opens; then uninstall Writer Aid.
-3. `gh release download v0.1.0 --pattern '*.apk'`, then `adb install writer-aid-0.1.0.apk`.
+3. `gh release download v0.1.1 --pattern '*.apk'`, then `adb install writer-aid-0.1.1.apk`.
 4. Open it and choose **Join my existing vault**.
 
 ## Why an older version can still open the vault

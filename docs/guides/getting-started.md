@@ -1,5 +1,7 @@
 # Getting started (Fedora / Nobara)
 
+Other distributions: the same steps, with your package manager's names for the libraries.
+
 ```mermaid
 flowchart LR
     A["System packages"] --> B["cargo xtask setup"] --> C["cargo xtask demo"] --> D["cargo tauri dev"] --> E["Android emulator"]
