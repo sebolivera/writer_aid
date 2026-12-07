@@ -159,6 +159,11 @@ jobs:
     env:
       NDK_VERSION: 29.0.14206865
     steps:
+      - name: Free disk space (unused preinstalled tools)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/powershell /usr/share/swift /usr/local/lib/node_modules
+          df -h /
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ env.RELEASE_TAG }}

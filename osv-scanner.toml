@@ -1,0 +1,43 @@
+# Advisories osv-scanner reports that were reviewed and accepted. Keep in step with the
+# `[advisories] ignore` list of deny.toml; osv also reports crates used only indirectly.
+# Every entry expires: when it does, the daily scan fails until someone looks again.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0436"
+ignoreUntil = 2027-03-01
+reason = "paste is unmaintained; compile-time only, via Leptos macros"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0370"
+ignoreUntil = 2027-03-01
+reason = "proc-macro-error is unmaintained; compile-time only, via gtk-rs 0.18 (Tauri on Linux)"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0429"
+ignoreUntil = 2027-03-01
+reason = "glib VariantStrIter unsound; fixed only in glib 0.20, which Tauri's GTK3 stack cannot use; not called here"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-03-01
+reason = "chrono is unmaintained; only an optional dependency of serde_with, never compiled"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-01-15
+reason = "zbus_names, via tauri-plugin-opener on Linux (xdg portal); no fixed release yet"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-01-15
+reason = "zvariant, via tauri-plugin-opener on Linux (xdg portal); no fixed release yet"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-01-15
+reason = "zvariant_derive, via tauri-plugin-opener on Linux; no fixed release yet"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0594"
+ignoreUntil = 2026-12-21
+reason = "cookie fix 0.18.3 is younger than 14 days until 2026-12-07; Renovate proposes it"

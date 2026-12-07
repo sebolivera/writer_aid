@@ -54,6 +54,10 @@ jobs:
       - run: cargo xtask fixtures
       - run: zizmor --offline --persona pedantic .github/
       - run: actionlint
+      - name: Pinned actions match their tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/check-pins.sh
 
   deps:
     name: Dependencies
@@ -71,7 +75,7 @@ jobs:
         with:
           tool: cargo-deny@0.20.2,cargo-vet@0.10.3,cargo-shear@1.14.1
           fallback: none
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo deny --locked check
@@ -97,7 +101,7 @@ jobs:
             libxdo-dev libssl-dev patchelf
       - name: Install toolchain
         run: rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo clippy --workspace --all-targets --all-features --locked
@@ -114,7 +118,7 @@ jobs:
           persist-credentials: false
       - name: Install toolchain
         run: rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: wasm
@@ -138,7 +142,7 @@ jobs:
             libxdo-dev libssl-dev patchelf
       - name: Install toolchain
         run: rustup toolchain install
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: docs
@@ -166,7 +170,7 @@ jobs:
         with:
           tool: cargo-nextest@0.9.152
           fallback: none
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: test
@@ -204,7 +208,7 @@ jobs:
         with:
           tool: cargo-llvm-cov@0.9.1,cargo-nextest@0.9.152
           fallback: none
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: coverage
@@ -230,6 +234,11 @@ jobs:
     env:
       NDK_VERSION: 29.0.14206865
     steps:
+      - name: Free disk space (unused preinstalled tools)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/powershell /usr/share/swift /usr/local/lib/node_modules
+          df -h /
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -262,11 +271,19 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Install tauri-cli
         run: cargo install --locked --version 2.12.4 tauri-cli
-      - uses: Swatinem/rust-cache@d1527f8c67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
           key: android
+      - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
+        with:
+          tool: trunk@0.22.1,wasm-bindgen@0.2.130
+          fallback: none
+      - name: Fetch crates for the offline UI build
+        run: cargo fetch --locked
       - run: cargo xtask android build
+        env:
+          CARGO_PROFILE_DEV_DEBUG: "0"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-debug-apk
