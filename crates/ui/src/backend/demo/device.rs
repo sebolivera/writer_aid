@@ -5,14 +5,14 @@ use wa_api::{
     ApiError, Call, ConnectFolder, DisconnectRemote, DropboxBegin, DropboxFinish, DropboxPending,
     DropboxStart, ExportToFolder, GetSettings, ImportFromFolder, OpenDropboxConsole, RemoteKind,
     Request, SessionState, SetSettings, SyncNow, SyncPhase, SyncProblem, SyncStatus,
-    UnreadableVersions, decode_args, encode_reply,
+    UnreadableVersions, decode_args, encode_reply, is_app_key,
 };
 use wa_domain::Timestamp;
 
 use super::Demo;
 
 /// What the app says when a joining device finds no vault.
-const NOTHING_THERE: &str = "there is no vault there yet. On your first device, connect sync and wait until it says synced. Then check that this device uses the same app key or folder";
+const NOTHING_THERE: &str = "there is no vault there yet. On your first device, connect sync and wait until it says synced. Then check that this device uses the same Dropbox account and app, or the same folder";
 /// What the app says when sync stopped before changing anything.
 const PAUSED: &str = "the sync location looks empty or disconnected; nothing was changed";
 /// How long ago the faked Dropbox sync finished when the demo starts.
@@ -31,6 +31,7 @@ pub const fn synced_dropbox(now: Timestamp) -> SyncStatus {
         problem: None,
         other_versions: false,
         failed_files: Vec::new(),
+        app_key: None,
     }
 }
 
@@ -118,6 +119,7 @@ const fn idle(remote: RemoteKind, last_success: Option<Timestamp>) -> SyncStatus
         problem: None,
         other_versions: false,
         failed_files: Vec::new(),
+        app_key: None,
     }
 }
 
@@ -142,7 +144,7 @@ pub fn sign_in(key: &str) -> DropboxStart {
 fn dropbox_begin(demo: &mut Demo, request: &Request) -> Result<Value, ApiError> {
     let call = decode_args::<DropboxBegin>(request)?;
     let key = call.app_key.trim();
-    if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric()) {
+    if !is_app_key(key) {
         return Err(ApiError::Invalid("the app key looks wrong".to_owned()));
     }
     let start = sign_in(key);

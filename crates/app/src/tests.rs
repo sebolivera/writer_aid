@@ -20,6 +20,7 @@ mod lock;
 mod login;
 mod missing;
 mod newer;
+mod own_key;
 mod prefix;
 mod purge;
 mod remote;

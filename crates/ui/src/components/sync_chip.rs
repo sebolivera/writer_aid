@@ -96,6 +96,7 @@ mod tests {
             problem: None,
             other_versions: false,
             failed_files: Vec::new(),
+            app_key: None,
         }
     }
 

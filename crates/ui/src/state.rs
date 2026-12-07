@@ -3,6 +3,7 @@
 //! Session, settings, sync, titles, toasts and overlays. Get it with [`use_app`] in a component body (never in a handler);
 //! it is `Copy`, so move it into closures and `spawn_local` blocks freely.
 
+pub mod app_key;
 pub mod attempt;
 pub mod linking;
 pub mod overlays;

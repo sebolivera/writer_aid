@@ -20,7 +20,8 @@ use crate::session::SessionManager;
 
 /// Why a device without a vault cannot use a remote without one.
 const NOTHING_THERE: &str = "there is no vault there yet. On your first device, connect sync \
-     and wait until it says synced. Then check that this device uses the same app key or folder";
+     and wait until it says synced. Then check that this device uses the same Dropbox account \
+     and app, or the same folder";
 /// Why a remote header cannot be joined.
 const BAD_HEADER: &str = "the vault there is damaged";
 /// Why a place holding only a vault of another version of the app cannot be joined.

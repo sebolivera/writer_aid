@@ -44,16 +44,23 @@ pub fn Join(
                 "Your other device must say Synced first. Then connect this one to the same place."
             </p>
             <h3 class="wa-unlock__subtitle">"With Dropbox"</h3>
-            <p class="wa-unlock__text">
-                "Use the same App key as on your other device. Your browser opens Dropbox, which shows a code to paste here."
-            </p>
+            <p class="wa-unlock__text">{move || same_app(linking.uses_own())}</p>
             </Show>
             <DropboxLink main=true />
             <Show when=at_key>
-                <FindKey />
+                <Show when=move || linking.uses_own()><FindKey /></Show>
                 {(!platform::is_android()).then(|| view! { <JoinFolder /> })}
             </Show>
         </section>
+    }
+}
+
+/// What to sign in with: the same Dropbox account, and the same App key if `own`.
+pub const fn same_app(own: bool) -> &'static str {
+    if own {
+        "Use the same App key as on your other device. Your browser opens Dropbox, which shows a code to paste here."
+    } else {
+        "Sign in to the same Dropbox account as your other device. Your browser opens Dropbox, which shows a code to paste here. Does your other device use its own Dropbox app? Choose Use my own Dropbox app."
     }
 }
 

@@ -64,6 +64,10 @@ pub struct SyncStatus {
     /// `pages/<id>.wa`. They are left as they are on both sides; the others sync.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub failed_files: Vec<String>,
+    /// The Dropbox App key this device's connection uses (public, never a token). Linking
+    /// again must use it, or sync would look in another app's folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_key: Option<String>,
 }
 
 /// Syncs now and answers the new status.
@@ -87,10 +91,26 @@ impl Call for ConnectFolder {
     type Reply = SyncStatus;
 }
 
+/// Whether `key` looks like a Dropbox App key: 1 to 64 ASCII letters and digits.
+pub const fn is_app_key(key: &str) -> bool {
+    let mut rest = key.as_bytes();
+    if rest.is_empty() || rest.len() > 64 {
+        return false;
+    }
+    while let [first, tail @ ..] = rest {
+        if !first.is_ascii_alphanumeric() {
+            return false;
+        }
+        rest = tail;
+    }
+    true
+}
+
 /// Starts linking Dropbox: the app opens the returned page in the browser.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DropboxBegin {
-    /// The "App key" of the writer's own Dropbox app (App folder access).
+    /// The "App key" of a Dropbox app with App folder access: Writer Aid's shared app, or
+    /// the writer's own.
     pub app_key: String,
 }
 
@@ -160,7 +180,18 @@ impl Call for DisconnectRemote {
 mod tests {
     use serde_json::json;
 
-    use super::{SyncProblem, SyncStatus};
+    use super::{SyncProblem, SyncStatus, is_app_key};
+
+    #[test]
+    fn app_keys_are_letters_and_digits() {
+        assert!(is_app_key("abc123XYZ"), "plain");
+        assert!(is_app_key(&"k".repeat(64)), "longest");
+        assert!(!is_app_key(""), "empty");
+        assert!(!is_app_key(&"k".repeat(65)), "too long");
+        assert!(!is_app_key("abc 123"), "space");
+        assert!(!is_app_key("abc-123"), "dash");
+        assert!(!is_app_key("clé"), "not ASCII");
+    }
 
     #[test]
     fn the_problem_has_a_stable_wire_name_and_may_be_absent() {

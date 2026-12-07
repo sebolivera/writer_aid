@@ -6,11 +6,20 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Added
+
+- A shared Writer Aid Dropbox app: builds made with `WA_DROPBOX_APP_KEY` (a public key, set
+  at build time) offer **Connect Dropbox** with no App key to create or paste. **Use my own
+  Dropbox app** keeps the old way. Without the variable, the app asks for a key as before.
+
 ### Changed
 
 - Windows and macOS desktop: the code is ready for them and a CI workflow
-  (`cross-platform.yml`, on every push to `main`) builds, lints and tests both. On Windows the app keeps
-  its data in the local, never-roaming profile folder (`%LOCALAPPDATA%`).
+  (`cross-platform.yml`, on every push to `main`) builds, lints and tests both. On Windows
+  the app keeps its data in the local, never-roaming profile folder (`%LOCALAPPDATA%`).
+- Devices linked with their own Dropbox app keep it after the update, and linking again
+  uses it too. The Dropbox guide now covers connecting, your own app, and registering the
+  shared app.
 
 ### Fixed
 

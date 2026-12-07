@@ -80,6 +80,13 @@ pub fn preview() -> Option<String> {
         .map(|(_key, value)| value.to_owned())
 }
 
+/// A stand-in for the shared Dropbox app's key when the address has `?dropbox=builtin`.
+pub fn preview_app_key() -> Option<&'static str> {
+    let search = crate::start::search();
+    let builtin = crate::start::pairs(&search).any(|pair| pair == ("dropbox", "builtin"));
+    builtin.then_some("writeraiddemo")
+}
+
 impl Demo {
     fn new(now: Timestamp) -> Self {
         let session = start_session();

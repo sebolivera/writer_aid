@@ -26,6 +26,8 @@ env:
   CARGO_BUILD_WARNINGS: deny
   RELEASE_TAG: ${{ github.ref_name }}
   ANDROID_CERT_SHA256: 263eb2b15dcd04e3ef61e14006fc27577b2b553c6d9ffabe18df9c5a27241131
+  # Public App key of the shared Dropbox app (repository variable); empty: each writer's own.
+  WA_DROPBOX_APP_KEY: ${{ vars.WA_DROPBOX_APP_KEY }}
 
 jobs:
   check:

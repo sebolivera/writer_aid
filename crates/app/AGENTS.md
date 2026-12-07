@@ -90,6 +90,8 @@ sequenceDiagram
 - When sync brings a new `vault.json`, the open vault re-reads it (`reread_header`) or locks.
 - The session mutex is never held across network I/O. The round lock serializes rounds and
   remote changes; the sync base survives only if `location` (Dropbox app key + account) matches.
+- The backend knows no shared Dropbox key: the UI sends the key in `dropbox_begin`. A Dropbox
+  remote always opens with the App key saved in `remote.json` (`open_remote`; `tests/own_key.rs`).
 - A remote holding another vault is refused. A version is stored before `keep` answers `Ok`,
   in a copy that is checked on disk to hold exactly it (`keep.rs`, `is_copy_of`);
   files in `local/conflicts/` are removed only after their import.

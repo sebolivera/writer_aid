@@ -161,6 +161,13 @@ ol.wa-steps {
   flex-wrap: wrap;
 }
 
+.wa-dropbox__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-2) var(--wa-space-3);
+}
+
 .wa-dropbox__note {
   color: var(--md-sys-color-on-surface-variant);
   font: var(--wa-type-body-medium);
