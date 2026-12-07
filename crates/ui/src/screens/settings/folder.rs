@@ -9,7 +9,7 @@ use crate::backend;
 use crate::components::{Button, ButtonStyle, FieldKind, TextField};
 use crate::state::attempt::Attempt;
 
-/// An absolute folder path, typed or chosen with "Choose…".
+/// A folder path (full, or starting with `~/`), typed or chosen with "Choose…" (desktop).
 #[component]
 pub fn FolderField(
     /// The path.

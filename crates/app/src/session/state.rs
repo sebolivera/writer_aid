@@ -1,6 +1,6 @@
 //! Status, settings, activity and auto-lock, and the calls that go to the workspace.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 use wa_api::{
@@ -163,12 +163,9 @@ pub(crate) fn import_from_folder(
     Ok(report)
 }
 
-/// An absolute folder outside the app's own data folder, with links and `..` resolved.
+/// An absolute folder outside the app's own data folder, with `~`, links and `..` resolved.
 pub(crate) fn outside_path(manager: &SessionManager, path: &str) -> Result<PathBuf, AppError> {
-    let folder = PathBuf::from(path);
-    if !folder.is_absolute() {
-        return Err(AppError::invalid("choose a folder by its absolute path"));
-    }
+    let folder = absolute(path, std::env::home_dir().as_deref())?;
     let folder = export::resolved(&folder);
     let app = export::resolved(manager.paths.app());
     if folder.starts_with(&app) || folder.starts_with(manager.paths.root()) {
@@ -190,4 +187,61 @@ fn expired(inner: &mut Inner, now: Timestamp) -> bool {
         .background
         .is_some_and(|since| now.millis().saturating_sub(since.millis()) > AWAY_MS);
     (limit > 0 && idle >= limit) || away
+}
+
+/// `path` as an absolute folder: `~` and `~/…` start at `home`; anything else relative is refused.
+fn absolute(path: &str, home: Option<&Path>) -> Result<PathBuf, AppError> {
+    let path = path.trim();
+    let rest = match path.strip_prefix('~') {
+        Some("") => Some(""),
+        Some(rest) => rest.strip_prefix('/'),
+        None => None,
+    };
+    let folder = match (rest, home) {
+        (Some(rest), Some(home)) => home.join(rest),
+        (Some(_), None) => return Err(AppError::invalid("your home folder is unknown")),
+        (None, _) => PathBuf::from(path),
+    };
+    if !folder.is_absolute() {
+        return Err(AppError::invalid(
+            "choose a folder by its full path, or one starting with ~/",
+        ));
+    }
+    Ok(folder)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::{Path, PathBuf};
+
+    use super::absolute;
+
+    fn home() -> &'static Path {
+        Path::new("/home/writer")
+    }
+
+    #[test]
+    fn a_tilde_starts_at_home() {
+        let cases = [
+            ("~", "/home/writer"),
+            ("~/Backups/book", "/home/writer/Backups/book"),
+            (" ~/x ", "/home/writer/x"),
+            ("/srv/backup", "/srv/backup"),
+        ];
+        for (typed, wanted) in cases {
+            assert_eq!(
+                absolute(typed, Some(home())).unwrap(),
+                PathBuf::from(wanted),
+                "{typed}"
+            );
+        }
+    }
+
+    #[test]
+    fn relative_and_other_users_are_refused() {
+        for typed in ["Backups", "./x", "~writer/x", "~x", ""] {
+            absolute(typed, Some(home())).unwrap_err();
+        }
+        absolute("~/x", None).unwrap_err();
+    }
 }

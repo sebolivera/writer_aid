@@ -9,7 +9,7 @@ use std::sync::Arc;
 use serde_json::Value;
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter as _, Manager as _, RunEvent, Wry};
-use wa_api::{ApiError, Call as _, DropboxBegin, OpenDropboxConsole, Request};
+use wa_api::{ApiError, Call as _, DropboxBegin, OpenDropboxConsole, PickFolder, Request};
 
 use crate::fence::Fence;
 use crate::paths::Paths;
@@ -113,6 +113,10 @@ async fn call(app: AppHandle, request: Request) -> Result<Value, ApiError> {
 
 /// Answers one call: folder pickers first, then the session manager.
 fn answer(app: &AppHandle, request: Request) -> Result<Value, ApiError> {
+    if request.name == PickFolder::NAME {
+        let call = wa_api::decode_args::<PickFolder>(&request)?;
+        return wa_api::encode_reply::<PickFolder>(&folders::choose(app, &call.title)?);
+    }
     let manager = app
         .try_state::<Shell>()
         .map(|shell| Arc::clone(&shell.manager))
@@ -203,22 +207,35 @@ mod folders {
         Ok(request)
     }
 
-    /// Shows the native folder picker; blocks this worker thread, never the main one.
+    /// A folder from the native picker, or an error when the writer cancels.
     #[cfg(desktop)]
     fn pick(app: &AppHandle) -> Result<String, ApiError> {
+        choose(app, "Choose a folder")?
+            .ok_or_else(|| ApiError::Invalid("no folder was chosen".to_owned()))
+    }
+
+    /// Shows the native folder picker; `None` when cancelled. Blocks this worker thread,
+    /// never the main one.
+    #[cfg(desktop)]
+    pub(super) fn choose(app: &AppHandle, title: &str) -> Result<Option<String>, ApiError> {
         use tauri_plugin_dialog::DialogExt as _;
         let invalid = |reason: &str| ApiError::Invalid(reason.to_owned());
-        let picked = app
-            .dialog()
-            .file()
-            .set_title("Choose a folder")
-            .blocking_pick_folder()
-            .ok_or_else(|| invalid("no folder was chosen"))?;
+        let Some(picked) = app.dialog().file().set_title(title).blocking_pick_folder() else {
+            return Ok(None);
+        };
         let path = picked
             .into_path()
             .map_err(|_err| invalid("that folder cannot be used"))?;
         path.to_str()
-            .map(str::to_owned)
+            .map(|path| Some(path.to_owned()))
             .ok_or_else(|| invalid("that folder's name cannot be used"))
+    }
+
+    /// Android has no folder picker yet.
+    #[cfg(mobile)]
+    pub(super) fn choose(_app: &AppHandle, _title: &str) -> Result<Option<String>, ApiError> {
+        Err(ApiError::Unsupported(
+            "folders are not available on this device yet".to_owned(),
+        ))
     }
 }

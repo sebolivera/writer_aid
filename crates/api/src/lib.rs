@@ -8,6 +8,7 @@
 
 mod export;
 mod find;
+mod folder;
 mod history;
 mod import;
 mod inbox;
@@ -24,6 +25,7 @@ use serde::{Deserialize, Serialize};
 
 pub use export::{CompileManuscript, ExportBackup, ExportMarkdown, ExportToFolder, ExportedFiles};
 pub use find::{LooseEndRow, LooseEnds, SearchText, SearchTitles, TextHit, TitleHit};
+pub use folder::PickFolder;
 pub use history::{FreezeDraft, ListSnapshots, RestoreSnapshot, SnapshotInfo, TakeSnapshot};
 pub use import::{ImportFiles, ImportFromFolder, ImportReport};
 pub use inbox::{Capture, FileCapture, FileMode, ListInbox};
