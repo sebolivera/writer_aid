@@ -10,6 +10,6 @@ while read -r action sha tag; do
     echo "::error::$action pins $sha but $tag is $real"
     status=1
   fi
-done < <(grep -rhoE 'uses: [^ ]+@[0-9a-f]{40} # v[0-9.]+' .github/workflows \
+done < <(grep -rhoE 'uses: [^ ]+@[0-9a-f]{40} # v[0-9.]+' .github/workflows .github/actions \
   | sed -E 's/uses: ([^@]+)@([0-9a-f]{40}) # (v[0-9.]+)/\1 \2 \3/' | sort -u)
 exit "$status"

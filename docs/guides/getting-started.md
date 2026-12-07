@@ -50,6 +50,8 @@ Debug builds cannot open a real vault. For your phone, use `cargo xtask android 
 
 Development happens on Linux; these builds are checked by `cross-platform.yml` (on every push to `main`; run it by
 hand, or label a pull request `cross-platform`). Both use the same `cargo` commands.
+Installable packages for every system, without a release: Actions → **Package check**
+([releases](releases.md)).
 
 | | Windows 10/11 | macOS 12+ |
 |---|---|---|
