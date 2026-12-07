@@ -15,7 +15,7 @@ flowchart LR
 | Area | File | What it answers |
 |---|---|---|
 | Plan | [ROADMAP](plan/ROADMAP.md) | Phases and status |
-| Plan | [v0.1](plan/backlog-v0.1.md), [v0.2](plan/backlog-v0.2.md), [later](plan/backlog-later.md), [rejected](plan/rejected.md) | What is built, next, maybe, never |
+| Plan | [v0.1](plan/backlog-v0.1.md), [v0.2](plan/backlog-v0.2.md), [cross-platform](plan/backlog-cross-platform.md), [later](plan/backlog-later.md), [rejected](plan/rejected.md) | What is built, next, maybe, never |
 | Architecture | [overview](architecture/overview.md) | Crates, request flow |
 | Architecture | [data-model](architecture/data-model.md) | Pages, kinds, links, ranks, tombstones |
 | Architecture | [vault-format](architecture/vault-format.md) | Files, keyslots, encryption layout |

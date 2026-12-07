@@ -22,6 +22,7 @@ flowchart LR
 
 - [v0.1 — this build](backlog-v0.1.md)
 - [v0.2 — next](backlog-v0.2.md)
+- [Cross-platform — sharing with friends](backlog-cross-platform.md)
 - [Later, maybe](backlog-later.md)
 - [Rejected, with reasons](rejected.md)
 
