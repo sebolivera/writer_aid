@@ -54,7 +54,8 @@ flowchart LR
   an exact copy exists now. It is downloaded and compared (`there`) before the last remote
   version goes; afterwards `keep` and `still` run again, as the writer may have acted.
 - A stamp has one parent: the version a writer changed. Never claim a version that lost.
-- `FolderRemote` never creates its root.
+- `FolderRemote` never creates its root. Every name of a path it touches passes
+  `fsx::plain_name` (stricter on Windows). Tests that make files unreadable by mode are `cfg(unix)`.
 - **Never overwrite blindly.** Every `put` carries an `Expect`; every `delete` a revision.
 - Only layout paths sync (`vault.json`, `pages|snapshots|devices/<id>.wa`); the rest is ignored.
 - Two headers that both changed are merged by the sink; neither passphrase is dropped.

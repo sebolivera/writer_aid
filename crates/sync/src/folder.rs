@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use wa_vault::fsx::{read_optional, remove_optional, write_existing};
+use wa_vault::fsx::{plain_name, read_optional, remove_optional, write_existing};
 
 use crate::encode::content_hash;
 use crate::error::{RemoteError, SyncError};
@@ -55,9 +55,7 @@ impl FolderRemote {
     /// The file for a vault path; refuses paths that could leave the folder.
     fn file(&self, path: &str) -> Result<PathBuf, SyncError> {
         self.present()?;
-        let safe = path.split('/').all(|part| {
-            !part.is_empty() && part != "." && part != ".." && !part.contains(['\\', '\0'])
-        });
+        let safe = path.split('/').all(plain_name);
         if safe {
             Ok(layout::local_file(&self.root, path))
         } else {

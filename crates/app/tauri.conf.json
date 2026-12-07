@@ -6,8 +6,8 @@
   "build": {
     "frontendDist": "../ui/dist",
     "devUrl": "http://localhost:1420",
-    "beforeDevCommand": { "script": "TRUNK_SKIP_VERSION_CHECK=true trunk serve --port 1420", "cwd": "../ui", "wait": false },
-    "beforeBuildCommand": { "script": "TRUNK_SKIP_VERSION_CHECK=true trunk build --release", "cwd": "../ui" }
+    "beforeDevCommand": { "script": "trunk serve --skip-version-check --port 1420", "cwd": "../ui", "wait": false },
+    "beforeBuildCommand": { "script": "trunk build --release --skip-version-check", "cwd": "../ui" }
   },
   "app": {
     "withGlobalTauri": true,
@@ -24,7 +24,7 @@
     "targets": ["deb", "rpm"],
     "copyright": "Copyright (c) 2026 Writer Aid contributors",
     "license": "MIT OR Apache-2.0",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
     "android": { "minSdkVersion": 29 }
   }
 }

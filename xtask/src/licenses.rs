@@ -78,7 +78,7 @@ fn generate() -> Result<String, Failure> {
 
 /// Fails when the text names a local path, which could carry a user name.
 fn check_private(text: &str) -> Result<(), Failure> {
-    let home = std::env::var("HOME").unwrap_or_default();
+    let home = std::env::home_dir().map_or_else(String::new, |home| home.display().to_string());
     let repo = root().to_string_lossy().into_owned();
     let leaks = [home.as_str(), repo.as_str()]
         .iter()

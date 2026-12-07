@@ -7,7 +7,9 @@ use wa_domain::{Id, PageId};
 use wa_vault::ObjectKind;
 use wa_workspace::demo_page_id;
 
-use super::editor::{Editor, disk};
+use super::editor::Editor;
+#[cfg(unix)]
+use super::editor::disk;
 use super::join::unlock;
 use super::lineage::{PAGE, pair, settle};
 use super::remote::Cloud;
@@ -111,6 +113,7 @@ fn details_typed_on_a_page_purged_elsewhere_are_kept_too() {
     assert_eq!(rescued(&phone, "AND TEXT"), 1, "synced");
 }
 
+#[cfg(unix)]
 #[test]
 fn retries_and_typing_during_the_rescue_make_exactly_one_page() {
     let cloud = Cloud::default();

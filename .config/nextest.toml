@@ -7,3 +7,11 @@ fail-fast = false
 retries = 0
 failure-output = "immediate-final"
 slow-timeout = { period = "60s", terminate-after = 5 }
+
+# Windows and macOS runners flush to disk far more slowly (a join test: 1 s on Linux, 31 s
+# on macOS, over 2 min on Windows). The limit stays, to catch a real hang.
+[profile.cross]
+fail-fast = false
+retries = 0
+failure-output = "immediate-final"
+slow-timeout = { period = "60s", terminate-after = 10 }

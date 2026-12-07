@@ -1,6 +1,6 @@
 //! Status, settings, activity and auto-lock, and the calls that go to the workspace.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use serde_json::Value;
 use wa_api::{
@@ -16,6 +16,7 @@ use crate::export;
 use crate::files;
 use crate::import;
 use crate::sync;
+use crate::typed_path::{absolute, is_within};
 
 const MINUTE_MS: i64 = 60_000;
 /// How long the app may stay in the background (mobile) before it locks.
@@ -124,7 +125,7 @@ pub(crate) fn export_to_folder(
 ) -> Result<u32, AppError> {
     let folder = outside_path(manager, &call.path)?;
     let sync_folder = manager.lock().remote.folder.clone();
-    if sync_folder.is_some_and(|sync| folder.starts_with(export::resolved(&sync))) {
+    if sync_folder.is_some_and(|sync| is_within(&folder, &export::resolved(&sync))) {
         return Err(AppError::invalid("choose a folder outside the sync folder"));
     }
     let request = Request::new(&ExportBackup {
@@ -168,7 +169,7 @@ pub(crate) fn outside_path(manager: &SessionManager, path: &str) -> Result<PathB
     let folder = absolute(path, std::env::home_dir().as_deref())?;
     let folder = export::resolved(&folder);
     let app = export::resolved(manager.paths.app());
-    if folder.starts_with(&app) || folder.starts_with(manager.paths.root()) {
+    if is_within(&folder, &app) || is_within(&folder, manager.paths.root()) {
         return Err(AppError::invalid(
             "choose a folder outside the app's own data",
         ));
@@ -187,61 +188,4 @@ fn expired(inner: &mut Inner, now: Timestamp) -> bool {
         .background
         .is_some_and(|since| now.millis().saturating_sub(since.millis()) > AWAY_MS);
     (limit > 0 && idle >= limit) || away
-}
-
-/// `path` as an absolute folder: `~` and `~/…` start at `home`; anything else relative is refused.
-fn absolute(path: &str, home: Option<&Path>) -> Result<PathBuf, AppError> {
-    let path = path.trim();
-    let rest = match path.strip_prefix('~') {
-        Some("") => Some(""),
-        Some(rest) => rest.strip_prefix('/'),
-        None => None,
-    };
-    let folder = match (rest, home) {
-        (Some(rest), Some(home)) => home.join(rest),
-        (Some(_), None) => return Err(AppError::invalid("your home folder is unknown")),
-        (None, _) => PathBuf::from(path),
-    };
-    if !folder.is_absolute() {
-        return Err(AppError::invalid(
-            "choose a folder by its full path, or one starting with ~/",
-        ));
-    }
-    Ok(folder)
-}
-
-#[cfg(test)]
-mod tests {
-    use std::path::{Path, PathBuf};
-
-    use super::absolute;
-
-    fn home() -> &'static Path {
-        Path::new("/home/writer")
-    }
-
-    #[test]
-    fn a_tilde_starts_at_home() {
-        let cases = [
-            ("~", "/home/writer"),
-            ("~/Backups/book", "/home/writer/Backups/book"),
-            (" ~/x ", "/home/writer/x"),
-            ("/srv/backup", "/srv/backup"),
-        ];
-        for (typed, wanted) in cases {
-            assert_eq!(
-                absolute(typed, Some(home())).unwrap(),
-                PathBuf::from(wanted),
-                "{typed}"
-            );
-        }
-    }
-
-    #[test]
-    fn relative_and_other_users_are_refused() {
-        for typed in ["Backups", "./x", "~writer/x", "~x", ""] {
-            absolute(typed, Some(home())).unwrap_err();
-        }
-        absolute("~/x", None).unwrap_err();
-    }
 }

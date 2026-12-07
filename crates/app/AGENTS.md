@@ -13,9 +13,11 @@ folder export and import calls and hands every other call to `Workspace::handle`
 | `store.rs`, `load.rs` | `VaultStore` (encrypting `Store`: stamps lineage, counts pending writes); reading objects, skipping unreadable ones |
 | `settings.rs` | `settings.json` with this build's defaults (Android debug: privacy shield off, as `PrivacyShield.kt`); auto-lock clamped to 1–60 min on read |
 | `hardening.rs` | ADR 0011: `RLIMIT_CORE` 0 and not dumpable at startup (Linux, Android; Android debug stays dumpable) |
+| `typed_path.rs` | Typed folder paths: `~`, `~/`, `~\` (Windows), full paths; `is_within` ignores case on Windows and macOS |
 | `fence.rs`, `paths.rs`, `files.rs`, `export.rs`, `import.rs`, `timers.rs`, `clock.rs`, `error.rs` | Dev-vault fence; folders; local JSON and device id; plain-text export; reading a backup folder (`.md` and manifest, no hidden entries or links, 16 MiB a file, 512 MiB in all); auto-lock and sync threads; time; `AppError` |
 
-Folders under `app_data_dir()` (`dev/` inside it in debug builds), all in the format folder
+Folders under `app_data_dir()` (Windows: `app_local_data_dir()`, `%LOCALAPPDATA%`, never the
+roaming profile; `dev/` inside it in debug builds), all in the format folder
 `v2/` so builds of other formats never see them: `v2/vault/` is the synced,
 encrypted working copy; `v2/local/` holds `device.json`, `settings.json`, `remote.json`,
 `sync-state.json`, `joining` (join mark), `secrets/dropbox.bin` (sealed), and `conflicts/` (ciphertext).
@@ -29,7 +31,7 @@ encrypted working copy; `v2/local/` holds `device.json`, `settings.json`, `remot
 | `settings.get/set`, `export.to_folder` | export (`export.backup` of the call's scope): new, empty or earlier-export folder of the same scope (marker `.writer-aid-export` lists the files; stale ones are removed), never in the app data or sync folder; 0600/0700 |
 | `folder.pick` (shell) | native folder picker, before the session manager, so it works while locked; the UI has no dialog permission |
 | `import.from_folder` | reads a backup folder outside the app data into memory, then `import.files`; files it cannot read join the report's skipped list |
-| every folder path | full path, or `~` / `~/…` from the home folder; other relative paths are refused |
+| every folder path | full path (Windows: `C:\…` or `\\server\share\…`), or `~` / `~/…` (`~\…` on Windows) from the home folder; other relative paths are refused |
 | anything else | the workspace; `Locked` / `NoVault` errors otherwise |
 
 Empty folder path on desktop: native picker (cancel = `Invalid`). Android: folder calls are
@@ -103,3 +105,7 @@ sequenceDiagram
 - `shell::context` carries the crate's one `#[expect]`: `generate_context!` expands to
   `process::exit`, a `HashMap` and a large closure.
 - `cfg(mobile)` code (background hook, folder refusal) only compiles in the Android build.
+- Windows and macOS (`.github/workflows/cross-platform.yml`): tests that refuse writes by
+  file mode are `cfg(unix)` (`header_writes.rs`, `editor::disk` is a no-op elsewhere);
+  compare paths with `tests::slashed`, never `to_str()` (backslashes); disks ignore case,
+  so never make two names that differ only by case. Exports keep `\n` line endings everywhere.

@@ -32,7 +32,7 @@ pub(super) fn open_windows(app: &tauri::App) -> tauri::Result<()> {
 }
 
 /// Whether `url` is the app itself: Tauri's own origin (`tauri://localhost`, on Android
-/// `http://tauri.localhost`), or the dev server in debug builds.
+/// and Windows `http://tauri.localhost`), or the dev server in debug builds.
 fn is_app(url: &Url) -> bool {
     let own = match url.scheme() {
         "tauri" => url.host_str() == Some("localhost") && url.port().is_none(),

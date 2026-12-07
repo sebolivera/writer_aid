@@ -41,8 +41,9 @@ pub(crate) fn write_folder(
     let mut written: u32 = 0;
     for (relative, content) in files {
         let Some(target) = inside(folder, relative) else {
-            log::warn!("export: skipped a file whose name could leave the folder");
-            continue;
+            return Err(AppError::invalid(
+                "a file name in this export is not allowed on this system",
+            ));
         };
         fsx::write_private(&target, content.as_bytes())?;
         written = written.saturating_add(1);
@@ -165,9 +166,7 @@ fn inside(folder: &Path, relative: &str) -> Option<PathBuf> {
     relative
         .split('/')
         .try_fold(folder.to_path_buf(), |path, part| {
-            let plain =
-                !part.is_empty() && part != "." && part != ".." && !part.contains(['\\', '\0']);
-            plain.then(|| path.join(part))
+            fsx::plain_name(part).then(|| path.join(part))
         })
 }
 

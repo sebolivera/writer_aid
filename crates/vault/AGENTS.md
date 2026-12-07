@@ -22,7 +22,7 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 | `layout.rs` | paths, listing (`<id>.wa` only), bounded reads |
 | `survey.rs` | `has_objects`, `has_foreign_objects`, `named_vault`: told without a key |
 | `hex.rs` | lowercase hex for `vault.json` |
-| `fsx.rs` | atomic writes, `write_new` (never replaces; locks the folder, no hard link: Android forbids them), `write_existing` (never creates folders), `write_private` (0600/0700, exports); **public API used by `wa-sync`: keep it stable** |
+| `fsx.rs` | atomic writes, `write_new` (never replaces; locks the folder, no hard link: Android forbids them; Windows cannot lock a folder, so there a hard link from a temp file of its own decides), `write_existing` (never creates folders), `write_private` (0600/0700 on Unix; Windows relies on the per-user profile folder), renames retried on Windows while another program holds the file; `fsx/name.rs` `plain_name` (also no `:`, device names, trailing dots on Windows); **public API used by `wa-sync`: keep it stable** |
 | `vectors.rs` | fixed test vectors, mirrored in the format doc |
 | `fuzzing.rs` | entry points for `fuzz/`, compiled only with `--cfg fuzzing` |
 

@@ -14,9 +14,23 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ### Changed
 
+- Windows and macOS desktop: the code is ready for them and a CI workflow
+  (`cross-platform.yml`, on every push to `main`) builds, lints and tests both. On Windows
+  the app keeps its data in the local, never-roaming profile folder (`%LOCALAPPDATA%`).
 - Devices linked with their own Dropbox app keep it after the update, and linking again
   uses it too. The Dropbox guide now covers connecting, your own app, and registering the
   shared app.
+
+### Fixed
+
+- Windows: creating a vault no longer fails (a folder cannot be locked there); a file held
+  open by a virus scanner or sync client no longer fails a save at once; folder paths may
+  start with `~\` or a drive letter; export and sync never write device names (`CON`) or
+  streams (`a:b`); the dev scripts no longer need a Unix shell.
+- Windows and macOS: checks that a folder lies outside the app's data and the sync folder
+  ignore case, as those disks do.
+- Exports never skip a file: a page named like a Windows device (`Con`, `Nul`, `Com1`…) is
+  exported as `Con_.md` on every system; a name the system still refuses stops the export.
 
 ## 0.2.1 — 2026-12-07
 

@@ -71,10 +71,18 @@ fn log_plugin() -> TauriPlugin<Wry> {
 
 /// Turns off core dumps, then opens the session manager on this build's data folder and
 /// starts its threads.
+///
+/// Windows: the local folder (`%LOCALAPPDATA%`), never the roaming one, which a roaming
+/// profile copies to a server and to every PC the writer signs in to. Elsewhere both are
+/// the same folder.
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     crate::hardening::no_core_dumps();
     let fence = Fence::current();
-    let app_data = app.path().app_data_dir()?;
+    let app_data = if cfg!(windows) {
+        app.path().app_local_data_dir()?
+    } else {
+        app.path().app_data_dir()?
+    };
     let root = fence.data_root(&app_data);
     let handle = app.handle().clone();
     let notify: Notify = Box::new(move |event| emit(&handle, &event));

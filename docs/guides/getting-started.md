@@ -46,6 +46,23 @@ Installs the pinned tools (`trunk`, `tauri-cli`, `wasm-bindgen-cli`, `cargo-deny
 
 Debug builds cannot open a real vault. For your phone, use `cargo xtask android release --ks PATH`, then `install-release`: [android guide](android.md).
 
+## Windows and macOS (desktop)
+
+Development happens on Linux; these builds are checked by `cross-platform.yml` (on every push to `main`; run it by
+hand, or label a pull request `cross-platform`). Both use the same `cargo` commands.
+
+| | Windows 10/11 | macOS 12+ |
+|---|---|---|
+| Prerequisites | [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) ("Desktop development with C++"); WebView2 (built into Windows 11 and current Windows 10); Git; Node.js and pnpm | Xcode command-line tools: `xcode-select --install`; Node.js and pnpm |
+| Tests | `cargo nextest run --workspace --exclude xtask --locked` | same |
+| Desktop app | `cd crates\app` then `cargo tauri dev` | `cd crates/app && cargo tauri dev` |
+| Build without installers | `cargo tauri build --debug --no-bundle -- --locked` | same |
+
+Install `trunk`, `tauri-cli` and `wasm-bindgen-cli` at the versions in `quality/tools.toml`
+(`cargo install --locked --version X NAME`). `cargo xtask` gates assume Linux tools (typos, cargo-deny…); on these systems run the
+cargo commands directly. The app's data lives in `%LOCALAPPDATA%\dev.writeraid.app`
+(Windows) or `~/Library/Application Support/dev.writeraid.app` (macOS), `dev/` in debug builds.
+
 ## Troubleshooting
 
 | Symptom | Fix |

@@ -1,6 +1,8 @@
 //! What has to be on the remote, and saved here, before the next step.
 
+#[cfg(unix)]
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt as _;
 
 use crate::testkit::{Replica, built, page, text};
@@ -115,6 +117,7 @@ fn a_conflict_file_stays_while_its_successor_is_only_here() {
     assert_eq!(remote.content(&shadow), None, "and only then taken in");
 }
 
+#[cfg(unix)]
 #[test]
 fn the_base_never_names_a_version_that_was_not_installed() {
     let dir = tempfile::tempdir().unwrap();

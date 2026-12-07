@@ -8,6 +8,7 @@ mod export;
 mod fence;
 mod golden;
 mod header;
+#[cfg(unix)]
 mod header_writes;
 mod import;
 pub(crate) mod join;
@@ -121,6 +122,13 @@ pub(crate) fn files_under(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
         }
     }
     found
+}
+
+/// `path` below `dir` as a vault path: names joined by `/` on every system.
+pub(crate) fn slashed(path: &Path, dir: &Path) -> String {
+    let inside = path.strip_prefix(dir).unwrap();
+    let names: Vec<&str> = inside.iter().map(|name| name.to_str().unwrap()).collect();
+    names.join("/")
 }
 
 /// Whether `needle` occurs in `haystack`.
