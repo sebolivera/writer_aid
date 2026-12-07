@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use wa_api::{GetPage, PageView, RemoteKind, Request, SyncPhase, SyncProblem, SyncStatus};
 use wa_domain::Timestamp;
 use wa_sync::dropbox::{DropboxRemote, RefreshToken};
-use wa_sync::{FolderRemote, Remote, UreqHttp};
+use wa_sync::{FolderRemote, Http, Remote, UreqHttp};
 
 #[cfg(test)]
 pub(crate) use self::calls::adopt;
@@ -137,6 +137,7 @@ pub(crate) fn sync_status_of(manager: &SessionManager, inner: &mut Inner) -> Opt
         problem: inner.sync.problem,
         other_versions: inner.sync.other_versions,
         failed_files: inner.sync.failed_files.clone(),
+        app_key: inner.remote.app_key.clone(),
     })
 }
 
@@ -152,6 +153,7 @@ pub(crate) fn sync_reply(manager: &SessionManager) -> SyncStatus {
         problem: None,
         other_versions: false,
         failed_files: Vec::new(),
+        app_key: None,
     })
 }
 
@@ -198,6 +200,16 @@ pub(crate) fn open_remote(
     config: &RemoteConfig,
     token: Option<&RefreshToken>,
 ) -> Result<Box<dyn Remote + Send>, AppError> {
+    open_remote_with(config, token, UreqHttp::new())
+}
+
+/// [`open_remote`] over any HTTP client. Dropbox always uses the App key stored with the
+/// connection: its token belongs to that app.
+pub(crate) fn open_remote_with<H: Http + Send + 'static>(
+    config: &RemoteConfig,
+    token: Option<&RefreshToken>,
+    http: H,
+) -> Result<Box<dyn Remote + Send>, AppError> {
     match config.kind {
         RemoteKind::None => Err(AppError::invalid("no remote is configured")),
         RemoteKind::Folder => {
@@ -211,7 +223,7 @@ pub(crate) fn open_remote(
             let (Some(app_key), Some(token)) = (&config.app_key, token) else {
                 return Err(AppError::invalid(RECONNECT));
             };
-            let remote = DropboxRemote::new(UreqHttp::new(), app_key, token::copy(token));
+            let remote = DropboxRemote::new(http, app_key, token::copy(token));
             Ok(Box::new(remote))
         },
     }

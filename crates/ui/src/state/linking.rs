@@ -5,15 +5,17 @@ use leptos::prelude::{Get, GetUntracked, RwSignal, Set, provide_context, use_con
 use leptos::task::spawn_local;
 use wa_api::{ApiError, DropboxBegin, DropboxFinish, DropboxPending, DropboxStart};
 
-use super::AppState;
 use super::attempt::{Attempt, connected};
+use super::{AppState, app_key};
 use crate::platform::focus;
 
 /// What the screens show of the sign-in. The App key stays until the app closes.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Linking {
-    /// The App key.
+    /// The App key of the writer's own Dropbox app.
     pub key: RwSignal<String>,
+    /// Whether the writer chose their own Dropbox app over the shared one.
+    pub own: RwSignal<bool>,
     /// The code Dropbox showed.
     pub code: RwSignal<String>,
     /// Whether the code step shows, not the key step.
@@ -41,7 +43,10 @@ pub fn use_linking() -> Linking {
 impl Linking {
     /// Starts a sign-in; Rust opens Dropbox in the browser. Earlier codes stop working.
     pub fn begin(self, app: AppState) {
-        let app_key = self.key.get_untracked().trim().to_owned();
+        let app_key = match app_key::built_in() {
+            Some(shared) if !self.own.get_untracked() => shared.to_owned(),
+            Some(_) | None => self.key.get_untracked().trim().to_owned(),
+        };
         if app_key.is_empty() {
             self.entering.set(false);
             return;
@@ -120,6 +125,21 @@ impl Linking {
         self.attempt.error.set(None);
         self.refused.set(false);
         self.entering.set(true);
+    }
+
+    /// Whether the writer types the key of their own app (tracked): they chose to, or this
+    /// build has no shared app.
+    pub fn uses_own(self) -> bool {
+        self.own.get() || app_key::built_in().is_none()
+    }
+
+    /// Links again with the app of the connection `stored` (its App key), never another one.
+    pub fn follow(self, stored: &str) {
+        let own = app_key::is_own(stored, app_key::built_in());
+        if own {
+            self.key.set(stored.to_owned());
+        }
+        self.own.set(own);
     }
 
     /// Whether a sign-in waits for its code (tracked).

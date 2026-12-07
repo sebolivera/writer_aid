@@ -38,7 +38,8 @@ sequenceDiagram
 that exact value is shown, or a save of that exact value succeeds**; text and base wait together.
 A reply with `Saved.moved_to` (the page was purged elsewhere) moves what waits to that page
 (`finished_with`); `SyncStatus.other_versions` says the place holds another format's vault;
-`failed_files` names (by vault path) files the last round could not read or write.
+`failed_files` names (by vault path) files the last round could not read or write. `app_key` is the
+Dropbox App key the connection uses (public); `is_app_key` is the one check of a key's shape.
 
 ## Invariants
 

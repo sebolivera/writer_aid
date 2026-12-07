@@ -130,7 +130,7 @@ Mapping: 409 `conflict` → `Conflict`, 409 `not_found` → `NotFound`, 401 → 
 token once, then `Auth`; 403 → `Auth`; 429, 5xx, network → `Offline`; any other refused
 download → `Unreadable` (that file only, with a `reason`), as is a listed file without `rev`.
 Sign-in is `OAuth2` PKCE without a client secret: `Pkce::new`, `authorize_url` (no redirect,
-Dropbox shows a code), `exchange_code`, later `refresh` ([setup](../guides/dropbox-setup.md)).
+Dropbox shows a code), `exchange_code`, later `refresh` ([setup](../guides/dropbox-setup.md)). Refresh uses the App key saved with the connection.
 
 ## Add a remote (WebDAV, Koofr, S3)
 

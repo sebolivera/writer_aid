@@ -113,7 +113,7 @@ fn Reconnect() -> impl IntoView {
         needed.get().then(|| view! {
             <Row
                 title="Connect Dropbox again"
-                detail="Sync cannot use Dropbox now. If Sync now keeps failing, link it again with the same App key as your other devices. Your pages stay here."
+                detail="Sync cannot use Dropbox now. If Sync now keeps failing, link it again with the same Dropbox account as your other devices. Your pages stay here."
                 stack=true
             >
                 <DropboxLink />
@@ -213,6 +213,7 @@ mod tests {
             problem: None,
             other_versions: false,
             failed_files: Vec::new(),
+            app_key: None,
         };
         assert!(needs_link(&status), "Dropbox failed");
         let paused = SyncStatus {

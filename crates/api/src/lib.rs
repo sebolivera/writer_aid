@@ -43,7 +43,7 @@ pub use settings::{EditorFont, EditorPrefs, GetSettings, SetSettings, Settings, 
 pub use sync::{
     ConnectFolder, DisconnectRemote, DropboxBegin, DropboxFinish, DropboxPending, DropboxStart,
     OpenDropboxConsole, RemoteKind, SyncNow, SyncPhase, SyncProblem, SyncStatus,
-    UnreadableVersions,
+    UnreadableVersions, is_app_key,
 };
 
 /// A typed request from the UI to the backend.

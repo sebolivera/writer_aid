@@ -130,10 +130,14 @@ fn LinkAgain(#[prop(into)] main: Signal<bool>) -> impl IntoView {
         Some(RemoteKind::Dropbox) => view! {
             <h3 class="wa-unlock__subtitle">"Link Dropbox again"</h3>
             <p class="wa-unlock__text">
-                "Needed if the app was closed during the join. Use the same App key."
+                {move || if linking.uses_own() {
+                    "Needed if the app was closed during the join. Use the same App key."
+                } else {
+                    "Needed if the app was closed during the join. Use the same Dropbox account."
+                }}
             </p>
             <DropboxLink main=main />
-            <Show when=move || !linking.entering.get()><FindKey /></Show>
+            <Show when=move || !linking.entering.get() && linking.uses_own()><FindKey /></Show>
         }
         .into_any(),
         Some(RemoteKind::Folder) if !platform::is_android() => view! { <JoinFolder /> }.into_any(),
@@ -175,6 +179,7 @@ mod tests {
                 problem,
                 other_versions: false,
                 failed_files: Vec::new(),
+                app_key: None,
             })
         };
         let on = |remote, phase| with(remote, phase, None);
