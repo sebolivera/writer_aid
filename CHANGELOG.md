@@ -8,6 +8,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ### Added
 
+- **Edit lens** (page menu or Ctrl+Shift+E; off, never edits): repeated and filter words,
+  sentence-length bars, average and longest; English or French, guessed or set per device.
 - An install guide for friends: which file, the one-time warnings, first start, sync
   and safety basics ([install](docs/guides/install.md)).
 - **French typography** (Settings → Writing, per device, off by default): as you type, `"`
