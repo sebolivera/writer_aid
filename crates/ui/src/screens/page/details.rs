@@ -1,7 +1,9 @@
 //! The page's details: synopsis, tags, aliases, the pages that mention it, snapshots, and
 //! what kind of page it is. Expanded windows show them in the inspector, others in a sheet.
 
+pub mod lens;
 pub mod snapshots;
+pub mod when;
 pub mod words;
 
 use leptos::prelude::{
@@ -11,7 +13,9 @@ use leptos::prelude::{
 use wa_api::Backlink;
 use wa_domain::Behavior;
 
+use self::lens::SceneLens;
 use self::snapshots::Snapshots;
+use self::when::When;
 use self::words::{WordList, Words};
 use super::editor::EditorRef;
 use super::session::PageState;
@@ -31,6 +35,8 @@ pub fn Details(
     view! {
         <div class="wa-details">
             <Synopsis state=state />
+            <When state=state />
+            <SceneLens state=state />
             <section class="wa-details__section wa-details__words">
                 <Words state=state list=WordList::Tags />
                 <Words state=state list=WordList::Aliases />

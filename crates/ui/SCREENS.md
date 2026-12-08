@@ -25,6 +25,9 @@ page shows how the pieces fit.
   windows, and on any window while the keyboard is up; it sits on `--wa-keyboard-inset` +
   `--wa-inset-bottom` and hides the bottom bar. With the keyboard up only the text and the bar
   show; a window under 400 px tall (a phone in landscape) also hides the page bar.
+- Details: `details/when.rs` (+ `when/moment.rs`) picks a story date through the calendar
+  (day, month, year selects, or a day number; time of day with suggestions);
+  `details/lens.rs` shows the scenes before and after it and ages of linked characters.
 - `page/changes.rs` counters tell the binder, wiki and snapshot lists to reload.
 - Styles: `style/app-writing.css` (imports `app-writing-*.css`), linked by `index.html`.
 
@@ -37,6 +40,8 @@ page shows how the pieces fit.
 | `/search` | `screens/search.rs` | Titles, Text and Loose ends tabs over one field (`?q=`, `?tab=`) |
 | `/inbox` | `screens/inbox.rs` | Captures newest first; "File into…" (`inbox/file.rs`) |
 | `/capture` | `screens/capture.rs` | One box; after saving goes back (or to the desk) |
+| `/timeline` | `screens/timeline.rs` | Dated pages in story order with gaps, then undated scenes; from the binder bar |
+| `/timeline/calendar` | `screens/timeline/calendar.rs` | Story calendar form (`form`, `months`), other versions sync kept (`others`) |
 
 - `QuickSwitcher` (`search/switcher.rs`) is mounted once in `AppShell`: Ctrl/Cmd+K opens it,
   on `/search` the keys focus the field instead.
