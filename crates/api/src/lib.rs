@@ -15,6 +15,7 @@ mod inbox;
 mod organize;
 mod pages;
 mod progress;
+mod relations;
 pub mod saving;
 mod session;
 mod settings;
@@ -35,6 +36,10 @@ pub use pages::{
     RefreshPage, SaveBody, SaveMeta, Saved, TreeNode, Wiki,
 };
 pub use progress::{GetBridge, SetBridge, SetLastOpen, WeekStats, WordTotal};
+pub use relations::{
+    AllRelations, ListRelations, RelationDraft, RelationGroup, RelationRow, RemoveRelation,
+    SaveRelation,
+};
 pub use session::{
     CreateVault, CreatedVault, GetSession, LockVault, RecoverVault, SessionState, SessionStatus,
     UnlockVault,

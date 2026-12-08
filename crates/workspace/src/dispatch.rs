@@ -2,14 +2,15 @@
 
 use serde_json::Value;
 use wa_api::{
-    AllTitles, ApiError, Binder, Call, Capture, CompileManuscript, CreatePage, ExportBackup,
-    ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetPage, ImportFiles, ListInbox,
-    ListSnapshots, LooseEnds, MovePage, PurgePage, RefreshPage, Request, RestorePage,
-    RestoreSnapshot, SaveBody, SaveMeta, SearchText, SearchTitles, SetBridge, SetLastOpen,
-    TakeSnapshot, TrashPage, WeekStats, Wiki, WordTotal, decode_args, encode_reply,
+    AllRelations, AllTitles, ApiError, Binder, Call, Capture, CompileManuscript, CreatePage,
+    ExportBackup, ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetPage, ImportFiles,
+    ListInbox, ListRelations, ListSnapshots, LooseEnds, MovePage, PurgePage, RefreshPage,
+    RemoveRelation, Request, RestorePage, RestoreSnapshot, SaveBody, SaveMeta, SaveRelation,
+    SearchText, SearchTitles, SetBridge, SetLastOpen, TakeSnapshot, TrashPage, WeekStats, Wiki,
+    WordTotal, decode_args, encode_reply,
 };
 
-use crate::calls::{backup, find, history, inbox, organize, pages, progress};
+use crate::calls::{backup, find, history, inbox, organize, pages, progress, relations};
 use crate::ctx::Ctx;
 use crate::tree;
 
@@ -59,6 +60,19 @@ pub(crate) fn handle(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiEr
             backup::export(cx.state, &c.scope, cx.now)
         }),
         ImportFiles::NAME => run(request, |c: ImportFiles| backup::import(cx, &c)),
+        _ => relation_calls(cx, request),
+    }
+}
+
+/// Answers the relationship calls; any other name is [`ApiError::UnknownCall`].
+fn relation_calls(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
+    match request.name.as_str() {
+        ListRelations::NAME => run(request, |c: ListRelations| {
+            relations::list(cx.state, c.page)
+        }),
+        AllRelations::NAME => run(request, |AllRelations| Ok(relations::all(cx.state))),
+        SaveRelation::NAME => run(request, |c: SaveRelation| relations::save(cx, c)),
+        RemoveRelation::NAME => run(request, |c: RemoveRelation| relations::remove(cx, c.id)),
         other => Err(ApiError::UnknownCall(other.to_owned())),
     }
 }

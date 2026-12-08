@@ -19,6 +19,7 @@ mod perf;
 mod progress;
 mod props;
 mod purge_snapshots;
+mod relations;
 mod stale;
 mod ties;
 

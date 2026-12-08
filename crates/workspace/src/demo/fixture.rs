@@ -16,7 +16,7 @@ use super::{Demo, demo_page_id, stable_id};
 use crate::state::{blank_meta, kind_key, random_error};
 use crate::text::capture_title;
 
-const FIXTURE: &str = include_str!("../../fixtures/demo/demo.json");
+pub(super) const FIXTURE: &str = include_str!("../../fixtures/demo/demo.json");
 const MINUTE: i64 = 60_000;
 
 #[derive(Deserialize)]
@@ -90,6 +90,7 @@ pub(super) fn build(now: Timestamp) -> Result<Demo, ApiError> {
         name,
         pages,
         devices,
+        relations: Vec::new(),
     })
 }
 

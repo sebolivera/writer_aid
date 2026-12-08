@@ -7,7 +7,8 @@ use std::hash::DefaultHasher;
 
 use wa_api::ApiError;
 use wa_domain::{
-    DeviceId, DeviceState, Page, PageId, Snapshot, SnapshotId, SnapshotTombstone, Tombstone,
+    DeviceId, DeviceState, Page, PageId, Relation, RelationId, RelationTombstone, Snapshot,
+    SnapshotId, SnapshotTombstone, Tombstone,
 };
 
 use crate::workspace::Loaded;
@@ -59,6 +60,18 @@ pub trait Store {
     /// # Errors
     /// Returns a [`StoreError`] if the state could not be saved.
     fn put_device(&mut self, device: &DeviceState) -> Result<(), StoreError>;
+
+    /// Saves a relationship, replacing its previous version.
+    ///
+    /// # Errors
+    /// Returns a [`StoreError`] if the relationship could not be saved.
+    fn put_relation(&mut self, relation: &Relation) -> Result<(), StoreError>;
+
+    /// Replaces a relationship by the marker of its removal (ADR 0018).
+    ///
+    /// # Errors
+    /// Returns a [`StoreError`] if the marker could not be saved.
+    fn put_relation_tombstone(&mut self, tombstone: &RelationTombstone) -> Result<(), StoreError>;
 }
 
 /// Why a change could not be persisted. Messages never contain writing.
@@ -94,6 +107,10 @@ pub struct MemoryStore {
     pub snapshot_tombstones: BTreeMap<SnapshotId, SnapshotTombstone>,
     /// Latest state of each device.
     pub devices: BTreeMap<DeviceId, DeviceState>,
+    /// Relationships that are not removed.
+    pub relations: BTreeMap<RelationId, Relation>,
+    /// Markers of removed relationships.
+    pub relation_tombstones: BTreeMap<RelationId, RelationTombstone>,
     /// Number of files written so far.
     pub writes: usize,
     /// When `true`, every write fails, to exercise error paths.
@@ -112,6 +129,7 @@ impl MemoryStore {
             tombstones: self.tombstones.values().cloned().collect(),
             snapshots: self.snapshots.values().cloned().collect(),
             devices: self.devices.values().cloned().collect(),
+            relations: self.relations.values().cloned().collect(),
         }
     }
 
@@ -184,6 +202,21 @@ impl Store for MemoryStore {
         self.devices.insert(device.device, device.clone());
         Ok(())
     }
+
+    fn put_relation(&mut self, relation: &Relation) -> Result<(), StoreError> {
+        self.accept()?;
+        self.relation_tombstones.remove(&relation.id);
+        self.relations.insert(relation.id, relation.clone());
+        Ok(())
+    }
+
+    fn put_relation_tombstone(&mut self, tombstone: &RelationTombstone) -> Result<(), StoreError> {
+        self.accept()?;
+        self.relations.remove(&tombstone.id);
+        self.relation_tombstones
+            .insert(tombstone.id, tombstone.clone());
+        Ok(())
+    }
 }
 
 impl fmt::Debug for MemoryStore {
@@ -194,6 +227,8 @@ impl fmt::Debug for MemoryStore {
             .field("snapshots", &self.snapshots.len())
             .field("snapshot_tombstones", &self.snapshot_tombstones.len())
             .field("devices", &self.devices.len())
+            .field("relations", &self.relations.len())
+            .field("relation_tombstones", &self.relation_tombstones.len())
             .field("writes", &self.writes)
             .field("refuse", &self.refuse)
             .field("refuse_snapshots", &self.refuse_snapshots.len())
