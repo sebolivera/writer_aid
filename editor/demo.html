@@ -88,7 +88,7 @@
   <label>Size <input type="number" id="size" min="12" max="32" value="19"></label>
   <label><input type="checkbox" id="focusMode"> Focus</label>
   <label><input type="checkbox" id="typewriter"> Typewriter</label>
-  <label><input type="checkbox" id="smart" checked> Smart quotes</label>
+  <label>Typography <select id="smart"><option value="en">English</option><option value="fr">French</option><option value="none">None</option></select></label>
 </div>
 <div id="editor"></div>
 <div class="thumbs" aria-label="Formatting">
@@ -167,7 +167,7 @@
   setting("size", (input) => ({ fontSize: Number(input.value) }));
   setting("focusMode", (box) => ({ focusMode: box.checked }));
   setting("typewriter", (box) => ({ typewriter: box.checked }));
-  setting("smart", (box) => ({ typography: box.checked ? "en" : "none" }));
+  setting("smart", (select) => ({ typography: select.value }));
 
   for (const button of document.querySelectorAll("[data-cmd]")) {
     button.addEventListener("pointerdown", (event) => event.preventDefault());

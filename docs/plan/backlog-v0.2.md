@@ -14,7 +14,7 @@
 | WB-10 | Import old Markdown/Obsidian drafts; EPUB reader copy | Bring past work in; reread on an e-reader |
 | WB-11 | Secure copy (no clipboard history), keyboard check, lock on suspend | Fewer leak paths |
 | WB-12 | Syncthing folder on Android (all-files access, opt-in) | Cloud-free sync |
-| WB-13 | French typography: « », non-breaking spaces before ; : ! ? | Writing in French some days |
+| WB-13 | ✓ French typography: « », non-breaking spaces before ; : ! ? | Writing in French some days |
 | WB-14 | ✓ Purging a page also deletes its snapshots (needs a `Store` delete for snapshots) | No leftovers after a purge |
 | WB-20 | Real passphrase change: the old passphrase stops working on every device after sync. Today, after a 24-word recovery, the old one may still open the vault | Shut out someone who knows the old passphrase |
 | WB-21 | Dropbox fake server fidelity: case-insensitive paths, empty folder answering 200, cursor reset, paging duplicates, `Retry-After` | Tests catch what the real server does |

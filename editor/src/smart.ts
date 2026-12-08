@@ -1,8 +1,18 @@
 import { isolateHistory } from "@codemirror/commands";
 import { syntaxTree } from "@codemirror/language";
-import type { ChangeSpec, EditorState, Extension } from "@codemirror/state";
+import type { ChangeSpec, EditorState, Extension, TransactionSpec } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
-import { curlAll, smartType } from "./typography";
+import { curlApostrophes, frenchType } from "./french";
+import { curlAll, type SmartEdit, smartType } from "./typography";
+
+/** Smart typography for one language: what typing does, and how IME words are fixed. */
+interface Language {
+  type: (line: string, typed: string) => SmartEdit | null;
+  curl: (prev: string, text: string) => string;
+}
+
+const ENGLISH: Language = { type: smartType, curl: curlAll };
+const FRENCH: Language = { type: frenchType, curl: (_prev, text) => curlApostrophes(text) };
 
 const android = typeof navigator === "object" && /Android\b/.test(navigator.userAgent);
 const CODE = new Set(["InlineCode", "CodeText", "FencedCode", "CodeBlock", "CodeInfo", "URL"]);
@@ -22,7 +32,37 @@ function inCode(state: EditorState, pos: number): boolean {
   }
 }
 
-function onInput(view: EditorView, from: number, to: number, text: string): boolean {
+/**
+ * The two transactions for typing `text` over `from`–`to` with `edit` applied: the typed text,
+ * then the substitution in its own undo step, so one undo leaves what was typed.
+ */
+export function typedSpecs(
+  from: number,
+  to: number,
+  text: string,
+  edit: SmartEdit,
+): [TransactionSpec, TransactionSpec] {
+  const end = from + text.length;
+  const start = from - edit.back;
+  return [
+    { changes: { from, to, insert: text }, selection: { anchor: end }, userEvent: "input.type" },
+    {
+      changes: { from: start, to: end, insert: edit.insert },
+      selection: { anchor: start + edit.insert.length },
+      userEvent: "input.type",
+      annotations: isolateHistory.of("full"),
+      scrollIntoView: true,
+    },
+  ];
+}
+
+function onInput(
+  language: Language,
+  view: EditorView,
+  from: number,
+  to: number,
+  text: string,
+): boolean {
   const { state } = view;
   const { main } = state.selection;
   const composing = android ? view.composing : view.compositionStarted;
@@ -32,24 +72,13 @@ function onInput(view: EditorView, from: number, to: number, text: string): bool
   if (from !== main.from || to !== main.to) {
     return false;
   }
-  const edit = smartType(state.sliceDoc(state.doc.lineAt(from).from, from), text);
+  const edit = language.type(state.sliceDoc(state.doc.lineAt(from).from, from), text);
   if (!edit || inCode(state, from)) {
     return false;
   }
-  const end = from + text.length;
-  view.dispatch({
-    changes: { from, to, insert: text },
-    selection: { anchor: end },
-    userEvent: "input.type",
-  });
-  const start = from - edit.back;
-  view.dispatch({
-    changes: { from: start, to: end, insert: edit.insert },
-    selection: { anchor: start + edit.insert.length },
-    userEvent: "input.type",
-    annotations: isolateHistory.of("full"),
-    scrollIntoView: true,
-  });
+  const [typed, substituted] = typedSpecs(from, to, text, edit);
+  view.dispatch(typed);
+  view.dispatch(substituted);
   return true;
 }
 
@@ -58,9 +87,9 @@ interface Span {
   to: number;
 }
 
-function quoteFixes(state: EditorState, span: Span): ChangeSpec[] {
+function quoteFixes(language: Language, state: EditorState, span: Span): ChangeSpec[] {
   const text = state.sliceDoc(span.from, span.to);
-  const curled = curlAll(state.sliceDoc(Math.max(0, span.from - 1), span.from), text);
+  const curled = language.curl(state.sliceDoc(Math.max(0, span.from - 1), span.from), text);
   const changes: ChangeSpec[] = [];
   for (let index = 0; index < text.length; index++) {
     const char = curled.charAt(index);
@@ -74,12 +103,14 @@ function quoteFixes(state: EditorState, span: Span): ChangeSpec[] {
 
 /** Curls quotes that an IME (such as Gboard) committed inside a word, once composing ends. */
 class ComposeFixer {
+  private readonly language: Language;
   private readonly view: EditorView;
   private span: Span | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(view: EditorView) {
+  constructor(view: EditorView, language: Language) {
     this.view = view;
+    this.language = language;
   }
 
   update(update: ViewUpdate): void {
@@ -120,21 +151,28 @@ class ComposeFixer {
       return;
     }
     this.span = null;
-    const changes = quoteFixes(view.state, span);
+    const changes = quoteFixes(this.language, view.state, span);
     if (changes.length > 0) {
       view.dispatch({ changes, userEvent: "input.type", annotations: isolateHistory.of("full") });
     }
   }
 }
 
-/** English smart typography: curly quotes, `--` to an em dash, `...` to an ellipsis. Undo reverts. */
-export const smartTypography: Extension = [
-  EditorView.inputHandler.of(onInput),
-  ViewPlugin.fromClass(ComposeFixer, {
-    eventObservers: {
-      compositionend() {
-        this.schedule();
+function smartFor(language: Language): Extension {
+  return [
+    EditorView.inputHandler.of((view, from, to, text) => onInput(language, view, from, to, text)),
+    ViewPlugin.define((view) => new ComposeFixer(view, language), {
+      eventObservers: {
+        compositionend() {
+          this.schedule();
+        },
       },
-    },
-  }),
-];
+    }),
+  ];
+}
+
+/** English smart typography: curly quotes, `--` to an em dash, `...` to an ellipsis. Undo reverts. */
+export const smartTypography: Extension = smartFor(ENGLISH);
+
+/** French smart typography (`frenchType`): guillemets, no-break spaces, `’`. Undo reverts. */
+export const frenchTypography: Extension = smartFor(FRENCH);
