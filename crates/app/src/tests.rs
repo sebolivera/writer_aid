@@ -24,6 +24,7 @@ mod own_key;
 mod prefix;
 mod purge;
 mod purge_snapshots;
+mod relations;
 mod remote;
 mod rescue;
 mod review4;

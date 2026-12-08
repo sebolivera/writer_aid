@@ -1,4 +1,5 @@
-//! Keeping versions that lost: as conflict-copy pages, or encrypted in `local/conflicts/`.
+//! Keeping versions that lost: as conflict-copy pages or relationships, or encrypted in
+//! `local/conflicts/`.
 //!
 //! A copy's id comes from what the version says, so every device uses the same copy and
 //! keeping a version again adds nothing. Only a copy that still says exactly the same
@@ -7,8 +8,8 @@
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use wa_domain::{
-    DeviceState, Id, KindKey, Page, PageId, PageMeta, PageRecord, Rank, SnapshotRecord, Timestamp,
-    builtin,
+    DeviceState, Id, KindKey, Page, PageId, PageMeta, PageRecord, Rank, RelationRecord,
+    SnapshotRecord, Timestamp, builtin,
 };
 use wa_sync::lineage::Lineage;
 use wa_sync::{SyncError, content_hash};
@@ -29,6 +30,8 @@ pub(super) enum Version {
     Snapshot(SnapshotRecord),
     /// A device's state.
     Device(Box<DeviceState>),
+    /// A relationship, or its marker.
+    Relation(RelationRecord),
     /// Authentic, but not understood by this version of the app.
     Unknown,
     /// Altered, truncated or from elsewhere.
@@ -44,6 +47,7 @@ pub(super) fn read(vault: &Vault, object: Object, sealed: &[u8]) -> (Version, Op
         ObjectKind::Page => parse(&plain, Version::Page),
         ObjectKind::Snapshot => parse(&plain, Version::Snapshot),
         ObjectKind::Device => parse(&plain, Version::Device),
+        ObjectKind::Relation => parse(&plain, Version::Relation),
         ObjectKind::Secret => None,
     };
     parsed.map_or((Version::Unknown, None), |(version, lineage)| {
@@ -65,17 +69,21 @@ pub(super) fn keep(
     paths: &Paths,
     (object, sealed, instead): (Object, &[u8], &[u8]),
     now: Timestamp,
-) -> Result<Option<(PageId, bool)>, AppError> {
+) -> Result<Option<(Object, bool)>, AppError> {
     let (version, lineage) = read(open.vault(), object, sealed);
     let (Some(lineage), false) = (lineage, matches!(version, Version::Unknown)) else {
         stash(paths, object, sealed)?;
         return Ok(None);
     };
+    if let Version::Relation(record) = version {
+        return relation::keep(open, (object, &lineage), record, now);
+    }
     let (replacement, _lineage) = read(open.vault(), object, instead);
     let Some(page) = writing(object, version, &replacement, now)? else {
         return Ok(None);
     };
-    copy(open, (object, &lineage), &page, now).map(Some)
+    let (id, new) = copy(open, (object, &lineage), &page, now)?;
+    Ok(Some((copy_object(id), new)))
 }
 
 /// The writing in `version` as a page; `None` if it holds none that `instead` lacks.
@@ -96,9 +104,11 @@ fn writing(
         Version::Device(state) => {
             let other = match instead {
                 Version::Device(other) => other.bridge.as_ref().map(|note| &note.text),
-                Version::Page(_) | Version::Snapshot(_) | Version::Unknown | Version::Damaged => {
-                    None
-                },
+                Version::Page(_)
+                | Version::Snapshot(_)
+                | Version::Relation(_)
+                | Version::Unknown
+                | Version::Damaged => None,
             };
             let note = state.bridge.map(|note| note.text);
             let note = note.filter(|text| !text.trim().is_empty() && Some(text) != other);
@@ -106,6 +116,7 @@ fn writing(
         },
         Version::Page(PageRecord::Gone(_))
         | Version::Snapshot(SnapshotRecord::Gone(_))
+        | Version::Relation(_)
         | Version::Unknown
         | Version::Damaged => None,
     })
@@ -177,7 +188,7 @@ fn copy(
 }
 
 /// The object of the conflict copy `id`.
-pub(super) const fn copy_object(id: PageId) -> Object {
+const fn copy_object(id: PageId) -> Object {
     Object {
         kind: ObjectKind::Page,
         id: *id.as_bytes(),
@@ -194,5 +205,6 @@ pub(super) fn stash(paths: &Paths, object: Object, sealed: &[u8]) -> Result<(), 
     Ok(())
 }
 
+mod relation;
 #[cfg(test)]
 mod tests;
