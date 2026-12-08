@@ -20,6 +20,7 @@ mod progress;
 mod props;
 mod purge_snapshots;
 mod relations;
+mod relations_edges;
 mod stale;
 mod ties;
 

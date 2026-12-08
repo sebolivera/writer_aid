@@ -86,7 +86,11 @@ fn two_devices_changing_one_relationship_keep_both_versions() {
     assert_eq!(rounds(&[&laptop, &phone]), 0);
     relabel(&laptop, &mentor(&laptop), "guardian of");
     relabel(&phone, &mentor(&phone), "teacher of");
-    rounds(&[&laptop, &phone, &laptop]);
+    assert_eq!(
+        rounds(&[&laptop, &phone, &laptop]),
+        1,
+        "the copy counts as a conflict"
+    );
     for device in [&laptop, &phone] {
         let maren = demo_page_id("maren");
         let rows = listed(device, "iris")
@@ -166,5 +170,25 @@ fn a_purged_page_takes_its_relationships_off_every_device_and_the_remote() {
             keys.sort_unstable();
             assert_eq!(keys, ["deleted", "id", "lineage", "state"], "no writing");
         }
+    }
+}
+
+#[test]
+fn an_edit_made_while_its_page_was_purged_is_kept_visible_on_every_device() {
+    let cloud = Cloud::default();
+    let (laptop, phone) = pair(&cloud);
+    assert_eq!(rounds(&[&laptop, &phone]), 0);
+    let maren: PageId = demo_page_id("maren");
+    laptop.ask(&wa_api::TrashPage { id: maren }).unwrap();
+    laptop.ask(&PurgePage { id: maren }).unwrap();
+    relabel(&phone, &mentor(&phone), "teacher of");
+    rounds(&[&laptop, &phone, &laptop, &phone]);
+    for device in [&laptop, &phone] {
+        let kept = mentor(device);
+        assert!(
+            kept.conflict && kept.title.is_empty(),
+            "a flagged copy, Maren gone"
+        );
+        assert_eq!(kept.role, "teacher of", "the edit is not lost");
     }
 }

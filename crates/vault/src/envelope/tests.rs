@@ -213,3 +213,29 @@ fn a_relationship_has_kind_five_and_never_opens_as_a_page() {
     let opened = open(&key(7), &relation, &sealed).unwrap();
     assert_eq!(opened.as_slice(), b"related", "round trip");
 }
+
+/// What 0.3.0 (`ce87fcf`) lists when it loads a vault: these folders, these kind bytes.
+#[test]
+fn builds_0_3_0_never_list_the_relationship_folder() {
+    let released = [
+        (ObjectKind::Page, "pages", 1),
+        (ObjectKind::Snapshot, "snapshots", 2),
+        (ObjectKind::Device, "devices", 3),
+    ];
+    for (kind, folder, byte) in released {
+        assert_eq!(
+            (kind.folder(), kind.byte()),
+            (Some(folder), byte),
+            "{folder} unchanged"
+        );
+    }
+    let new = ObjectKind::Relation.folder().unwrap();
+    assert!(
+        released.iter().all(|(_, folder, _)| *folder != new),
+        "a folder of its own"
+    );
+    assert!(
+        ObjectKind::from_byte(5) == Some(ObjectKind::Relation),
+        "a byte of its own"
+    );
+}

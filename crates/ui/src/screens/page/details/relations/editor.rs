@@ -191,7 +191,10 @@ const fn field_mut(form: &mut Form, part: Part) -> &mut String {
 fn title_of(app: AppState, id: Option<PageId>) -> String {
     app.titles.with(|titles| {
         let entry = titles.iter().find(|entry| Some(entry.id) == id);
-        entry.map_or_else(|| "this page".to_owned(), |entry| shown_title(&entry.title))
+        entry.map_or_else(
+            || "a missing page".to_owned(),
+            |entry| shown_title(&entry.title),
+        )
     })
 }
 

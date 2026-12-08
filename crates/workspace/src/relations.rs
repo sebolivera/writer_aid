@@ -42,6 +42,13 @@ impl<S: Store> Relations<'_, S> {
         self.workspace.state.relations.remove(&id);
     }
 
+    /// How many live relationships are copies flagged `conflict`, kept from a version that
+    /// lost; they count as open conflicts until edited or removed.
+    pub fn flagged(&self) -> usize {
+        let held = self.workspace.state.relations.values();
+        held.filter(|relation| relation.conflict).count()
+    }
+
     /// The live relationship `id`, if there is one.
     pub fn get(&self, id: RelationId) -> Option<&Relation> {
         self.workspace.state.relations.get(&id)
@@ -81,7 +88,8 @@ impl<S: Store> Relations<'_, S> {
     }
 
     /// Replaces every relationship with a purged page by its marker: those that arrived
-    /// after the purge, or that a failed write left. Answers how many.
+    /// after the purge, or that a failed write left. Copies flagged `conflict` stay: they
+    /// hold an edit made while the page was purged. Answers how many.
     ///
     /// # Errors
     /// Fails if the store refuses a write; the rest wait for the next call.

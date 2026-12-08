@@ -38,7 +38,7 @@ flowchart TD
 | `apply_page`, `apply_snapshot`, `apply_device` | Sync already stored a newer file: update memory only (`apply_snapshot` takes a `SnapshotRecord`) |
 | `forget_snapshot(id)` | A snapshot file can no longer be read: drop it from memory, write nothing |
 | `purge_leftover_snapshots(now)` | Markers for snapshots of purged pages that arrived later or a failed write left ([ADR 0016](../../docs/adr/0016-snapshot-tombstones.md)) |
-| `relations()` → `Relations` | `apply`, `forget`, `get`, `add_copy` (flagged `conflict`), `bury`, `sweep` (markers for relationships of purged pages; [ADR 0018](../../docs/adr/0018-relationship-records.md)) |
+| `relations()` → `Relations` | `apply`, `forget`, `get`, `add_copy` (flagged `conflict`), `flagged` (open copies), `bury`, `sweep` (markers for relationships of purged pages, never for flagged copies; [ADR 0018](../../docs/adr/0018-relationship-records.md)) |
 | `store()`, `store_mut()` | The store (pending counts live there) |
 | `Store`, `StoreError`, `MemoryStore`, `Loaded` | The storage port and its in-memory version |
 

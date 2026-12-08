@@ -117,6 +117,8 @@ pub struct MemoryStore {
     pub refuse: bool,
     /// Snapshots whose file this store refuses to write, like one the app cannot read.
     pub refuse_snapshots: BTreeSet<SnapshotId>,
+    /// Relationships whose marker this store refuses to write.
+    pub refuse_relations: BTreeSet<RelationId>,
     /// How many more writes succeed; `None` for all of them.
     pub accept_only: Option<usize>,
 }
@@ -211,6 +213,11 @@ impl Store for MemoryStore {
     }
 
     fn put_relation_tombstone(&mut self, tombstone: &RelationTombstone) -> Result<(), StoreError> {
+        if self.refuse_relations.contains(&tombstone.id) {
+            return Err(StoreError::Write(
+                "this relationship file is refused".to_owned(),
+            ));
+        }
         self.accept()?;
         self.relations.remove(&tombstone.id);
         self.relation_tombstones
@@ -232,6 +239,7 @@ impl fmt::Debug for MemoryStore {
             .field("writes", &self.writes)
             .field("refuse", &self.refuse)
             .field("refuse_snapshots", &self.refuse_snapshots.len())
+            .field("refuse_relations", &self.refuse_relations.len())
             .field("accept_only", &self.accept_only)
             .finish()
     }

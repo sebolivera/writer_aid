@@ -18,7 +18,13 @@
     ([ADR 0012](0012-missing-is-not-deleted.md)). It wins, as a page tombstone does.
   - **Purge:** purging a page writes markers for its relationships, and every unlock and
     round writes them for late ones, in the spirit of [ADR 0016](0016-snapshot-tombstones.md).
-    Trash only hides them.
+    Trash only hides them. **A copy flagged `conflict` is never marked** by a purge or a
+    sweep: it holds an edit made meanwhile (one device purges Maren while another relabels
+    "Iris, Maren"). It stays visible, its end shown as a missing page, and counts as an
+    open conflict until the writer edits or removes it. Re-pointing it to the page's own
+    conflict copy was rejected: nothing in a page's lineage ties that copy to a purge.
+  - **Editing:** an end the relationship already has may be missing or in the trash
+    (relabelling stays safe); a new end must be a page that is here and not in the trash.
   - **Additive, no new format** ([ADR 0014](0014-vault-format-2.md)): envelope layout,
     keys and every old file stay as they were. The new kind byte only appears in a new
     folder that older builds never list. Any other `state` is a record of a newer version.

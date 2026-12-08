@@ -45,7 +45,8 @@ pub(crate) fn all(state: &State) -> Vec<RelationGroup> {
 /// Adds or changes a relationship; refuses a change to one that changed since `base`.
 pub(crate) fn save(cx: &mut Ctx<'_>, call: SaveRelation) -> Result<RelationId, ApiError> {
     let SaveRelation { id, base, draft } = call;
-    let (from, to) = checked(cx.state, &draft)?;
+    let kept = id.and_then(|id| cx.state.relations.get(&id));
+    let (from, to) = checked(cx.state, &draft, kept)?;
     let relation = match id {
         Some(id) => {
             let held = cx.state.relations.get(&id).ok_or(ApiError::NotFound)?;
@@ -93,16 +94,27 @@ pub(crate) fn remove(cx: &mut Ctx<'_>, id: RelationId) -> Result<(), ApiError> {
     cx.remove_relation(id)
 }
 
-/// The two pages of a draft, once every rule holds.
-fn checked(state: &State, draft: &RelationDraft) -> Result<(PageId, PageId), ApiError> {
+/// The two pages of a draft, once every rule holds. An end that `kept` already has may
+/// be missing or in the trash: relabelling such a relationship is still safe.
+fn checked(
+    state: &State,
+    draft: &RelationDraft,
+    kept: Option<&Relation>,
+) -> Result<(PageId, PageId), ApiError> {
     let (Some(from), Some(to)) = (draft.from, draft.to) else {
         return Err(invalid("a relationship needs two pages"));
     };
     if from == to {
         return Err(invalid("a page cannot relate to itself"));
     }
-    state.live(from)?;
-    state.live(to)?;
+    for end in [from, to] {
+        let unchanged = kept.is_some_and(|kept| kept.touches(end));
+        if !unchanged && state.live(end).is_err() {
+            return Err(invalid(
+                "a new end must be a page that is here and not in the trash",
+            ));
+        }
+    }
     let labels = [&draft.label, &draft.back];
     if labels.iter().any(|label| label.trim().is_empty()) {
         return Err(invalid("both directions need a label"));

@@ -11,11 +11,17 @@ const ID_ALPHABET: &str = "0123456789abcdefghjkmnpqrstvwxyz";
 
 /// True for `vault.json` and for `<dir>/<id>.wa` with `dir` one of [`DIRS`].
 pub(crate) fn is_synced(path: &str) -> bool {
+    is_synced_in(path, &DIRS)
+}
+
+/// The rule of [`is_synced`] over the folders `dirs`: the same in every release since
+/// format 2, only the folders grew.
+fn is_synced_in(path: &str, dirs: &[&str]) -> bool {
     if path == HEADER {
         return true;
     }
     path.split_once('/').is_some_and(|(dir, file)| {
-        DIRS.contains(&dir) && file.strip_suffix(".wa").is_some_and(is_id)
+        dirs.contains(&dir) && file.strip_suffix(".wa").is_some_and(is_id)
     })
 }
 
@@ -62,10 +68,25 @@ pub(crate) fn local_file(root: &Path, path: &str) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_synced, local_file, shadowed};
+    use super::{DIRS, is_synced, is_synced_in, local_file, shadowed};
     use std::path::Path;
 
     const ID: &str = "0123456789abcdefghjkmnpqrs";
+
+    /// The folders 0.3.0 (`ce87fcf`) syncs, as its `layout::DIRS` says; its local load
+    /// lists the same three, the folders of its `ObjectKind::SYNCED`.
+    const RELEASED_0_3_0: [&str; 3] = ["pages", "snapshots", "devices"];
+
+    #[test]
+    fn builds_0_3_0_ignore_relations_and_this_one_keeps_their_folders() {
+        let relation = format!("relations/{ID}.wa");
+        assert!(!is_synced_in(&relation, &RELEASED_0_3_0), "0.3.0 skips it");
+        assert!(is_synced(&relation), "this build syncs it");
+        assert!(
+            RELEASED_0_3_0.iter().all(|dir| DIRS.contains(dir)),
+            "older folders"
+        );
+    }
 
     #[test]
     fn accepts_only_layout_paths() {

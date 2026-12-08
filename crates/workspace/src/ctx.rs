@@ -52,6 +52,8 @@ impl Ctx<'_> {
 
     /// Replaces every relationship with a page `purged` says yes to by its marker, like
     /// [`Ctx::purge_snapshots`]: a failed write skips only that one, answered at the end.
+    /// A copy flagged `conflict` holds an edit made meanwhile: it is never marked here and
+    /// stays visible until the writer removes it (ADR 0018).
     pub(crate) fn purge_relations(
         &mut self,
         purged: impl Fn(PageId) -> bool,
@@ -60,7 +62,7 @@ impl Ctx<'_> {
             .state
             .relations
             .values()
-            .filter(|relation| purged(relation.from) || purged(relation.to))
+            .filter(|relation| !relation.conflict && (purged(relation.from) || purged(relation.to)))
             .map(|relation| relation.id)
             .collect();
         let (mut written, mut failed) = (0, None);
