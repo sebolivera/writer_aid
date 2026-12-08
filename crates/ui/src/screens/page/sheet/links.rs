@@ -8,6 +8,7 @@ use leptos::prelude::{
     For, Get, GetUntracked, GlobalAttributes, IntoView, Memo, NodeRef, NodeRefAttribute,
     OnAttribute, RwSignal, Set, Show, With, WithUntracked, component, view,
 };
+use wa_api::TitleEntry;
 use wa_domain::{FieldKey, FieldValue, KindKey, PageId};
 use wasm_bindgen::{JsCast as _, JsValue};
 use web_sys::Node;
@@ -144,13 +145,18 @@ fn Pill(id: PageId, remove: Callback<PageId>) -> impl IntoView {
     }
 }
 
-/// Finds a page to link as the writer types.
+/// Finds a page to link as the writer types. Also picks the other page of a relationship.
 #[component]
-fn Picker(
+pub fn Picker(
+    /// The kind pages must have, if any.
     kind: Option<KindKey>,
+    /// Pages not to offer.
     skip: Memo<Vec<PageId>>,
+    /// What it looks for, such as "place" or "page".
     noun: String,
+    /// Takes the chosen page.
     pick: Callback<PageId>,
+    /// Shown while true; Escape or leaving it sets it to false.
     open: RwSignal<bool>,
 ) -> impl IntoView {
     let app = use_app();
@@ -166,19 +172,7 @@ fn Picker(
         app.titles
             .with(|titles| suggestions(titles, &needle, kind.as_ref(), &skipped))
     });
-    let keys = move |event: KeyboardEvent| match event.key().as_str() {
-        "Escape" => {
-            event.prevent_default();
-            open.set(false);
-        },
-        "Enter" => {
-            event.prevent_default();
-            if let Some(first) = hits.with_untracked(|hits| hits.first().map(|hit| hit.id)) {
-                pick.run(first);
-            }
-        },
-        _ => {},
-    };
+    let keys = move |event: KeyboardEvent| keys(&event, hits, pick, open);
     let leave = move |event: FocusEvent| {
         let target = event.related_target();
         let inside = root.get_untracked().is_some_and(|root| {
@@ -191,30 +185,19 @@ fn Picker(
     let options = move || {
         hits.get()
             .into_iter()
-            .map(|hit| {
-                let id = hit.id;
-                view! {
-                    <button
-                        type="button"
-                        role="option"
-                        class="wa-picker__option"
-                        on:pointerdown=|event: PointerEvent| event.prevent_default()
-                        on:click=move |_| pick.run(id)
-                    >
-                        <Icon name=kind_icon(hit.kind.as_str()) />
-                        <span class="wa-picker__title">{shown_title(&hit.title)}</span>
-                    </button>
-                }
-            })
+            .map(|hit| option(&hit, pick))
             .collect_view()
     };
+    let label = format!("Find a {noun} to link");
+    let mut placeholder = noun;
+    placeholder.insert_str(0, "Find a ");
     view! {
         <div class="wa-picker" node_ref=root on:focusout=leave on:keydown=keys>
             <input
                 class="wa-picker__input"
                 node_ref=input
-                placeholder=format!("Find a {noun}")
-                aria-label=format!("Find a {noun} to link")
+                placeholder=placeholder
+                aria-label=label
                 autocomplete="off"
                 bind:value=query
             />
@@ -225,5 +208,39 @@ fn Picker(
                 </Show>
             </div>
         </div>
+    }
+}
+
+/// Escape closes the picker; Enter takes the first page found.
+fn keys(
+    event: &KeyboardEvent,
+    hits: Memo<Vec<TitleEntry>>,
+    pick: Callback<PageId>,
+    open: RwSignal<bool>,
+) {
+    match event.key().as_str() {
+        "Escape" => {
+            event.prevent_default();
+            open.set(false);
+        },
+        "Enter" => {
+            event.prevent_default();
+            if let Some(first) = hits.with_untracked(|hits| hits.first().map(|hit| hit.id)) {
+                pick.run(first);
+            }
+        },
+        _ => {},
+    }
+}
+
+/// One page the picker offers.
+fn option(hit: &TitleEntry, pick: Callback<PageId>) -> impl IntoView + use<> {
+    let id = hit.id;
+    view! {
+        <button type="button" role="option" class="wa-picker__option"
+            on:pointerdown=|event: PointerEvent| event.prevent_default() on:click=move |_| pick.run(id)>
+            <Icon name=kind_icon(hit.kind.as_str()) />
+            <span class="wa-picker__title">{shown_title(&hit.title)}</span>
+        </button>
     }
 }

@@ -6,7 +6,9 @@
 # `/settings?backup=export|import` opens the plain-text backup dialog.
 # `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
 # `?sprint=running` shows a writing sprint 312 words in, `?sprint=over` its closing snackbar.
+# `?details` opens a page's details sheet on phones (the inspector shows them on desktop).
 # `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`.
+# `/page/5px391rkpzq34yta4f5e2rtzm6` is `demo_page_id("maren")`.
 
 [[shot]]
 name = "home-light-desktop"
@@ -772,3 +774,51 @@ name = "sprint-over-dark-desktop"
 route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=over"
 theme = "dark"
 viewport = "desktop"
+
+[[shot]]
+name = "relations-details-light-desktop"
+route = "/page/5px391rkpzq34yta4f5e2rtzm6?details"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "relations-details-light-phone"
+route = "/page/5px391rkpzq34yta4f5e2rtzm6?details"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "relations-details-dark-desktop"
+route = "/page/5px391rkpzq34yta4f5e2rtzm6?details"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "relations-details-dark-phone"
+route = "/page/5px391rkpzq34yta4f5e2rtzm6?details"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "relations-list-light-desktop"
+route = "/relationships"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "relations-list-light-phone"
+route = "/relationships"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "relations-list-dark-desktop"
+route = "/relationships"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "relations-list-dark-phone"
+route = "/relationships"
+theme = "dark"
+viewport = "phone"

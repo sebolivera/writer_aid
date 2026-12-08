@@ -1,6 +1,7 @@
-//! The page's details: synopsis, tags, aliases, the pages that mention it, snapshots, and
-//! what kind of page it is. Expanded windows show them in the inspector, others in a sheet.
+//! The page's details: synopsis, tags, aliases, relationships, the pages that mention it,
+//! snapshots, and what kind of page it is. Expanded windows show them in the inspector, others in a sheet.
 
+pub mod relations;
 pub mod snapshots;
 pub mod words;
 
@@ -11,6 +12,7 @@ use leptos::prelude::{
 use wa_api::Backlink;
 use wa_domain::Behavior;
 
+use self::relations::Relationships;
 use self::snapshots::Snapshots;
 use self::words::{WordList, Words};
 use super::editor::EditorRef;
@@ -35,6 +37,7 @@ pub fn Details(
                 <Words state=state list=WordList::Tags />
                 <Words state=state list=WordList::Aliases />
             </section>
+            <Relationships state=state />
             <Mentions state=state />
             <Snapshots state=state editor=editor />
             <About state=state />

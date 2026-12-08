@@ -137,7 +137,7 @@ fn follow_place(app: AppState, shell: Shell) {
     Effect::new(move |_| {
         let next = match shell.place.get() {
             Place::Binder => Some(ListPane::Binder),
-            Place::Wiki => Some(ListPane::Wiki),
+            Place::Wiki | Place::Relationships => Some(ListPane::Wiki),
             Place::Page => page_list(app),
             Place::Desk
             | Place::Search

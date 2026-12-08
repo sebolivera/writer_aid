@@ -6,6 +6,7 @@
 @import url("app-writing-outline.css");
 @import url("app-writing-wiki.css");
 @import url("app-writing-thumbs.css");
+@import url("app-writing-relations.css");
 
 /* The page's top bar: breadcrumb over an editable title, then status, words, saving. */
 .wa-page-bar__head {

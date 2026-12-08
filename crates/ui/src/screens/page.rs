@@ -57,7 +57,9 @@ pub fn PageScreen() -> impl IntoView {
     let navigate = use_navigate();
     let go: Go = Rc::new(move |path: &str| navigate(path, NavigateOptions::default()));
     let editor = mount::wire(app, shell, state, node, go);
-    let info = RwSignal::new(false);
+    let info = RwSignal::new(
+        crate::start::pairs(&crate::start::search()).any(|(key, _)| key == "details"),
+    );
     let typing = RwSignal::new(false);
     follow_address(app, state, editor);
     focus_mode(shell);

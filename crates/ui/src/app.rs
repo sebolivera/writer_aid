@@ -16,6 +16,7 @@ use crate::screens::desk::sync::SyncScreen;
 use crate::screens::gallery::Gallery;
 use crate::screens::inbox::Inbox;
 use crate::screens::page::{PageScreen, saver};
+use crate::screens::relations::RelationsScreen;
 use crate::screens::search::Search;
 use crate::screens::settings::SettingsScreen;
 use crate::screens::settings::licenses::LicensesScreen;
@@ -49,6 +50,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("binder") view=BinderScreen />
                     <Route path=path!("wiki") view=WikiScreen />
                     <Route path=path!("page/:id") view=PageScreen />
+                    <Route path=path!("relationships") view=RelationsScreen />
                     <Route path=path!("search") view=Search />
                     <Route path=path!("inbox") view=Inbox />
                     <Route path=path!("capture") view=CaptureScreen />

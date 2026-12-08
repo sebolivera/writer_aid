@@ -25,7 +25,10 @@ page shows how the pieces fit.
   windows, and on any window while the keyboard is up; it sits on `--wa-keyboard-inset` +
   `--wa-inset-bottom` and hides the bottom bar. With the keyboard up only the text and the bar
   show; a window under 400 px tall (a phone in landscape) also hides the page bar.
-- `page/changes.rs` counters tell the binder, wiki and snapshot lists to reload.
+- `page/changes.rs` counters tell the binder, wiki, snapshot and relationship lists to reload.
+- `details/relations/`: the Relationships section (both ways: "Iris — sister of" on Maren's
+  page), its dialog (`editor.rs`, the sheet's `Picker` finds the other page) and the pure
+  form (`form.rs`: direction kept, ready-made pairs). Demo: `?details` opens the details sheet.
 - Styles: `style/app-writing.css` (imports `app-writing-*.css`), linked by `index.html`.
 
 ## Tool screens
@@ -37,6 +40,7 @@ page shows how the pieces fit.
 | `/search` | `screens/search.rs` | Titles, Text and Loose ends tabs over one field (`?q=`, `?tab=`) |
 | `/inbox` | `screens/inbox.rs` | Captures newest first; "File into…" (`inbox/file.rs`) |
 | `/capture` | `screens/capture.rs` | One box; after saving goes back (or to the desk) |
+| `/relationships` | `screens/relations.rs` | Every page with relationships, characters first (from the wiki pane and board, which stay current: `Place::Relationships`); read-only |
 
 - `QuickSwitcher` (`search/switcher.rs`) is mounted once in `AppShell`: Ctrl/Cmd+K opens it,
   on `/search` the keys focus the field instead.
