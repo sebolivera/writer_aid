@@ -20,6 +20,7 @@ mod progress;
 mod props;
 mod purge_snapshots;
 mod stale;
+mod story;
 mod ties;
 
 use serde_json::{Value, json};

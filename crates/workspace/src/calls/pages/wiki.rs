@@ -21,7 +21,7 @@ pub(crate) fn wiki(state: &State) -> Vec<KindGroup> {
     for page in state
         .pages
         .values()
-        .filter(|page| page.meta.trashed.is_none())
+        .filter(|page| page.meta.trashed.is_none() && page.meta.kind.as_str() != builtin::CALENDAR)
     {
         kinds.entry(page.meta.kind.clone()).or_default().push(page);
     }

@@ -35,7 +35,7 @@ pub(crate) fn of(state: &State, target: &Page) -> Vec<Backlink> {
 }
 
 /// The folded title and aliases by which a title link reaches `page`.
-fn names(page: &Page) -> BTreeSet<String> {
+pub(crate) fn names(page: &Page) -> BTreeSet<String> {
     core::iter::once(&page.meta.title)
         .chain(&page.meta.aliases)
         .map(|name| fold(name))

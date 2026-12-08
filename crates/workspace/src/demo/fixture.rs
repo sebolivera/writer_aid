@@ -9,7 +9,7 @@ use serde::Deserialize;
 use wa_api::ApiError;
 use wa_domain::{
     BridgeNote, DeviceState, FieldKey, FieldValue, KindKey, Page, PageId, PageMeta, Rank, Status,
-    Timestamp, builtin, link_markup, starter_templates,
+    StoryCalendar, StoryDate, Timestamp, builtin, link_markup, starter_templates,
 };
 
 use super::{Demo, demo_page_id, stable_id};
@@ -39,6 +39,10 @@ struct Entry {
     aliases: Vec<String>,
     fields: BTreeMap<FieldKey, Field>,
     body: String,
+    #[serde(default)]
+    story_date: Option<StoryDate>,
+    #[serde(default)]
+    calendar: Option<StoryCalendar>,
 }
 
 #[derive(Deserialize)]
@@ -118,6 +122,8 @@ fn page(entry: Entry, ranks: &mut Ranks, now: Timestamp) -> Result<Page, ApiErro
         tags: entry.tags,
         aliases: entry.aliases,
         fields,
+        story_date: entry.story_date,
+        calendar: entry.calendar,
         ..blank_meta(entry.kind, entry.title, now)
     };
     Ok(Page {

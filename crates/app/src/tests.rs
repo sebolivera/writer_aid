@@ -1,5 +1,6 @@
 //! Session tests without a Tauri runtime: managers on temporary folders, synthetic vaults only.
 
+mod calendar;
 mod canary;
 mod copies;
 mod editor;

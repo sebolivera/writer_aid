@@ -7,3 +7,4 @@ pub(crate) mod inbox;
 pub(crate) mod organize;
 pub(crate) mod pages;
 pub(crate) mod progress;
+pub(crate) mod story;
