@@ -50,6 +50,8 @@ pub struct Shell {
     pub inspector: RwSignal<Option<ViewFn>>,
     /// Focus writing: only the main pane, at any width.
     pub focus: RwSignal<bool>,
+    /// The edit lens on the page editor (memory only; off at start).
+    pub lens: RwSignal<bool>,
 }
 
 impl Shell {
@@ -60,6 +62,7 @@ impl Shell {
             list_open: RwSignal::new(true),
             inspector: RwSignal::new(None),
             focus: RwSignal::new(false),
+            lens: RwSignal::new(false),
         }
     }
 }

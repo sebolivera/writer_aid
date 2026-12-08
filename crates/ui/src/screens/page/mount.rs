@@ -94,12 +94,16 @@ fn follow_saves(app: AppState, state: PageState, go: Go) {
     });
 }
 
-/// The editor settings for the current preferences, theme and focus mode (tracked).
+/// The editor settings for the current preferences, theme, focus mode and lens (tracked).
 fn settings(app: AppState, shell: Shell) -> EditorConfig {
     let dark = app.dark();
     let focus = shell.focus.get();
-    app.settings
-        .with(|settings| EditorConfig::new(&settings.editor, dark).focused(focus))
+    let lens = shell.lens.get();
+    app.settings.with(|settings| {
+        EditorConfig::new(&settings.editor, dark)
+            .focused(focus)
+            .lensed(lens)
+    })
 }
 
 /// Saves before locking and when the app hides; cleans up when the screen goes.
