@@ -31,7 +31,7 @@ flowchart TD
 | `Workspace::open(loaded, me, device_name, store)` | Unlock: index what the vault held (`Loaded`) |
 | `Workspace::create_new(me, device_name, store, now)` | New vault: starter templates, "My Book" › "Chapter 1" › "Scene 1" |
 | `Workspace::demo(store, now)`, `demo_page_id(key)` | Feature `demo`: `fixtures/demo/demo.json` with stable FNV-1a ids |
-| `Workspace::handle(request, now)` | Answer one call (31 names, see `dispatch.rs`) |
+| `Workspace::handle(request, now)` | Answer one call (34 names, see `dispatch.rs`) |
 | `add_conflict_copy(id, version, now)` | Keeps a version as page `id` after the original, tagged `conflict`; false if `id` was ever used |
 | `is_copy_of`, `take_copies()` | Whether a copy still holds a version; copies made by saves |
 | `bury(id, now)` | Writes the tombstone again for a purged page that came back |
@@ -50,7 +50,8 @@ flowchart TD
 | `calls/*.rs` | Handlers, one file per `wa-api` family (`pages/wiki.rs` for the wiki; `backup.rs`: `export.backup`, `import.files`) |
 | `ctx.rs` | `Ctx`: store first, then memory |
 | `state.rs`, `state/derived.rs` | Pages, snapshots, devices, index; words, links, titles, kinds |
-| `tree.rs`, `backlinks.rs`, `text.rs` | Ranks and the binder; backlink context; text helpers |
+| `tree.rs`, `backlinks.rs`, `text.rs` | Ranks and the binder; backlink context and `excerpt`; text helpers |
+| `calls/mentions.rs`, `calls/names.rs` | Appearances and linking mentions; the name harvester (manuscript bodies only, names of live pages known) |
 | `seed.rs`, `demo.rs`, `demo/fixture.rs`, `hooks.rs` | New vault, demo world, conflict copies |
 
 ## Rules and semantics
