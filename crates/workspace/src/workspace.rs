@@ -5,7 +5,8 @@ use core::fmt;
 use serde_json::Value;
 use wa_api::{ApiError, Request};
 use wa_domain::{
-    DeviceId, DeviceState, Page, PageId, PageRecord, Snapshot, SnapshotRecord, Timestamp, Tombstone,
+    DeviceId, DeviceState, Page, PageId, PageRecord, Snapshot, SnapshotId, SnapshotRecord,
+    Timestamp, Tombstone,
 };
 
 use crate::ctx::Ctx;
@@ -125,6 +126,12 @@ impl<S: Store> Workspace<S> {
                 self.state.snapshots.remove(&gone.id);
             },
         }
+    }
+
+    /// Drops a snapshot whose file can no longer be read here (damaged, or from a newer
+    /// app); writes nothing, so that file is never written over.
+    pub fn forget_snapshot(&mut self, id: SnapshotId) {
+        self.state.snapshots.remove(&id);
     }
 
     /// Replaces every snapshot whose page is purged by its marker: those that arrived

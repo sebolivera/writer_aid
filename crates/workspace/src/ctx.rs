@@ -33,7 +33,8 @@ impl Ctx<'_> {
     }
 
     /// Deletes a page for good, leaving a tombstone so the deletion syncs, then its
-    /// snapshots, each leaving its own.
+    /// snapshots, each leaving its own. Only the page's tombstone can fail the purge: a
+    /// marker that could not be written is left to `Workspace::purge_leftover_snapshots`.
     pub(crate) fn purge(&mut self, id: PageId) -> Result<(), ApiError> {
         let tombstone = Tombstone {
             id,
@@ -43,11 +44,13 @@ impl Ctx<'_> {
         self.store.put_tombstone(&tombstone)?;
         self.state.forget(id);
         self.state.tombstones.insert(id, tombstone);
-        self.purge_snapshots(|page| page == id).map(drop)
+        let _later = self.purge_snapshots(|page| page == id);
+        Ok(())
     }
 
     /// Replaces every snapshot of a page `purged` says yes to by its marker; answers how
-    /// many. Stops at the first write that fails: the rest stay for a later call.
+    /// many. A write that fails skips only that snapshot, which stays for a later call;
+    /// the first such error is answered once all were tried.
     pub(crate) fn purge_snapshots(
         &mut self,
         purged: impl Fn(PageId) -> bool,
@@ -59,17 +62,23 @@ impl Ctx<'_> {
             .filter(|snapshot| purged(snapshot.page))
             .map(|snapshot| (snapshot.id, snapshot.page))
             .collect();
-        for &(id, page) in &doomed {
+        let (mut written, mut failed) = (0, None);
+        for (id, page) in doomed {
             let tombstone = SnapshotTombstone {
                 id,
                 page,
                 deleted: self.now,
                 extra: Extra::new(),
             };
-            self.store.put_snapshot_tombstone(&tombstone)?;
-            self.state.snapshots.remove(&id);
+            match self.store.put_snapshot_tombstone(&tombstone) {
+                Ok(()) => {
+                    self.state.snapshots.remove(&id);
+                    written += 1;
+                },
+                Err(err) => failed = failed.or(Some(err)),
+            }
         }
-        Ok(doomed.len())
+        failed.map_or(Ok(written), |err| Err(err.into()))
     }
 
     /// Saves a new snapshot.

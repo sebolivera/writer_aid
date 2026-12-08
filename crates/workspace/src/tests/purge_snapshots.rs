@@ -81,17 +81,23 @@ fn a_snapshot_that_arrives_after_the_purge_is_replaced_once() {
 }
 
 #[test]
-fn a_marker_that_could_not_be_written_is_written_later() {
+fn a_marker_that_fails_never_stops_the_purge_of_the_children() {
     let mut ws = fresh();
-    let scene = id_of(&ws, "Scene 1");
-    let page = pid(&ws, "Scene 1");
-    let snapshot = take(&mut ws, &scene, "a");
-    ok(&mut ws, "page.trash", json!({"id": scene}));
-    ws.store_mut().accept_only = Some(1);
-    let purged = call(&mut ws, "page.purge", json!({"id": scene}));
-    assert!(purged.is_err(), "the marker failed: {purged:?}");
-    assert!(ws.store().tombstones.contains_key(&page), "the page went");
-    ws.store_mut().accept_only = None;
+    let chapter = id_of(&ws, "Chapter 1");
+    let scene = pid(&ws, "Scene 1");
+    let snapshot = take(&mut ws, &chapter, "a");
+    ws.store_mut().refuse_snapshots.insert(snapshot);
+    let purged = purge(&mut ws, &chapter);
+    assert!(purged.is_ok(), "the purge is whole: {purged:?}");
+    assert!(
+        ws.store().tombstones.contains_key(&scene),
+        "the child went too"
+    );
+    assert!(
+        ws.store().snapshots.contains_key(&snapshot),
+        "the marker waits"
+    );
+    ws.store_mut().refuse_snapshots.clear();
     let mut again = reopened(&ws);
     assert_eq!(
         again.purge_leftover_snapshots(at(1)),
@@ -99,4 +105,55 @@ fn a_marker_that_could_not_be_written_is_written_later() {
         "after an unlock"
     );
     assert!(again.store().snapshot_tombstones.contains_key(&snapshot));
+}
+
+#[test]
+fn a_snapshot_that_cannot_be_written_never_blocks_the_others() {
+    let mut ws = fresh();
+    let scene = id_of(&ws, "Scene 1");
+    let page = pid(&ws, "Scene 1");
+    let meta = ws.store().pages[&page].meta.clone();
+    purge(&mut ws, &scene).unwrap();
+    let ids = [1, 2].map(|byte| SnapshotId::from_bytes([byte; 16]));
+    for id in ids {
+        let late = Snapshot {
+            id,
+            page,
+            label: "Late".to_owned(),
+            taken: NOW,
+            meta: meta.clone(),
+            body: "Synthetic.".to_owned(),
+            extra: Extra::new(),
+        };
+        ws.apply_snapshot(SnapshotRecord::Live(Box::new(late)));
+    }
+    ws.store_mut().refuse_snapshots.insert(ids[0]);
+    assert!(
+        ws.purge_leftover_snapshots(at(1)).is_err(),
+        "the refusal is told"
+    );
+    let markers: Vec<SnapshotId> = ws.store().snapshot_tombstones.keys().copied().collect();
+    assert_eq!(markers, [ids[1]], "the next one still went");
+    ws.store_mut().refuse_snapshots.clear();
+    assert_eq!(
+        ws.purge_leftover_snapshots(at(2)),
+        Ok(1),
+        "the first, later"
+    );
+}
+
+#[test]
+fn a_snapshot_that_can_no_longer_be_read_is_forgotten_without_a_write() {
+    let mut ws = fresh();
+    let scene = id_of(&ws, "Scene 1");
+    let snapshot = take(&mut ws, &scene, "a");
+    let writes = ws.store().writes;
+    ws.forget_snapshot(snapshot);
+    assert_eq!(listed(&mut ws, &scene), 0, "no longer shown");
+    assert_eq!(ws.store().writes, writes, "nothing written");
+    purge(&mut ws, &scene).unwrap();
+    assert!(
+        ws.store().snapshot_tombstones.is_empty(),
+        "never written over"
+    );
 }

@@ -2,7 +2,7 @@
 
 use core::fmt;
 use core::hash::{Hash as _, Hasher as _};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::hash::DefaultHasher;
 
 use wa_api::ApiError;
@@ -98,6 +98,8 @@ pub struct MemoryStore {
     pub writes: usize,
     /// When `true`, every write fails, to exercise error paths.
     pub refuse: bool,
+    /// Snapshots whose file this store refuses to write, like one the app cannot read.
+    pub refuse_snapshots: BTreeSet<SnapshotId>,
     /// How many more writes succeed; `None` for all of them.
     pub accept_only: Option<usize>,
 }
@@ -165,6 +167,11 @@ impl Store for MemoryStore {
     }
 
     fn put_snapshot_tombstone(&mut self, tombstone: &SnapshotTombstone) -> Result<(), StoreError> {
+        if self.refuse_snapshots.contains(&tombstone.id) {
+            return Err(StoreError::Write(
+                "this snapshot file is refused".to_owned(),
+            ));
+        }
         self.accept()?;
         self.snapshots.remove(&tombstone.id);
         self.snapshot_tombstones
@@ -189,6 +196,7 @@ impl fmt::Debug for MemoryStore {
             .field("devices", &self.devices.len())
             .field("writes", &self.writes)
             .field("refuse", &self.refuse)
+            .field("refuse_snapshots", &self.refuse_snapshots.len())
             .field("accept_only", &self.accept_only)
             .finish()
     }
