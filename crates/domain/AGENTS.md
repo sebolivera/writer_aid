@@ -21,6 +21,8 @@ has `extra`, and `tests/round_trip.rs` covers every type.
 | `links.rs` | `find_links`, `link_markup` |
 | `markers.rs` | `loose_ends` (TK, `%%comments%%`), `strip_comments` |
 | `words.rs` | `count_words` |
+| `mentions.rs` | `find_mentions` (names as plain text), `link_spans` (turn them into id links) |
+| `names.rs`, `names/` | `harvest_names`: recurring capitalised names (`scan` reads runs, `stop` the EN/FR stop lists) |
 | `device.rs`, `stats.rs` | `DeviceState`, `latest_bridge`, `week_summary` |
 | `snapshot.rs` | `Snapshot`; `SnapshotRecord` (live without `state`, or `"state": "gone"`), `SnapshotTombstone` ([ADR 0016](../../docs/adr/0016-snapshot-tombstones.md)) |
 | `starter.rs` | `starter_templates`: the nine built-in template pages (tests in `starter/tests.rs`) |
@@ -39,6 +41,13 @@ has `extra`, and `tests/round_trip.rs` covers every type.
   (multi-line, an unclosed one runs to the end). A TK inside a comment is not listed twice.
 - `count_words`: Unicode word bounds holding a letter or digit; comments skipped; id
   links count their label only, title links their label or title.
+- `find_mentions`: whole words only, case as written (a lowercase name may also start with a
+  capital); `Iris's`/`Iris’` and French elisions (`l’`, `d’`, `qu’`…) count, `O’Neill`,
+  `Jean-Iris` and text inside links do not; the longest name wins an overlap.
+  `link_spans` writes `[[@id|text]]` with any `'s` inside the label, so words count the same.
+- `harvest_names`: runs of ≤ 4 capitalised words on a line, outer stop words dropped, headings
+  and all-caps skipped; a name seen only at sentence starts, or known (title, alias, or a
+  word of one), is left out. Ranked by count, then bodies, then name.
 - `template_for(pages, kind)` returns the template **page** (title = plural label,
   body = skeleton for new pages, `meta.template` = spec); live beats trashed.
 - `week_summary`: all devices summed, Monday to `today`; later days are ignored.
