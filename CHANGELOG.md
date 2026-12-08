@@ -18,6 +18,7 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   sprint. A small pill beside the word count shows the time left and the net words written
   (deletions count, never below zero); tap it to pause or stop. When time is up: "Sprint
   over: N words in M minutes", with **Again**. Nothing is stored; locking ends the sprint.
+- **Story dates on your own calendar** (WB-27): name months, weekdays and years (Timeline › Calendar); give any page a date or range with a time of day in its details; the **Timeline** (binder bar) lists scenes in story order with the days between them, and a dated scene's details show its neighbours and the ages of linked characters ([ADR 0017](docs/adr/0017-story-dates-and-calendar.md)).
 
 ### Changed
 
@@ -37,6 +38,7 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - Update every device: 0.3.0 and older cannot read a snapshot marker. They skip it and
   never write over it, but keep showing that snapshot until updated. Nothing else in
   the vault changes, and fixture `format-2-b` keeps this format open in every release.
+- Story dates and the calendar are new optional keys: 0.3.0 keeps them through its edits and lists the calendar as a page "Story calendar" (leave it); a calendar changed on two devices at once keeps both versions; fixture `format-2-c`.
 
 ## 0.3.0 — 2026-12-07
 

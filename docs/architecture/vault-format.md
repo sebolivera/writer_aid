@@ -12,7 +12,7 @@ Code: [`crates/vault`](../../crates/vault/AGENTS.md); every vector below is a te
 | Path | Holds | Written by |
 |---|---|---|
 | `vault.json` | plain header: vault id, profile, key check, keyslots | create, recover, passphrase change |
-| `pages/<id>.wa` | one page (`PageRecord`) | the device editing that page |
+| `pages/<id>.wa` | one page (`PageRecord`), the story calendar too ([ADR 0017](../adr/0017-story-dates-and-calendar.md)) | the device editing that page |
 | `snapshots/<id>.wa` | one `SnapshotRecord`: a snapshot, or its marker once its page is purged | the device that took it; the marker: any device that purged the page ([ADR 0016](../adr/0016-snapshot-tombstones.md)) |
 | `devices/<id>.wa` | one `DeviceState` | that device only |
 

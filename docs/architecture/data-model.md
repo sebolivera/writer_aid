@@ -25,6 +25,8 @@ classDiagram
         +Timestamp created
         +Timestamp updated
         +Option~Timestamp~ trashed
+        +Option~StoryDate~ story_date
+        +Option~StoryCalendar~ calendar : calendar page only
         +extra : unknown keys, as in every type
     }
     class TemplateSpec {
@@ -86,6 +88,7 @@ The template title is the plural label shown in lists; its body is the skeleton 
 | `lore` | Lore | bible | `auto_stories` | category |
 | `note` | Notes | note | `sticky_note_2` | none |
 | `capture` | Inbox | capture | `inbox` | none |
+| `calendar` | none: not a starter kind | note | none | none (`meta.calendar`) |
 
 ## One writer per file
 
@@ -113,38 +116,35 @@ All forms sit on one line; between the brackets there is no `[`, `]` or line bre
 | `[[Title]]` | Page by title or alias, resolved when read | Typing by hand, imports |
 | `[[Title\|label]]` | Same, with custom text | Typing by hand |
 
-`<id>` is 26 lowercase Crockford base32 characters. A blank target or an invalid id
-makes the brackets plain text. Export rewrites id links to the exported file name.
+`<id>` is 26 lowercase Crockford base32 characters. A blank target or an invalid id makes the brackets plain text. Export rewrites id links to the exported file name.
 
 ## Rank rule
 
-- A rank is a base-62 fraction written with `0-9A-Za-z` in ASCII order, so ranks
-  compare as plain byte strings.
-- A rank never ends with `0`: there is always room between two ranks, before the
-  first and after the last.
-- First child `V`; append bumps the first digit that can grow (`V` → `W`, `z` → `zV`);
-  prepend lowers the first digit above `1` (`V` → `U`, `1` → `0V`); between two
-  ranks takes the digit-wise midpoint (`V`, `W` → `VV`).
+- A rank is a base-62 fraction written with `0-9A-Za-z` in ASCII order, so ranks compare as plain byte strings.
+- A rank never ends with `0`: there is always room between two ranks, before the first and after the last.
+- First child `V`; append bumps the first digit that can grow (`V` → `W`, `z` → `zV`); prepend lowers the first digit above `1` (`V` → `U`, `1` → `0V`); between two ranks takes the digit-wise midpoint (`V`, `W` → `VV`).
 - Equal ranks (two devices inserting at once) sort by id.
 
 ## Trash and tombstones
 
-- Trash is reversible: `meta.trashed` is set and the page syncs like any edit.
-  Pages under a trashed page count as trashed too.
-- Permanent deletion replaces the page with `PageRecord::Gone(Tombstone)`, so the
-  deletion reaches every device instead of looking like a page not synced yet. Each of its snapshots becomes a marker (`SnapshotRecord::Gone`), also late ones.
-- The app never deletes a vault file; sync restores a missing one ([ADR 0012](../adr/0012-missing-is-not-deleted.md)).
-  A tombstone wins; text it is not built on becomes a copy (purging those: [sync](sync.md)).
-- Each stored record has a `lineage` key naming the versions it is built on
-  ([ADR 0013](../adr/0013-page-lineage.md)). It is not in the types above. A save to a page
-  purged elsewhere goes into a new page tagged `conflict` (`Saved.moved_to`).
+- Trash is reversible: `meta.trashed` is set and the page syncs like any edit. Pages under a trashed page count as trashed too.
+- Permanent deletion replaces the page with `PageRecord::Gone(Tombstone)`, so the deletion reaches every device instead of looking like a page not synced yet. Each of its snapshots becomes a marker (`SnapshotRecord::Gone`), also late ones.
+- The app never deletes a vault file; sync restores a missing one ([ADR 0012](../adr/0012-missing-is-not-deleted.md)). A tombstone wins; text it is not built on becomes a copy (purging those: [sync](sync.md)).
+- Each stored record has a `lineage` key naming the versions it is built on ([ADR 0013](../adr/0013-page-lineage.md)). It is not in the types above. A save to a page purged elsewhere goes into a new page tagged `conflict` (`Saved.moved_to`).
 
 ## Derived data never touches disk
 
-Backlinks, word counts, loose ends (TK and `%%comments%%`), the binder tree, search indexes
-and weekly totals are rebuilt in RAM at unlock from pages and device files: pages store only what the writer typed or chose.
+Backlinks, word counts, loose ends (TK and `%%comments%%`), the binder tree, search indexes and weekly totals are rebuilt in RAM at unlock from pages and device files: pages store only what the writer typed or chose.
+
+## Story time
+
+A story date is a day number (day 0: first day of the first year) with an optional time, or
+a range: `meta.story_date` on any page. The **story calendar** is one page of kind `calendar`
+(made on first save, hidden from the wiki) whose `meta.calendar` names months, weekdays and
+years; dates only read through it, so editing it never moves a date. Being a page, it gets
+lineage and conflict copies; the one in use is the live non-copy with the lowest id
+([ADR 0017](../adr/0017-story-dates-and-calendar.md)).
 
 ## Forward compatibility
 
-Every stored struct keeps unknown keys in `extra` and writes them back; a record this version
-could not write back whole is never changed. Names stay. [Read the guide first](../guides/change-the-vault-format.md).
+Every stored struct keeps unknown keys in `extra` and writes them back; a record this version could not write back whole is never changed. Names stay. [Read the guide first](../guides/change-the-vault-format.md).
