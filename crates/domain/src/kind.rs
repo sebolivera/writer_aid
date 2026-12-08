@@ -131,4 +131,6 @@ pub mod builtin {
     pub const CAPTURE: &str = "capture";
     /// A template defining a kind.
     pub const TEMPLATE: &str = "template";
+    /// The page holding the story calendar (not a starter kind: made when first edited).
+    pub const CALENDAR: &str = "calendar";
 }

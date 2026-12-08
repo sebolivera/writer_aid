@@ -30,6 +30,10 @@ mod tests {
         json!({"kind": "template", "title": "T", "parent": ID, "rank": "V", "status": "draft",
             "synopsis": "S", "tags": ["t"], "aliases": ["a"], "fields": fields,
             "template": template, "created": 1, "updated": 2, "trashed": 3,
+            "story_date": {"start": {"day": -3, "time": "dawn", "later": 1},
+                "end": {"day": 4, "later": [1]}, "later": 1},
+            "calendar": {"months": [{"name": "M", "days": 3, "later": 1}], "weekdays": ["W"],
+                "first_year": 5, "year_format": "Y #", "later": {"deep": 1}},
             "later": {"deep": [1]}})
     }
 

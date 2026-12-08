@@ -26,6 +26,7 @@ has `extra`, and `tests/round_trip.rs` covers every type.
 | `starter.rs` | `starter_templates`: the nine built-in template pages (tests in `starter/tests.rs`) |
 | `export.rs`, `export/` | `export_markdown`, `export_backup` (`tree` scopes, `paths`, `front`, `snapshots`, `manifest`, `data`, `yaml`) and `compile_manuscript` |
 | `import.rs`, `import/` | `read_backup` (`front` parser, `read`; the manifest's format number on its own) and `rebind` (`links`: names back to id links, new ids; `cycles`: parent cycles cut) |
+| `calendar.rs`, `story_date.rs` | `StoryCalendar` (day number ↔ `CalendarDate`, names, ages; tests in `calendar/tests.rs`), `StoryDate`/`StoryMoment`, `minutes` ([ADR 0017](../../docs/adr/0017-story-dates-and-calendar.md)) |
 | `time/iso.rs` | `Timestamp::to_iso` / `parse_iso` (UTC, years 0–9999) |
 
 ## Contracts other crates rely on
@@ -41,6 +42,8 @@ has `extra`, and `tests/round_trip.rs` covers every type.
   links count their label only, title links their label or title.
 - `template_for(pages, kind)` returns the template **page** (title = plural label,
   body = skeleton for new pages, `meta.template` = spec); live beats trashed.
+- `StoryCalendar::date` and `day` are inverses for every usable calendar (property tests);
+  a calendar with a `problem()` or without months reads plain "Day N", never fails.
 - `week_summary`: all devices summed, Monday to `today`; later days are ignored.
 - The backup is a stored format ([ADR 0015](../../docs/adr/0015-plaintext-backup-format.md)):
   `export_backup` → `read_backup` → `rebind` with the same ids gives every live page and

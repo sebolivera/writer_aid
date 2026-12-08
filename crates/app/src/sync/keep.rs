@@ -128,6 +128,8 @@ fn note_page(object: Object, body: String, now: Timestamp) -> Result<Page, AppEr
         created: now,
         updated: now,
         trashed: None,
+        story_date: None,
+        calendar: None,
         extra: std::collections::BTreeMap::new(),
     };
     Ok(Page {

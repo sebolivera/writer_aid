@@ -206,6 +206,8 @@ fn one(g: &Gen, id: PageId, parent: Option<PageId>, rank: Rank, ids: &[PageId]) 
         created: Timestamp::from_millis(g.times.0),
         updated: Timestamp::from_millis(g.times.1),
         trashed: None,
+        story_date: None,
+        calendar: None,
         extra,
     };
     let mut outer = Extra::new();

@@ -4,10 +4,12 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::calendar::StoryCalendar;
 use crate::ids::PageId;
 use crate::kind::TemplateSpec;
 use crate::rank::Rank;
 use crate::slug::{FieldKey, KindKey};
+use crate::story_date::StoryDate;
 use crate::time::Timestamp;
 
 /// Unknown keys of a stored object, kept as JSON. Every stored struct has them, so what a
@@ -65,6 +67,12 @@ pub struct PageMeta {
     /// When the page was moved to the trash, if it was.
     #[serde(default)]
     pub trashed: Option<Timestamp>,
+    /// When it happens in the story (a scene), or a life span (a character). Added in 0.4.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub story_date: Option<StoryDate>,
+    /// Present only on the story calendar page (kind `calendar`). Added in 0.4.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar: Option<StoryCalendar>,
     /// Keys this version does not know; written back untouched.
     #[serde(flatten)]
     pub extra: Extra,
