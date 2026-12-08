@@ -10,6 +10,16 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 - An install guide for friends: which file, the one-time warnings, first start, sync
   and safety basics ([install](docs/guides/install.md)).
+- Writing sprints: **Writing sprint…** in the page menu starts a 10, 15, 25 or 45 minute
+  sprint. A small pill beside the word count shows the time left and the net words written
+  (deletions count, never below zero); tap it to pause or stop. When time is up: "Sprint
+  over: N words in M minutes", with **Again**. Nothing is stored; locking ends the sprint.
+
+### Fixed
+
+- A newer vault format in the sync place is no longer missed when Dropbox refuses to
+  describe its `vault.json` (for example `restricted_content`) or a synced folder cannot be
+  looked into: only a genuine "not found" means no other format is there (WB-22).
 
 ### Changed
 

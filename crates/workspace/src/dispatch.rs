@@ -6,7 +6,7 @@ use wa_api::{
     ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetPage, ImportFiles, ListInbox,
     ListSnapshots, LooseEnds, MovePage, PurgePage, RefreshPage, Request, RestorePage,
     RestoreSnapshot, SaveBody, SaveMeta, SearchText, SearchTitles, SetBridge, SetLastOpen,
-    TakeSnapshot, TrashPage, WeekStats, Wiki, decode_args, encode_reply,
+    TakeSnapshot, TrashPage, WeekStats, Wiki, WordTotal, decode_args, encode_reply,
 };
 
 use crate::calls::{backup, find, history, inbox, organize, pages, progress};
@@ -43,6 +43,7 @@ pub(crate) fn handle(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiEr
         WeekStats::NAME => run(request, |c: WeekStats| {
             Ok(progress::week(cx, c.utc_offset_minutes))
         }),
+        WordTotal::NAME => run(request, |WordTotal| Ok(progress::words(cx.state))),
         GetBridge::NAME => run(request, |GetBridge| Ok(progress::bridge(cx.state))),
         SetBridge::NAME => run(request, |c: SetBridge| {
             progress::set_bridge(cx, c.text, c.page)

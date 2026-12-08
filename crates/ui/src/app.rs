@@ -21,7 +21,7 @@ use crate::screens::settings::SettingsScreen;
 use crate::screens::settings::licenses::LicensesScreen;
 use crate::screens::unlock::Unlock;
 use crate::screens::wiki::WikiScreen;
-use crate::state::{AppState, BackHook, Linking, use_app};
+use crate::state::{AppState, BackHook, Linking, Sprints, use_app};
 use crate::{platform, start, theme};
 
 /// The whole app.
@@ -36,6 +36,9 @@ pub fn App() -> impl IntoView {
     platform::start(app, on_back);
     app.refresh_session();
     app.load_settings();
+    let sprint = Sprints::default();
+    provide_context(sprint);
+    sprint.preview(app);
     view! {
         <Router>
             <SessionGuard />

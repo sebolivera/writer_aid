@@ -9,7 +9,7 @@ Leptos 0.8 (CSR) compiled to wasm by Trunk. Talks only through `wa-api` calls: t
 |---|---|
 | `main.rs`, `app.rs` | Mount; providers, router, session guard (not unlocked → `/unlock`), snackbar |
 | `backend.rs` + `tauri.rs` / `demo.rs` | `backend::call`, `pick_folder`; Tauri events, back button (only Rust opens web pages) |
-| `state.rs` + `state/` | `AppState` (`use_app()`): session, settings, sync, titles, toasts…; `Linking` (`use_linking()`), `Attempt`, `BackHook`; `app_key` the shared Dropbox app |
+| `state.rs` + `state/` | `AppState` (`use_app()`): session, settings, sync, titles, toasts, `sprint`…; `Linking` (`use_linking()`), `Attempt`, `BackHook`; `app_key` the shared Dropbox app |
 | `layout.rs` + `places.rs`, `nav.rs` | Adaptive shell: rail, list pane, `Outlet`, inspector, bottom bar, FAB |
 | `components/` | One component per file, re-exported by `components.rs`; all shown at `/gallery` |
 | `screens/` | One module per route; writing and tool screens in [SCREENS.md](SCREENS.md) |
@@ -63,7 +63,7 @@ Passphrase and recovery-word fields use `autocomplete="off"`; keys, codes and pa
 ## Demo, build, screenshots
 
 - `cargo xtask demo` (port 8080) or `cargo xtask shots [--only NAME]` (list in `shots.toml`).
-  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?dropbox=builtin`, `?theme=light|dark`; any passphrase unlocks;
+  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?dropbox=builtin`, `?sprint=running|over`, `?theme=light|dark`; any passphrase unlocks;
   sync is a fake Dropbox "synced 2 minutes ago"; `export.to_folder` and `import.from_folder` are
   Unsupported; `/settings?backup=export|import` opens the backup dialog (`settings/backup.rs`,
   also opened from the binder row menu; hidden on Android).

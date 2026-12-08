@@ -15,6 +15,10 @@ page shows how the pieces fit.
   the previous page first. `saver.rs` sends one save at a time and decides what is shown.
 - `page/editor.rs` (`EditorRef`) binds `globalThis.WaEditor`; `mount.rs` mounts it once its
   node exists and sets `app.before_lock` to a flush.
+- Writing sprint (`state/sprint.rs`, pure clock in `sprint/timer.rs`): memory only, started
+  from the page menu (`page/sprint.rs`); its pill sits in `Progress` beside the word count.
+  Delta = `stats.words` now − at the start (polled every 5 s, after a flush at the end);
+  a lock ends it quietly. Demo: `?sprint=running|over`.
 - `?at=<byte offset>` places the cursor (`setCursor`) on open, and again when only `?at`
   changes on the same page.
 - The thumb bar (`.wa-thumbbar.wa-page-thumbs`) shows while the editor has focus on compact

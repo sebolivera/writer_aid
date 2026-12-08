@@ -8,7 +8,6 @@
 | Read & mark | Paginated reading view with a revision queue |
 | Edit lens | Repeated words, filter words, sentence-length bars (offline) |
 | Two hats | Draft/Edit toggle |
-| Writing sprints | Timer with word delta |
 | Setup/payoff ledger | Chekhov's guns not yet fired |
 | Interview mode | Fill a sheet one question per screen |
 | Standard manuscript DOCX | For submissions |

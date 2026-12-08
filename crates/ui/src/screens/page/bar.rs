@@ -1,5 +1,5 @@
-//! The page's top bar: back, breadcrumb, editable title, status chip, words and saving,
-//! the details button and the overflow menu (children).
+//! The page's top bar: back, breadcrumb, editable title, status chip, sprint, words and
+//! saving, the details button and the overflow menu (children).
 
 use leptos::ev::KeyboardEvent;
 use leptos::html;
@@ -16,6 +16,7 @@ use wasm_bindgen::JsValue;
 use super::editor::EditorRef;
 use super::saver::{self, SaveState};
 use super::session::PageState;
+use super::sprint::SprintChip;
 use super::text::{behavior, kind_name, next_status, shown_title, status_class, words};
 use crate::components::{IconButton, status_name};
 use crate::state::use_app;
@@ -196,6 +197,7 @@ fn Progress(state: PageState) -> impl IntoView {
     }
     };
     view! {
+        <SprintChip />
         <span class="wa-page-words">{move || words(state.words.get())}</span>
         {mark}
     }
