@@ -27,6 +27,7 @@ flowchart TD
 | Rename, remove, require, or change the type or meaning of a key | new format |
 | Keys, ciphers, padding, the envelope, `vault.json`, file names, the stamp's `of`/`dots` | new format |
 | New key inside a `lineage` stamp | additive (kept on every rewrite) |
+| New record kind: its own folder and envelope kind byte, records with `state` and `extra` | additive, once the last release's real code is shown to skip the folder and never touch it ([ADR 0018](../adr/0018-relationship-records.md)). Add it to `ObjectKind::SYNCED` and `layout::DIRS` together |
 
 Old apps must still be right about the old keys. If a new key changes what an old key
 means, that is a new format.

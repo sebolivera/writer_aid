@@ -18,6 +18,7 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   sprint. A small pill beside the word count shows the time left and the net words written
   (deletions count, never below zero); tap it to pause or stop. When time is up: "Sprint
   over: N words in M minutes", with **Again**. Nothing is stored; locking ends the sprint.
+- **Relationships** ("Iris, sister of, Maren"): both ways in Details, all in Wiki › Relationships (WB-28).
 
 ### Changed
 
@@ -34,6 +35,7 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ### Data safety
 
+- Relationships are new files in `relations/`, never deleted; 0.3.0 skips them unchanged: update every device ([ADR 0018](docs/adr/0018-relationship-records.md)).
 - Update every device: 0.3.0 and older cannot read a snapshot marker. They skip it and
   never write over it, but keep showing that snapshot until updated. Nothing else in
   the vault changes, and fixture `format-2-b` keeps this format open in every release.

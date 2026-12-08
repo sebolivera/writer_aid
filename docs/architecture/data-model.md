@@ -97,10 +97,11 @@ different reasons ([ADR 0004](../adr/0004-one-file-per-page.md)).
 | One per page, named by its id | `PageRecord`: the page, or its tombstone | Whoever edits that page; a move rewrites only the moved page |
 | One per snapshot | `SnapshotRecord`: the snapshot, or its marker | The device that took it, once. The one exception: once its page is purged, any device may replace it by a marker built on it ([ADR 0016](../adr/0016-snapshot-tombstones.md)) |
 | One per device | `DeviceState`: words per day, bridge note, last position | That device only |
+| One per relationship | `RelationRecord`: two page ids, a label each way ("mentor of" / "student of"), note, reserved start and end story days; or its marker | Whoever edits or removes it, settled like pages: lineage, then a copy flagged `conflict` ([ADR 0018](../adr/0018-relationship-records.md)) |
 | `vault.json` | Vault id, profile, keyslots (no secrets in clear) | Any device changing the passphrase; if two change it at once, sync merges the keyslots and both passphrases work |
 
-Tree order lives on the child (`parent` + `rank`), never in a list on the parent.
-Two devices editing the *same* page is the usual clash; sync keeps a conflict copy.
+Tree order lives on the child (`parent` + `rank`), never in a list on the parent. Two
+devices editing the *same* page is the usual clash; sync keeps a conflict copy.
 
 ## Links
 
@@ -113,8 +114,7 @@ All forms sit on one line; between the brackets there is no `[`, `]` or line bre
 | `[[Title]]` | Page by title or alias, resolved when read | Typing by hand, imports |
 | `[[Title\|label]]` | Same, with custom text | Typing by hand |
 
-`<id>` is 26 lowercase Crockford base32 characters. A blank target or an invalid id
-makes the brackets plain text. Export rewrites id links to the exported file name.
+`<id>` is 26 lowercase Crockford base32 characters. A blank target or an invalid id makes the brackets plain text. Export rewrites id links to the exported file name.
 
 ## Rank rule
 
@@ -129,10 +129,11 @@ makes the brackets plain text. Export rewrites id links to the exported file nam
 
 ## Trash and tombstones
 
-- Trash is reversible: `meta.trashed` is set and the page syncs like any edit.
-  Pages under a trashed page count as trashed too.
+- Trash is reversible: `meta.trashed` is set and the page syncs like any edit. Pages under a trashed page count as trashed too.
 - Permanent deletion replaces the page with `PageRecord::Gone(Tombstone)`, so the
-  deletion reaches every device instead of looking like a page not synced yet. Each of its snapshots becomes a marker (`SnapshotRecord::Gone`), also late ones.
+  deletion reaches every device instead of looking like a page not synced yet. Each of its
+  snapshots and relationships becomes a marker (`SnapshotRecord::Gone`,
+  `RelationRecord::Gone`), also late ones. A trashed page's relationships are only hidden.
 - The app never deletes a vault file; sync restores a missing one ([ADR 0012](../adr/0012-missing-is-not-deleted.md)).
   A tombstone wins; text it is not built on becomes a copy (purging those: [sync](sync.md)).
 - Each stored record has a `lineage` key naming the versions it is built on
@@ -141,8 +142,7 @@ makes the brackets plain text. Export rewrites id links to the exported file nam
 
 ## Derived data never touches disk
 
-Backlinks, word counts, loose ends (TK and `%%comments%%`), the binder tree, search indexes
-and weekly totals are rebuilt in RAM at unlock from pages and device files: pages store only what the writer typed or chose.
+Backlinks, word counts, loose ends (TK and `%%comments%%`), the binder tree, search indexes and weekly totals are rebuilt in RAM at unlock from pages and device files: pages store only what the writer typed or chose.
 
 ## Forward compatibility
 
