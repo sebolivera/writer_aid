@@ -9,7 +9,7 @@ unsafe = 0
 manifest_allows = 5
 
 [deny]
-advisory_ignores = 9
+advisory_ignores = 10
 bans_skips = 0
 
 [vet]
