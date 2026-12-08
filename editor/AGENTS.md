@@ -20,7 +20,7 @@ loads it with a classic `<script>` before the wasm calls it. No logging anywhere
 | `destroy(h)` | Removes the editor; pending events are dropped |
 
 Config: `{theme: "light"|"dark", font: "serif"|"sans"|"mono", fontSize: 10–48 px, focusMode,
-typewriter, typography: "en"|"none", placeholder, editContext}`; defaults light, serif, 19,
+typewriter, typography: "en"|"fr"|"none", placeholder, editContext}`; defaults light, serif, 19,
 off, off, en, "", true. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
 fallback) and rebuilds the view.
 
@@ -62,6 +62,11 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
 - `[[` suggests titles and aliases (fuzzy, accent-blind) and ends with `Create “…”`.
 - Smart typography runs on typed input only, never on paste or inside code; undo reverts it.
   Quotes typed inside an IME word (Gboard apostrophes) are curled when composing ends.
+- `typography: "fr"` (`french.ts`): `"` → `«` + U+202F after a space, a line start or `([{<`
+  (or ` »` if a `«` on the line is still open), else U+202F + `»`; a space typed after `«`
+  is dropped. U+202F (narrow no-break) before `; ! ?`, U+00A0 before `:`, replacing a typed
+  space; none at a line start, after `([{<` or other punctuation, in `10:30`, `http:` or a word
+  with `://` / `www.`. `'` → `’`; dashes and dots as in English. Mid-line ` ![` gets a space.
 - Focus mode treats each line as a paragraph. `TK` and `%%comments%%` match `wa-domain` markers.
 - Colors come only from `--md-sys-color-*`, fonts from `--wa-font-*` (fallback: CSS system colors).
 

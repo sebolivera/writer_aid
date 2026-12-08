@@ -30,6 +30,17 @@ pub enum EditorFont {
     Mono,
 }
 
+/// Typographic conventions applied while typing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Typography {
+    /// Curly quotes, em dashes and ellipses.
+    #[default]
+    English,
+    /// Also guillemets, and no-break spaces before `; : ! ?`.
+    French,
+}
+
 /// How the editor looks and behaves.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EditorPrefs {
@@ -41,6 +52,9 @@ pub struct EditorPrefs {
     pub focus_mode: bool,
     /// Keep the current line in the middle of the screen.
     pub typewriter: bool,
+    /// Typographic conventions while typing. Missing in files written before 0.4: English.
+    #[serde(default)]
+    pub typography: Typography,
 }
 
 impl Default for EditorPrefs {
@@ -50,6 +64,7 @@ impl Default for EditorPrefs {
             font_size: 19,
             focus_mode: false,
             typewriter: false,
+            typography: Typography::English,
         }
     }
 }
@@ -97,4 +112,29 @@ pub struct SetSettings {
 impl Call for SetSettings {
     const NAME: &'static str = "settings.set";
     type Reply = ();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{EditorPrefs, Settings, Typography};
+
+    #[test]
+    fn french_typography_round_trips() {
+        let mut settings = Settings::default();
+        settings.editor.typography = Typography::French;
+        let json = serde_json::to_string(&settings).unwrap();
+        assert!(json.contains("\"typography\":\"french\""), "{json}");
+        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
+    }
+
+    #[test]
+    fn a_file_from_before_french_typography_still_loads() {
+        let old = r#"{"theme":"dark","editor":{"font":"sans","font_size":22,"focus_mode":true,
+            "typewriter":false},"auto_lock_minutes":15,"privacy_shield":false}"#;
+        let settings: Settings = serde_json::from_str(old).unwrap();
+        assert_eq!(settings.editor.typography, Typography::English, "off");
+        assert_eq!(settings.editor.font_size, 22);
+        assert_eq!(settings.auto_lock_minutes, 15);
+        assert_eq!(EditorPrefs::default().typography, Typography::English);
+    }
 }

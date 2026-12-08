@@ -1,7 +1,7 @@
 //! The editor's settings, as the JSON `WaEditor.mount` and `setConfig` take.
 
 use serde::Serialize;
-use wa_api::{EditorFont, EditorPrefs};
+use wa_api::{EditorFont, EditorPrefs, Typography};
 
 /// What the editor shows when the text is empty.
 const PLACEHOLDER: &str = "Start writing…";
@@ -20,7 +20,8 @@ pub struct EditorConfig {
     pub focus_mode: bool,
     /// Keep the current line in the middle.
     pub typewriter: bool,
-    /// Smart quotes and dashes for English.
+    /// Smart typography: `en` (curly quotes, dashes) or `fr` (also guillemets and no-break
+    /// spaces before `; : ! ?`).
     pub typography: &'static str,
     /// Shown while the text is empty.
     pub placeholder: &'static str,
@@ -39,7 +40,10 @@ impl EditorConfig {
             font_size: prefs.font_size,
             focus_mode: prefs.focus_mode,
             typewriter: prefs.typewriter,
-            typography: "en",
+            typography: match prefs.typography {
+                Typography::English => "en",
+                Typography::French => "fr",
+            },
             placeholder: PLACEHOLDER,
         }
     }
@@ -59,7 +63,7 @@ impl EditorConfig {
 
 #[cfg(test)]
 mod tests {
-    use wa_api::{EditorFont, EditorPrefs};
+    use wa_api::{EditorFont, EditorPrefs, Typography};
 
     use super::EditorConfig;
 
@@ -70,6 +74,7 @@ mod tests {
             font_size: 21,
             focus_mode: false,
             typewriter: true,
+            typography: Typography::English,
         };
         let json = EditorConfig::new(&prefs, true).focused(true).json();
         for part in [
@@ -82,5 +87,15 @@ mod tests {
         ] {
             assert!(json.contains(part), "{part} in {json}");
         }
+    }
+
+    #[test]
+    fn french_typography_is_fr() {
+        let prefs = EditorPrefs {
+            typography: Typography::French,
+            ..EditorPrefs::default()
+        };
+        let json = EditorConfig::new(&prefs, false).json();
+        assert!(json.contains("\"typography\":\"fr\""), "{json}");
     }
 }

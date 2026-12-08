@@ -39,7 +39,9 @@ pub use session::{
     CreateVault, CreatedVault, GetSession, LockVault, RecoverVault, SessionState, SessionStatus,
     UnlockVault,
 };
-pub use settings::{EditorFont, EditorPrefs, GetSettings, SetSettings, Settings, Theme};
+pub use settings::{
+    EditorFont, EditorPrefs, GetSettings, SetSettings, Settings, Theme, Typography,
+};
 pub use sync::{
     ConnectFolder, DisconnectRemote, DropboxBegin, DropboxFinish, DropboxPending, DropboxStart,
     OpenDropboxConsole, RemoteKind, SyncNow, SyncPhase, SyncProblem, SyncStatus,

@@ -68,4 +68,21 @@ mod tests {
             assert_eq!(load(&path).auto_lock_minutes, read, "{written} minutes");
         }
     }
+
+    #[test]
+    fn a_file_without_french_typography_keeps_its_settings() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let old = br#"{"theme":"light","editor":{"font":"mono","font_size":24,"focus_mode":false,"typewriter":true},"auto_lock_minutes":5,"privacy_shield":true}"#;
+        wa_vault::fsx::write_atomic(&path, old).unwrap();
+        let settings = load(&path);
+        assert_eq!(
+            settings.editor.typography,
+            wa_api::Typography::English,
+            "off"
+        );
+        assert_eq!(settings.editor.font_size, 24, "the rest is kept");
+        assert!(settings.editor.typewriter, "the rest is kept");
+        assert_eq!(settings.auto_lock_minutes, 5, "the rest is kept");
+    }
 }
