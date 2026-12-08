@@ -9,6 +9,7 @@ import { linkCompletion } from "./complete";
 import type { Config } from "./config";
 import { focusMode, typewriter } from "./focus";
 import { markdownHighlighting } from "./highlight";
+import { editLens } from "./lens/lens";
 import { markers } from "./marks";
 import { pills } from "./pills";
 import { frenchTypography, smartTypography } from "./smart";
@@ -63,6 +64,7 @@ export function configExtensions(config: Config): Extension {
     config.focusMode ? focusMode : [],
     config.typewriter ? typewriter : [],
     typography(config),
+    config.lens ? editLens(config.lensLanguage) : [],
   ];
 }
 

@@ -41,6 +41,19 @@ pub enum Typography {
     French,
 }
 
+/// Which language's word lists the edit lens uses.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LensLanguage {
+    /// Guessed for each page from its common words.
+    #[default]
+    Auto,
+    /// Always English.
+    English,
+    /// Always French.
+    French,
+}
+
 /// How the editor looks and behaves.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EditorPrefs {
@@ -55,6 +68,9 @@ pub struct EditorPrefs {
     /// Typographic conventions while typing. Missing in files written before 0.4: English.
     #[serde(default)]
     pub typography: Typography,
+    /// Edit lens word lists. Missing in files written before 0.4: guessed per page.
+    #[serde(default)]
+    pub lens_language: LensLanguage,
 }
 
 impl Default for EditorPrefs {
@@ -65,6 +81,7 @@ impl Default for EditorPrefs {
             focus_mode: false,
             typewriter: false,
             typography: Typography::English,
+            lens_language: LensLanguage::Auto,
         }
     }
 }
@@ -116,7 +133,7 @@ impl Call for SetSettings {
 
 #[cfg(test)]
 mod tests {
-    use super::{EditorPrefs, Settings, Typography};
+    use super::{EditorPrefs, LensLanguage, Settings, Typography};
 
     #[test]
     fn french_typography_round_trips() {
@@ -136,5 +153,24 @@ mod tests {
         assert_eq!(settings.editor.font_size, 22);
         assert_eq!(settings.auto_lock_minutes, 15);
         assert_eq!(EditorPrefs::default().typography, Typography::English);
+    }
+
+    #[test]
+    fn lens_language_round_trips_and_defaults_to_auto() {
+        let mut settings = Settings::default();
+        assert_eq!(settings.editor.lens_language, LensLanguage::Auto);
+        settings.editor.lens_language = LensLanguage::French;
+        let json = serde_json::to_string(&settings).unwrap();
+        assert!(json.contains("\"lens_language\":\"french\""), "{json}");
+        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
+        let old = r#"{"theme":"light","editor":{"font":"serif","font_size":19,"focus_mode":false,
+            "typewriter":true,"typography":"french"},"auto_lock_minutes":5,"privacy_shield":true}"#;
+        let loaded: Settings = serde_json::from_str(old).unwrap();
+        assert_eq!(loaded.editor.lens_language, LensLanguage::Auto, "guessed");
+        assert_eq!(
+            loaded.editor.typography,
+            Typography::French,
+            "the rest is kept"
+        );
     }
 }

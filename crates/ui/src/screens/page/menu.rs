@@ -1,5 +1,5 @@
 //! The page's overflow menu: snapshot now, freeze the draft, writing sprint, focus mode,
-//! typewriter scrolling, stop for today, move to trash.
+//! typewriter scrolling, edit lens, stop for today, move to trash.
 
 pub mod freeze;
 pub mod stop;
@@ -74,7 +74,8 @@ pub fn PageMenu(
     }
 }
 
-/// Focus mode (only the text, dimmed around the current paragraph) and typewriter scrolling.
+/// Focus mode (only the text, dimmed around the current paragraph), typewriter scrolling and
+/// the edit lens (Ctrl+Shift+E).
 #[component]
 fn ModeItems() -> impl IntoView {
     let app = use_app();
@@ -99,7 +100,17 @@ fn ModeItems() -> impl IntoView {
             />
         }
     };
-    view! { {focus} {typewriter} }
+    let lens = move || {
+        let on = shell.lens.get();
+        view! {
+            <MenuItem
+                icon=if on { "check" } else { "segment" }
+                label="Edit lens"
+                on:click=move |_| shell.lens.set(!on)
+            />
+        }
+    };
+    view! { {focus} {typewriter} {lens} }
 }
 
 /// Saves, moves the page to the trash (with Undo), and goes back to its list.

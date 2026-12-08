@@ -19,6 +19,10 @@ page shows how the pieces fit.
   from the page menu (`page/sprint.rs`); its pill sits in `Progress` beside the word count.
   Delta = `stats.words` now − at the start (polled every 5 s, after a flush at the end);
   a lock ends it quietly. Demo: `?sprint=running|over`.
+- Edit lens: `Shell.lens` (memory only), toggled from the page menu or Ctrl/Cmd+Shift+E
+  (`page.rs`), sent as `lens` in the editor config; its language is
+  `EditorPrefs.lens_language` (Settings → Writing). Demo: `?lens`; `/page/demo:fr_essai` is
+  a French note.
 - `?at=<byte offset>` places the cursor (`setCursor`) on open, and again when only `?at`
   changes on the same page.
 - The thumb bar (`.wa-thumbbar.wa-page-thumbs`) shows while the editor has focus on compact

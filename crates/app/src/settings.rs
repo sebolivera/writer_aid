@@ -85,4 +85,24 @@ mod tests {
         assert!(settings.editor.typewriter, "the rest is kept");
         assert_eq!(settings.auto_lock_minutes, 5, "the rest is kept");
     }
+
+    #[test]
+    fn a_file_without_the_lens_language_guesses_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let old = br#"{"theme":"dark","editor":{"font":"sans","font_size":20,"focus_mode":true,"typewriter":false,"typography":"french"},"auto_lock_minutes":10,"privacy_shield":false}"#;
+        wa_vault::fsx::write_atomic(&path, old).unwrap();
+        let settings = load(&path);
+        assert_eq!(
+            settings.editor.lens_language,
+            wa_api::LensLanguage::Auto,
+            "guessed per page"
+        );
+        assert_eq!(
+            settings.editor.typography,
+            wa_api::Typography::French,
+            "the rest is kept"
+        );
+        assert_eq!(settings.auto_lock_minutes, 10, "the rest is kept");
+    }
 }

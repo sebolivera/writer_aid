@@ -1,10 +1,26 @@
 //! The editor's settings, as the JSON `WaEditor.mount` and `setConfig` take.
 
 use serde::Serialize;
-use wa_api::{EditorFont, EditorPrefs, Typography};
+use wa_api::{EditorFont, EditorPrefs, LensLanguage, Typography};
 
 /// What the editor shows when the text is empty.
 const PLACEHOLDER: &str = "Start writing…";
+
+/// Whether the edit lens shows; sent as a JSON boolean.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(into = "bool")]
+pub enum Lens {
+    /// Hidden.
+    Off,
+    /// Shown.
+    On,
+}
+
+impl From<Lens> for bool {
+    fn from(lens: Lens) -> Self {
+        lens == Lens::On
+    }
+}
 
 /// Theme, typeface, size and writing modes of the editor.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -23,6 +39,10 @@ pub struct EditorConfig {
     /// Smart typography: `en` (curly quotes, dashes) or `fr` (also guillemets and no-break
     /// spaces before `; : ! ?`).
     pub typography: &'static str,
+    /// Edit lens: repeated words, filter words, sentence lengths.
+    pub lens: Lens,
+    /// Edit lens word lists: `auto`, `en` or `fr`.
+    pub lens_language: &'static str,
     /// Shown while the text is empty.
     pub placeholder: &'static str,
 }
@@ -44,6 +64,12 @@ impl EditorConfig {
                 Typography::English => "en",
                 Typography::French => "fr",
             },
+            lens: Lens::Off,
+            lens_language: match prefs.lens_language {
+                LensLanguage::Auto => "auto",
+                LensLanguage::English => "en",
+                LensLanguage::French => "fr",
+            },
             placeholder: PLACEHOLDER,
         }
     }
@@ -55,6 +81,13 @@ impl EditorConfig {
         self
     }
 
+    /// Shows the edit lens while the screen's toggle is on.
+    #[must_use]
+    pub const fn lensed(mut self, lens: bool) -> Self {
+        self.lens = if lens { Lens::On } else { Lens::Off };
+        self
+    }
+
     /// The settings as JSON (`{}` in the impossible case that they do not serialize).
     pub fn json(&self) -> String {
         serde_json::to_string(self).unwrap_or_else(|_err| "{}".to_owned())
@@ -63,7 +96,7 @@ impl EditorConfig {
 
 #[cfg(test)]
 mod tests {
-    use wa_api::{EditorFont, EditorPrefs, Typography};
+    use wa_api::{EditorFont, EditorPrefs, LensLanguage, Typography};
 
     use super::EditorConfig;
 
@@ -75,6 +108,7 @@ mod tests {
             focus_mode: false,
             typewriter: true,
             typography: Typography::English,
+            lens_language: LensLanguage::Auto,
         };
         let json = EditorConfig::new(&prefs, true).focused(true).json();
         for part in [
@@ -97,5 +131,18 @@ mod tests {
         };
         let json = EditorConfig::new(&prefs, false).json();
         assert!(json.contains("\"typography\":\"fr\""), "{json}");
+    }
+
+    #[test]
+    fn lens_is_off_until_toggled() {
+        let prefs = EditorPrefs {
+            lens_language: LensLanguage::French,
+            ..EditorPrefs::default()
+        };
+        let off = EditorConfig::new(&prefs, false).json();
+        assert!(off.contains("\"lens\":false"), "{off}");
+        assert!(off.contains("\"lensLanguage\":\"fr\""), "{off}");
+        let on = EditorConfig::new(&prefs, false).lensed(true).json();
+        assert!(on.contains("\"lens\":true"), "{on}");
     }
 }
