@@ -23,6 +23,7 @@ mod newer;
 mod own_key;
 mod prefix;
 mod purge;
+mod purge_snapshots;
 mod remote;
 mod rescue;
 mod review4;

@@ -16,7 +16,9 @@ use crate::load::Object;
 use crate::paths::Paths;
 use crate::session::{Inner, Unlocked};
 
-/// Imports every version set aside, and counts the ones that could not be read.
+/// Imports every version set aside, and counts the ones that could not be read. Then
+/// replaces the snapshots of purged pages by their markers (ADR 0016): after an unlock and
+/// after every round, so snapshots that arrive after a purge go too.
 pub(crate) fn import_kept(inner: &mut Inner, paths: &Paths, now: Timestamp) {
     let Some(open) = inner.session.unlocked_mut() else {
         return;
@@ -38,6 +40,9 @@ pub(crate) fn import_kept(inner: &mut Inner, paths: &Paths, now: Timestamp) {
         }
     }
     open.unreadable = unreadable;
+    if let Err(err) = open.workspace.purge_leftover_snapshots(now) {
+        log::warn!("snapshots of purged pages wait for the next round: {err}");
+    }
     if open.workspace.store().pending() != pending {
         inner.sync.last_write = Some(now);
     }

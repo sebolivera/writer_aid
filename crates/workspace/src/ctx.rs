@@ -1,7 +1,9 @@
 //! One call's access to the workspace: its state, the store and the current time.
 
 use wa_api::ApiError;
-use wa_domain::{DeviceState, Extra, Page, PageId, Snapshot, Timestamp, Tombstone};
+use wa_domain::{
+    DeviceState, Extra, Page, PageId, Snapshot, SnapshotTombstone, Timestamp, Tombstone,
+};
 
 use crate::state::State;
 use crate::store::Store;
@@ -30,7 +32,9 @@ impl Ctx<'_> {
         Ok(())
     }
 
-    /// Deletes a page for good, leaving a tombstone so the deletion syncs.
+    /// Deletes a page for good, leaving a tombstone so the deletion syncs, then its
+    /// snapshots, each leaving its own. Only the page's tombstone can fail the purge: a
+    /// marker that could not be written is left to `Workspace::purge_leftover_snapshots`.
     pub(crate) fn purge(&mut self, id: PageId) -> Result<(), ApiError> {
         let tombstone = Tombstone {
             id,
@@ -40,7 +44,41 @@ impl Ctx<'_> {
         self.store.put_tombstone(&tombstone)?;
         self.state.forget(id);
         self.state.tombstones.insert(id, tombstone);
+        let _later = self.purge_snapshots(|page| page == id);
         Ok(())
+    }
+
+    /// Replaces every snapshot of a page `purged` says yes to by its marker; answers how
+    /// many. A write that fails skips only that snapshot, which stays for a later call;
+    /// the first such error is answered once all were tried.
+    pub(crate) fn purge_snapshots(
+        &mut self,
+        purged: impl Fn(PageId) -> bool,
+    ) -> Result<usize, ApiError> {
+        let doomed: Vec<_> = self
+            .state
+            .snapshots
+            .values()
+            .filter(|snapshot| purged(snapshot.page))
+            .map(|snapshot| (snapshot.id, snapshot.page))
+            .collect();
+        let (mut written, mut failed) = (0, None);
+        for (id, page) in doomed {
+            let tombstone = SnapshotTombstone {
+                id,
+                page,
+                deleted: self.now,
+                extra: Extra::new(),
+            };
+            match self.store.put_snapshot_tombstone(&tombstone) {
+                Ok(()) => {
+                    self.state.snapshots.remove(&id);
+                    written += 1;
+                },
+                Err(err) => failed = failed.or(Some(err)),
+            }
+        }
+        failed.map_or(Ok(written), |err| Err(err.into()))
     }
 
     /// Saves a new snapshot.

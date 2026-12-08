@@ -13,7 +13,7 @@ Code: [`crates/vault`](../../crates/vault/AGENTS.md); every vector below is a te
 |---|---|---|
 | `vault.json` | plain header: vault id, profile, key check, keyslots | create, recover, passphrase change |
 | `pages/<id>.wa` | one page (`PageRecord`) | the device editing that page |
-| `snapshots/<id>.wa` | one snapshot | the device that took it |
+| `snapshots/<id>.wa` | one `SnapshotRecord`: a snapshot, or its marker once its page is purged | the device that took it; the marker: any device that purged the page ([ADR 0016](../adr/0016-snapshot-tombstones.md)) |
 | `devices/<id>.wa` | one `DeviceState` | that device only |
 
 `<id>` is the 26-character text form of a 128-bit random id. Any other name (temp

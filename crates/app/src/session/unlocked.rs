@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use wa_domain::{Page, PageId, PageRecord};
+use wa_domain::{Id, Page, PageId, PageRecord};
 use wa_vault::{ObjectKind, Vault};
 use wa_workspace::Workspace;
 
@@ -109,6 +109,9 @@ impl Unlocked {
             Read::Newer | Read::Unreadable => {
                 self.unread.insert(object.key());
                 self.workspace.store_mut().cannot_read(object);
+                if object.kind == ObjectKind::Snapshot {
+                    self.workspace.forget_snapshot(Id::from_bytes(object.id));
+                }
                 false
             },
         }

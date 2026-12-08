@@ -2,7 +2,7 @@
 
 use std::io;
 
-use wa_domain::{PageRecord, VaultId};
+use wa_domain::{PageRecord, SnapshotRecord, VaultId};
 use wa_sync::lineage::{Lineage, Relation};
 use wa_sync::{ConflictSink, Content, SyncError};
 use wa_vault::{
@@ -100,10 +100,15 @@ impl ConflictSink for Sink<'_, '_> {
             };
         }
         match self.read(path, version) {
-            Some((Version::Page(PageRecord::Gone(_)), _)) => Content::Gone,
+            Some((
+                Version::Page(PageRecord::Gone(_)) | Version::Snapshot(SnapshotRecord::Gone(_)),
+                _,
+            )) => Content::Gone,
             Some((Version::Damaged, _)) => Content::Unreadable,
             Some((
-                Version::Page(PageRecord::Live(_)) | Version::Snapshot(_) | Version::Device(_),
+                Version::Page(PageRecord::Live(_))
+                | Version::Snapshot(SnapshotRecord::Live(_))
+                | Version::Device(_),
                 _,
             )) => Content::Live,
             Some((Version::Unknown, _)) | None => Content::Sealed,

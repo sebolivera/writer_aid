@@ -22,7 +22,7 @@ has `extra`, and `tests/round_trip.rs` covers every type.
 | `markers.rs` | `loose_ends` (TK, `%%comments%%`), `strip_comments` |
 | `words.rs` | `count_words` |
 | `device.rs`, `stats.rs` | `DeviceState`, `latest_bridge`, `week_summary` |
-| `snapshot.rs` | `Snapshot` |
+| `snapshot.rs` | `Snapshot`; `SnapshotRecord` (live without `state`, or `"state": "gone"`), `SnapshotTombstone` ([ADR 0016](../../docs/adr/0016-snapshot-tombstones.md)) |
 | `starter.rs` | `starter_templates`: the nine built-in template pages (tests in `starter/tests.rs`) |
 | `export.rs`, `export/` | `export_markdown`, `export_backup` (`tree` scopes, `paths`, `front`, `snapshots`, `manifest`, `data`, `yaml`) and `compile_manuscript` |
 | `import.rs`, `import/` | `read_backup` (`front` parser, `read`; the manifest's format number on its own) and `rebind` (`links`: names back to id links, new ids; `cycles`: parent cycles cut) |

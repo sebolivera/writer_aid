@@ -7,7 +7,7 @@
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use wa_domain::{
-    DeviceState, Id, KindKey, Page, PageId, PageMeta, PageRecord, Rank, Snapshot, Timestamp,
+    DeviceState, Id, KindKey, Page, PageId, PageMeta, PageRecord, Rank, SnapshotRecord, Timestamp,
     builtin,
 };
 use wa_sync::lineage::Lineage;
@@ -25,8 +25,8 @@ use crate::session::Unlocked;
 pub(super) enum Version {
     /// A page or tombstone.
     Page(PageRecord),
-    /// A snapshot.
-    Snapshot(Box<Snapshot>),
+    /// A snapshot, or its marker.
+    Snapshot(SnapshotRecord),
     /// A device's state.
     Device(Box<DeviceState>),
     /// Authentic, but not understood by this version of the app.
@@ -87,7 +87,7 @@ fn writing(
 ) -> Result<Option<Page>, AppError> {
     Ok(match version {
         Version::Page(PageRecord::Live(page)) => Some(*page),
-        Version::Snapshot(snapshot) => Some(Page {
+        Version::Snapshot(SnapshotRecord::Live(snapshot)) => Some(Page {
             id: snapshot.page,
             meta: snapshot.meta,
             body: snapshot.body,
@@ -104,7 +104,10 @@ fn writing(
             let note = note.filter(|text| !text.trim().is_empty() && Some(text) != other);
             note.map(|text| note_page(object, text, now)).transpose()?
         },
-        Version::Page(PageRecord::Gone(_)) | Version::Unknown | Version::Damaged => None,
+        Version::Page(PageRecord::Gone(_))
+        | Version::Snapshot(SnapshotRecord::Gone(_))
+        | Version::Unknown
+        | Version::Damaged => None,
     })
 }
 

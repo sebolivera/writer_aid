@@ -95,7 +95,7 @@ different reasons ([ADR 0004](../adr/0004-one-file-per-page.md)).
 | File | Holds | Who writes it |
 |---|---|---|
 | One per page, named by its id | `PageRecord`: the page, or its tombstone | Whoever edits that page; a move rewrites only the moved page |
-| One per snapshot | `Snapshot` | The device that took it, once; never changed |
+| One per snapshot | `SnapshotRecord`: the snapshot, or its marker | The device that took it, once. The one exception: once its page is purged, any device may replace it by a marker built on it ([ADR 0016](../adr/0016-snapshot-tombstones.md)) |
 | One per device | `DeviceState`: words per day, bridge note, last position | That device only |
 | `vault.json` | Vault id, profile, keyslots (no secrets in clear) | Any device changing the passphrase; if two change it at once, sync merges the keyslots and both passphrases work |
 
@@ -132,7 +132,7 @@ makes the brackets plain text. Export rewrites id links to the exported file nam
 - Trash is reversible: `meta.trashed` is set and the page syncs like any edit.
   Pages under a trashed page count as trashed too.
 - Permanent deletion replaces the page with `PageRecord::Gone(Tombstone)`, so the
-  deletion reaches every device instead of looking like a page not synced yet.
+  deletion reaches every device instead of looking like a page not synced yet. Each of its snapshots becomes a marker (`SnapshotRecord::Gone`), also late ones.
 - The app never deletes a vault file; sync restores a missing one ([ADR 0012](../adr/0012-missing-is-not-deleted.md)).
   A tombstone wins; text it is not built on becomes a copy (purging those: [sync](sync.md)).
 - Each stored record has a `lineage` key naming the versions it is built on

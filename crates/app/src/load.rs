@@ -5,7 +5,7 @@
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use wa_domain::{DeviceState, Id, PageId, PageRecord, Snapshot};
+use wa_domain::{DeviceState, Id, PageId, PageRecord, SnapshotRecord};
 use wa_sync::content_hash;
 use wa_sync::lineage::{KEY, Lineage};
 use wa_vault::{ObjectKind, Vault};
@@ -152,10 +152,10 @@ pub(crate) fn load_all(vault: &Vault) -> Result<All, AppError> {
         vault,
         ObjectKind::Snapshot,
         &mut read,
-        |snapshot: Snapshot, id| {
-            let fits = snapshot.id.as_bytes() == id;
-            if fits {
-                loaded.snapshots.push(snapshot);
+        |record: SnapshotRecord, id| {
+            let fits = record.id().as_bytes() == id;
+            if let (true, SnapshotRecord::Live(snapshot)) = (fits, record) {
+                loaded.snapshots.push(*snapshot);
             }
             fits
         },

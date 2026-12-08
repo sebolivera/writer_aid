@@ -19,11 +19,24 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   (deletions count, never below zero); tap it to pause or stop. When time is up: "Sprint
   over: N words in M minutes", with **Again**. Nothing is stored; locking ends the sprint.
 
+### Changed
+
+- Purging a page also removes its snapshots, on every device and on the remote. Each
+  snapshot file is replaced by a marker that holds no writing, including snapshots taken
+  on another device before it heard of the purge (WB-14,
+  [ADR 0016](docs/adr/0016-snapshot-tombstones.md)).
+
 ### Fixed
 
 - A newer vault format in the sync place is no longer missed when Dropbox refuses to
   describe its `vault.json` (for example `restricted_content`) or a synced folder cannot be
   looked into: only a genuine "not found" means no other format is there (WB-22).
+
+### Data safety
+
+- Update every device: 0.3.0 and older cannot read a snapshot marker. They skip it and
+  never write over it, but keep showing that snapshot until updated. Nothing else in
+  the vault changes, and fixture `format-2-b` keeps this format open in every release.
 
 ## 0.3.0 — 2026-12-07
 

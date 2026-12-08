@@ -93,7 +93,7 @@ fn applied_changes_update_memory_without_writing() {
         body: theirs.body,
         extra: wa_domain::Extra::new(),
     };
-    ws.apply_snapshot(snapshot);
+    ws.apply_snapshot(wa_domain::SnapshotRecord::Live(Box::new(snapshot)));
     let list = ok(&mut ws, "snapshot.list", json!({"id": scene}));
     assert_eq!(list[0]["label"], "from the phone", "snapshots too");
     ws.apply_page(PageRecord::Gone(Box::new(Tombstone {
@@ -191,7 +191,7 @@ fn debug_output_never_shows_writing() {
         format!("{:?}", MemoryStore::default())
             .matches(": 0")
             .count(),
-        5,
+        7,
         "all empty"
     );
 }
