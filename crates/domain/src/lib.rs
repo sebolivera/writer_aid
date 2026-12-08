@@ -13,6 +13,7 @@ mod links;
 mod markers;
 mod page;
 mod rank;
+mod relation;
 mod slug;
 mod snapshot;
 mod starter;
@@ -26,8 +27,8 @@ pub use export::{
     compile_manuscript, export_backup, export_markdown,
 };
 pub use ids::{
-    DeviceId, DeviceTag, ID_TEXT_LEN, Id, IdError, PageId, PageTag, SnapshotId, SnapshotTag,
-    VaultId, VaultTag,
+    DeviceId, DeviceTag, ID_TEXT_LEN, Id, IdError, PageId, PageTag, RelationId, RelationTag,
+    SnapshotId, SnapshotTag, VaultId, VaultTag,
 };
 pub use import::{ReadBackup, ReadPage, ReadSnapshot, SkippedFile, read_backup, rebind};
 pub use kind::{Behavior, FieldDef, FieldType, TemplateSpec, builtin, template_for};
@@ -35,6 +36,7 @@ pub use links::{Link, LinkTarget, find_links, link_markup};
 pub use markers::{LooseEnd, LooseEndKind, loose_ends, strip_comments};
 pub use page::{Extra, FieldValue, Page, PageMeta, PageRecord, Status, Tombstone};
 pub use rank::{Rank, RankError};
+pub use relation::{RELATION_PAIRS, Relation, RelationRecord, RelationTombstone};
 pub use slug::{FieldKey, KEY_MAX_LEN, KeyError, KindKey};
 pub use snapshot::{Snapshot, SnapshotRecord, SnapshotTombstone};
 pub use starter::starter_templates;

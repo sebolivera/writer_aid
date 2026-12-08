@@ -200,3 +200,16 @@ fn unpad_is_strict() {
     plain[..4].copy_from_slice(&5000_u32.to_le_bytes());
     assert!(is_damaged(&unpad(&plain)), "length beyond the plaintext");
 }
+
+#[test]
+fn a_relationship_has_kind_five_and_never_opens_as_a_page() {
+    let relation = Address {
+        kind: ObjectKind::Relation,
+        ..PAGE
+    };
+    let sealed = seal(&key(7), &relation, b"related").unwrap();
+    assert_eq!(sealed[4], 5, "kind byte");
+    assert!(is_damaged(&open(&key(7), &PAGE, &sealed)), "not a page");
+    let opened = open(&key(7), &relation, &sealed).unwrap();
+    assert_eq!(opened.as_slice(), b"related", "round trip");
+}

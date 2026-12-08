@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 /// The vault header, the only synced file outside a folder.
 pub(crate) const HEADER: &str = "vault.json";
 /// Folders whose `<id>.wa` files are synced.
-pub(crate) const DIRS: [&str; 3] = ["pages", "snapshots", "devices"];
+pub(crate) const DIRS: [&str; 4] = ["pages", "snapshots", "devices", "relations"];
 const ID_LEN: usize = 26;
 const ID_ALPHABET: &str = "0123456789abcdefghjkmnpqrstvwxyz";
 
@@ -70,7 +70,7 @@ mod tests {
     #[test]
     fn accepts_only_layout_paths() {
         assert!(is_synced("vault.json"), "header");
-        for dir in ["pages", "snapshots", "devices"] {
+        for dir in ["pages", "snapshots", "devices", "relations"] {
             assert!(is_synced(&format!("{dir}/{ID}.wa")), "{dir} file");
         }
         let rejected = [
