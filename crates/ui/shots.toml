@@ -6,7 +6,8 @@
 # `/settings?backup=export|import` opens the plain-text backup dialog.
 # `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
 # `?sprint=running` shows a writing sprint 312 words in, `?sprint=over` its closing snackbar.
-# `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`.
+# `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`; the demo
+# also opens `/page/demo:<key>`. `?details` opens the details sheet on phones.
 
 [[shot]]
 name = "home-light-desktop"
@@ -772,3 +773,51 @@ name = "sprint-over-dark-desktop"
 route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=over"
 theme = "dark"
 viewport = "desktop"
+
+[[shot]]
+name = "appearances-light-desktop"
+route = "/page/demo:iris?details"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "appearances-light-phone"
+route = "/page/demo:iris?details"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "appearances-dark-desktop"
+route = "/page/demo:iris?details"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "appearances-dark-phone"
+route = "/page/demo:iris?details"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "names-light-desktop"
+route = "/wiki/names"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "names-light-phone"
+route = "/wiki/names"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "names-dark-desktop"
+route = "/wiki/names"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "names-dark-phone"
+route = "/wiki/names"
+theme = "dark"
+viewport = "phone"
