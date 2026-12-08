@@ -6,11 +6,10 @@ use std::collections::BTreeSet;
 use wa_api::{ApiError, Appearance, Appearances, Excerpt, LinkMentions, Linked, SaveBody, Spot};
 use wa_domain::{Page, PageId, find_links, find_mentions, link_spans, strip_comments};
 
-use crate::backlinks::{excerpt, names, points_at};
+use crate::backlinks::{names, points_at, shown};
 use crate::calls::pages;
 use crate::ctx::Ctx;
 use crate::state::{State, invalid};
-use crate::text::tail;
 use crate::tree;
 
 /// Characters of context kept before a spot, so the name shows in two short lines.
@@ -104,16 +103,19 @@ pub(crate) fn link(cx: &mut Ctx<'_>, call: &LinkMentions) -> Result<Linked, ApiE
     })
 }
 
-/// The line around `start..end` without comments, with little before it so the spot
-/// stays in view.
+/// The line around `start..end`, comments taken out of the whole text before any cut (so
+/// half a comment never shows), with little before the spot so it stays in view.
 pub(crate) fn spot_excerpt(state: &State, body: &str, start: usize, end: usize) -> Excerpt {
-    let mut shown = excerpt(state, body, start, end);
-    let before = uncommented(shown.before.trim_start_matches('…'));
-    shown.before = tail(&before, BEFORE);
-    uncommented(&shown.after)
-        .trim_end()
-        .clone_into(&mut shown.after);
-    shown
+    let earlier = uncommented(body.get(..start).unwrap_or_default());
+    let later = uncommented(body.get(end..).unwrap_or_default());
+    let line_start = earlier.rfind('\n').map_or(0, |at| at + 1);
+    let line_end = later.find('\n').unwrap_or(later.len());
+    let parts = [
+        earlier.get(line_start..).unwrap_or_default(),
+        body.get(start..end).unwrap_or_default(),
+        later.get(..line_end).unwrap_or_default(),
+    ];
+    shown(state, parts, BEFORE)
 }
 
 /// `text` without comments, and without the double spaces they leave.

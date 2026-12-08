@@ -215,3 +215,22 @@ fn harvest_finds_names_without_pages() {
         "a new page takes its name off"
     );
 }
+
+#[test]
+fn snippets_never_show_part_of_a_comment() {
+    let (mut ws, maren, _, three) = world();
+    let note = "private ".repeat(30);
+    let body = format!("Rain. %%{note}%% Maren waits. %%{note}%% She stays.");
+    write(&mut ws, &three, &body);
+    let found = ok(&mut ws, "page.appearances", json!({"id": maren}));
+    let spot = &found[1]["spots"][0]["excerpt"];
+    assert_eq!(spot["found"], "Maren", "the mention");
+    assert_eq!(
+        spot["before"], "Rain. ",
+        "a comment ending in the window is gone"
+    );
+    assert_eq!(
+        spot["after"], " waits. She stays.",
+        "a comment running past the window is gone"
+    );
+}
