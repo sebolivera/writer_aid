@@ -7,7 +7,7 @@ use leptos::prelude::{
     IntoView, Memo, OnAttribute, PropAttribute, RwSignal, With, WithUntracked, component,
     event_target_value, view,
 };
-use wa_domain::{CalendarDate, StoryCalendar, StoryDate, StoryMoment};
+use wa_domain::{CalendarDate, StoryCalendar, StoryDate, StoryMoment, from_plain_day, plain_day};
 
 use super::super::super::session::PageState;
 use super::change;
@@ -182,13 +182,14 @@ fn PlainDay(state: PageState, end: End, moment: Memo<Option<StoryMoment>>) -> im
         moment.with(|shown| {
             shown
                 .as_ref()
-                .map_or_default(|m| m.day.saturating_add(1).to_string())
+                .map_or_default(|m| plain_day(m.day).to_string())
         })
     };
     let on_day = move |event| {
-        if let Ok(number) = event_target_value(&event).trim().parse::<i64>() {
+        let typed = event_target_value(&event).trim().parse::<i64>().ok();
+        if let Some(number) = typed.and_then(from_plain_day) {
             set(app, state, end, false, |at| {
-                at.day = number.saturating_sub(1);
+                at.day = number;
             });
         }
     };

@@ -59,6 +59,21 @@ pub struct CalendarDate {
     pub day: u32,
 }
 
+/// The number a day reads as without months: day 0 is "Day 1", day -1 "Day -1"; there is
+/// no "Day 0", as there is no year 0.
+pub const fn plain_day(day: i64) -> i64 {
+    if day >= 0 { day.saturating_add(1) } else { day }
+}
+
+/// The day number "Day `shown`" stands for; `None` for 0, which no day reads as.
+pub const fn from_plain_day(shown: i64) -> Option<i64> {
+    match shown {
+        0 => None,
+        1.. => Some(shown - 1),
+        _ => Some(shown),
+    }
+}
+
 const fn first_year() -> i64 {
     1
 }
@@ -179,7 +194,7 @@ impl StoryCalendar {
     /// How day number `day` reads: "Moonday 14 Thaw, Year 312" or, without months, "Day 15".
     pub fn day_name(&self, day: i64) -> String {
         let Some(date) = self.date(day) else {
-            return format!("Day {}", day.saturating_add(1));
+            return format!("Day {}", plain_day(day));
         };
         let named = format!(
             "{} {}, {}",

@@ -24,6 +24,7 @@ mod words;
 
 pub use calendar::{
     CalendarDate, MAX_DAY, MAX_MONTH_DAYS, MAX_MONTHS, MAX_WEEKDAYS, Month, StoryCalendar,
+    from_plain_day, plain_day,
 };
 pub use device::{BridgeNote, DeviceState, LastOpen, WeekSummary, latest_bridge, week_summary};
 pub use export::{

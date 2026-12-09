@@ -45,7 +45,7 @@ pub use settings::{
 };
 pub use story::{
     AgeAt, CalendarView, GetCalendar, GetLens, GetTimeline, Lens, Neighbor, OtherCalendar,
-    SetCalendar, Timeline, TimelineEntry,
+    SetCalendar, Timeline, TimelineEntry, UseCalendar,
 };
 pub use sync::{
     ConnectFolder, DisconnectRemote, DropboxBegin, DropboxFinish, DropboxPending, DropboxStart,

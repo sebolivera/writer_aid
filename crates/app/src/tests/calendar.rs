@@ -1,6 +1,6 @@
 //! The story calendar edited on two devices at once: one is used, the other is kept.
 
-use wa_api::{GetCalendar, SetCalendar};
+use wa_api::{GetCalendar, SetCalendar, TrashPage};
 use wa_domain::StoryCalendar;
 
 use super::Device;
@@ -52,4 +52,24 @@ fn a_calendar_changed_on_two_devices_keeps_both_versions() {
         chosen, kept.calendar,
         "picking the other version reaches every device"
     );
+}
+
+#[test]
+fn calendars_made_offline_on_two_devices_settle_on_the_older_one() {
+    let cloud = Cloud::default();
+    let (laptop, phone) = pair(&cloud);
+    let demo = laptop.ask(&GetCalendar).unwrap().page.unwrap();
+    laptop.ask(&TrashPage { id: demo }).unwrap();
+    settle(&[&laptop, &phone]);
+    assert_eq!(phone.ask(&GetCalendar).unwrap().page, None, "none in use");
+    let first = edit(&laptop, |calendar| calendar.first_year = 1);
+    phone.manager.clock.advance(5_000);
+    let later = edit(&phone, |calendar| calendar.first_year = 500);
+    settle(&[&laptop, &phone]);
+    for device in [&laptop, &phone] {
+        let view = device.ask(&GetCalendar).unwrap();
+        assert_eq!(view.calendar, first, "the older one, on every device");
+        let others: Vec<&StoryCalendar> = view.others.iter().map(|o| &o.calendar).collect();
+        assert_eq!(others, [&later], "the newer one is offered");
+    }
 }

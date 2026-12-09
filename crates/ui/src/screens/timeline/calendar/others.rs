@@ -2,11 +2,10 @@
 //! the writer uses one, or throws it away. None is ever dropped silently.
 
 use leptos::prelude::{
-    AddAnyAttr, ClassAttribute, CollectView, ElementChild, GetUntracked, IntoView, With, component,
-    view,
+    AddAnyAttr, ClassAttribute, CollectView, ElementChild, IntoView, With, component, view,
 };
 use leptos::task::spawn_local;
-use wa_api::{OtherCalendar, SetCalendar, TrashPage};
+use wa_api::{OtherCalendar, TrashPage, UseCalendar};
 use wa_domain::{PageId, StoryCalendar};
 
 use super::{Editing, load};
@@ -31,7 +30,7 @@ pub fn Others(
         (!others.is_empty()).then(|| {
             view! {
                 <Card variant=CardStyle::Outlined title="Another version of the calendar" icon="sync_problem"
-                    subtitle="Two devices changed it at once. Yours is in use; keep whichever you like.">
+                    subtitle="Kept when two devices changed it at once, or brought by an import or a restore. Nothing changes until you choose.">
                     <div class="wa-calendar__others">
                         {others.into_iter().map(|other| version(app, editing, other)).collect_view()}
                     </div>
@@ -54,7 +53,7 @@ pub fn summary(calendar: &StoryCalendar) -> String {
 fn version(app: AppState, editing: Editing, other: OtherCalendar) -> impl IntoView {
     let OtherCalendar { page, calendar } = other;
     let line = summary(&calendar);
-    let take = move |_| use_it(app, editing, page, calendar.clone());
+    let take = move |_| use_it(app, editing, page);
     let discard = move |_| throw_away(app, editing, page);
     view! {
         <div class="wa-calendar__other">
@@ -67,19 +66,17 @@ fn version(app: AppState, editing: Editing, other: OtherCalendar) -> impl IntoVi
     }
 }
 
-/// Puts this version in use, then moves its own page to the trash: it is no longer needed.
-fn use_it(app: AppState, editing: Editing, page: PageId, calendar: StoryCalendar) {
-    let base = editing.base.get_untracked();
+/// Puts this version in use; the one it replaces stays as another version.
+fn use_it(app: AppState, editing: Editing, page: PageId) {
     spawn_local(async move {
-        if let Err(error) = app.call(&SetCalendar { calendar, base }).await {
-            app.toasts.error(&error);
-            return;
-        }
-        match app.call(&TrashPage { id: page }).await {
-            Ok(()) => app.toasts.show("That version is in use now."),
+        match app.call(&UseCalendar { page }).await {
+            Ok(view) => {
+                editing.show(view);
+                app.toasts
+                    .show("That version is in use. The one it replaced is kept below.");
+            },
             Err(error) => app.toasts.error(&error),
         }
-        load(app, editing);
     });
 }
 

@@ -52,6 +52,19 @@ impl Call for SetCalendar {
     type Reply = CalendarView;
 }
 
+/// Puts another version of the calendar in use: only ever the writer's explicit choice.
+/// The calendar it replaces is kept as another version.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UseCalendar {
+    /// The page of that other version.
+    pub page: PageId,
+}
+
+impl Call for UseCalendar {
+    const NAME: &'static str = "calendar.use";
+    type Reply = CalendarView;
+}
+
 /// One dated page on the timeline.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TimelineEntry {

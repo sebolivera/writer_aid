@@ -53,10 +53,11 @@ pub(crate) fn restore(cx: &mut Ctx<'_>, id: PageId) -> Result<(), ApiError> {
     let Some(when) = cx.state.page(id)?.meta.trashed else {
         return Ok(());
     };
-    for member in tree::subtree(cx.state, id, |page| page.meta.trashed == Some(when)) {
+    let members = tree::subtree(cx.state, id, |page| page.meta.trashed == Some(when));
+    for &member in &members {
         set_trashed(cx, member, None)?;
     }
-    Ok(())
+    super::story::demote(cx, &members)
 }
 
 /// Deletes a trashed page for good, with the trashed pages below it; tombstones remain.

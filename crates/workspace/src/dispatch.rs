@@ -6,8 +6,8 @@ use wa_api::{
     ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetCalendar, GetLens, GetPage,
     GetTimeline, ImportFiles, ListInbox, ListSnapshots, LooseEnds, MovePage, PurgePage,
     RefreshPage, Request, RestorePage, RestoreSnapshot, SaveBody, SaveMeta, SearchText,
-    SearchTitles, SetBridge, SetCalendar, SetLastOpen, TakeSnapshot, TrashPage, WeekStats, Wiki,
-    WordTotal, decode_args, encode_reply,
+    SearchTitles, SetBridge, SetCalendar, SetLastOpen, TakeSnapshot, TrashPage, UseCalendar,
+    WeekStats, Wiki, WordTotal, decode_args, encode_reply,
 };
 
 use crate::calls::{backup, find, history, inbox, organize, pages, progress, story};
@@ -60,8 +60,16 @@ pub(crate) fn handle(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiEr
             backup::export(cx.state, &c.scope, cx.now)
         }),
         ImportFiles::NAME => run(request, |c: ImportFiles| backup::import(cx, &c)),
+        _ => story_call(cx, request),
+    }
+}
+
+/// Answers the calendar, timeline and lens calls.
+fn story_call(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
+    match request.name.as_str() {
         GetCalendar::NAME => run(request, |GetCalendar| Ok(story::get(cx.state))),
         SetCalendar::NAME => run(request, |c: SetCalendar| story::set(cx, c)),
+        UseCalendar::NAME => run(request, |c: UseCalendar| story::use_version(cx, c.page)),
         GetTimeline::NAME => run(request, |GetTimeline| Ok(story::timeline(cx.state))),
         GetLens::NAME => run(request, |c: GetLens| story::lens(cx.state, c.id)),
         other => Err(ApiError::UnknownCall(other.to_owned())),

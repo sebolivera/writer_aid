@@ -19,10 +19,15 @@
   - **Two devices:** the calendar page is an ordinary page, so it has lineage
     ([ADR 0013](0013-page-lineage.md)): edits on two devices give a conflict copy, never a
     silent loss. `calendar.set` also carries the calendar it was edited from; if the page
-    holds another one, that one is kept as a copy first. Two devices that each create the
-    calendar give two pages. The calendar in use is the live one that is not a copy, then
-    the lowest id, the same on every device. The others are shown on the calendar screen
-    to use or discard (trash).
+    holds another one, that one is kept as a copy first.
+  - **The calendar in use never changes on its own.** It is the live calendar page that is
+    not another version (tag `conflict`), the oldest `created` first, then the lowest id:
+    the same on every device, and a newer arrival never wins. Imported calendar pages and
+    a calendar page restored while another could be in use are tagged as other versions.
+    With only other versions live, none is in use (plain days) and none is promoted. Only
+    `calendar.use`, the writer's choice, switches it, and it keeps the replaced calendar
+    on the chosen version's page. Limit: two devices that each create the first calendar
+    offline settle on the older one, so the newer device switches once, and shows the other.
   - **Additive** ([ADR 0014](0014-vault-format-2.md)): two optional keys of `PageMeta` and
     two new structs with `extra`. No new format, no new folder, no new file. The kind key
     `calendar` is forever. The plain-text backup writes both keys among the metadata's

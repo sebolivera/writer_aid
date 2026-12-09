@@ -31,7 +31,7 @@ flowchart TD
 | `Workspace::open(loaded, me, device_name, store)` | Unlock: index what the vault held (`Loaded`) |
 | `Workspace::create_new(me, device_name, store, now)` | New vault: starter templates, "My Book" › "Chapter 1" › "Scene 1" |
 | `Workspace::demo(store, now)`, `demo_page_id(key)` | Feature `demo`: `fixtures/demo/demo.json` with stable FNV-1a ids |
-| `Workspace::handle(request, now)` | Answer one call (35 names, see `dispatch.rs`) |
+| `Workspace::handle(request, now)` | Answer one call (36 names, see `dispatch.rs`) |
 | `add_conflict_copy(id, version, now)` | Keeps a version as page `id` after the original, tagged `conflict`; false if `id` was ever used |
 | `is_copy_of`, `take_copies()` | Whether a copy still holds a version; copies made by saves |
 | `bury(id, now)` | Writes the tombstone again for a purged page that came back |
@@ -76,8 +76,9 @@ flowchart TD
   same. No clocks, nothing remembered. `is_copy_of` says when a copy counts; retries reuse it.
 - Ties: siblings sharing a rank (left by sync) are re-ranked by `tree::untie` before a page is
   placed after/before one of them (`page.create`, `page.move`, conflict copies); `ties.rs` tests it.
-- Story time (`calls/story.rs`, `story/timeline.rs`, `story/lens.rs`): the calendar is the live
-  page of kind `calendar` that is not a copy, lowest id first; the rest are `others`.
+- Story time (`calls/story.rs`, `story/timeline.rs`, `story/lens.rs`): the calendar in use is the live
+  calendar page not tagged `conflict`, oldest `created`, then lowest id; imports and restores are
+  tagged (`demote`); only `calendar.use` switches it, keeping the replaced one.
   `calendar.set` makes that page on first save and keeps a calendar it was not edited from
   as a copy. Timeline: binder pages with a date by start, untimed first, then binder order;
   undated scenes after. The lens ages only bible pages the page links to.

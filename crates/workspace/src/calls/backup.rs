@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use wa_api::saving::CONFLICT_TAG;
 use wa_api::{ApiError, ExportedFiles, ImportFiles, ImportReport};
 use wa_domain::{
     BackupOptions, Behavior, EXPORT_FORMAT, ExportScope, FieldValue, MANIFEST_FILE, Page, PageId,
@@ -57,6 +58,12 @@ pub(crate) fn import(cx: &mut Ctx<'_>, call: &ImportFiles) -> Result<ImportRepor
     let (mut pages, mut snapshots) = rebind(read, &ids, &snapshot_ids);
     drop_dangling(cx.state, &mut pages, &mut snapshots);
     let first = place(cx.state, &mut pages, call.parent);
+    let calendars = pages
+        .iter_mut()
+        .filter(|page| super::story::is_calendar(page));
+    for page in calendars.filter(|page| !page.meta.tags.iter().any(|tag| tag == CONFLICT_TAG)) {
+        page.meta.tags.push(CONFLICT_TAG.to_owned());
+    }
     let report = ImportReport {
         pages: count(pages.len()),
         snapshots: count(snapshots.len()),

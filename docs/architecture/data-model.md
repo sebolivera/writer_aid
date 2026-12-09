@@ -142,7 +142,7 @@ A story date is a day number (day 0: first day of the first year) with an option
 a range: `meta.story_date` on any page. The **story calendar** is one page of kind `calendar`
 (made on first save, hidden from the wiki) whose `meta.calendar` names months, weekdays and
 years; dates only read through it, so editing it never moves a date. Being a page, it gets
-lineage and conflict copies; the one in use is the live non-copy with the lowest id
+lineage and conflict copies; the one in use is the oldest live non-copy and only the writer switches it
 ([ADR 0017](../adr/0017-story-dates-and-calendar.md)).
 
 ## Forward compatibility

@@ -21,6 +21,7 @@ mod props;
 mod purge_snapshots;
 mod stale;
 mod story;
+mod story_versions;
 mod ties;
 
 use serde_json::{Value, json};

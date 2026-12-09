@@ -1,6 +1,6 @@
 use proptest::prelude::{Just, Strategy, any, prop, prop_assert, prop_assert_eq, proptest};
 
-use super::{CalendarDate, MAX_DAY, Month, StoryCalendar};
+use super::{CalendarDate, MAX_DAY, Month, StoryCalendar, from_plain_day, plain_day};
 use crate::page::Extra;
 
 fn month(name: &str, days: u32) -> Month {
@@ -70,10 +70,23 @@ proptest! {
     }
 
     #[test]
+    fn a_plain_day_number_comes_back_from_how_it_reads(day in -MAX_DAY..=MAX_DAY) {
+        prop_assert_eq!(from_plain_day(plain_day(day)), Some(day));
+    }
+
+    #[test]
     fn plain_days_never_fail(day in any::<i64>()) {
         let name = StoryCalendar::default().day_name(day);
         prop_assert!(name.starts_with("Day "));
     }
+}
+
+#[test]
+fn plain_days_skip_day_zero() {
+    let plain = StoryCalendar::default();
+    let names: Vec<String> = [-2, -1, 0, 1].map(|day| plain.day_name(day)).into();
+    assert_eq!(names, ["Day -2", "Day -1", "Day 1", "Day 2"]);
+    assert_eq!(from_plain_day(0), None, "no day reads Day 0");
 }
 
 #[test]
