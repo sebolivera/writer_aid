@@ -14,6 +14,7 @@ mod ctx;
 mod demo;
 mod dispatch;
 mod hooks;
+mod relations;
 mod seed;
 mod state;
 mod store;
@@ -27,5 +28,6 @@ mod tests;
 #[cfg(feature = "demo")]
 pub use demo::demo_page_id;
 pub use hooks::is_copy_of;
+pub use relations::Relations;
 pub use store::{MemoryStore, Store, StoreError};
 pub use workspace::{Loaded, Workspace};

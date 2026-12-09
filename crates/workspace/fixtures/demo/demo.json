@@ -616,5 +616,31 @@
     "fog as a form of memory loss?",
     "a glass that remembers rain it hasn't seen yet",
     "Maren hums when she lies. use it."
+  ],
+  "relations": [
+    {
+      "key": "maren_iris",
+      "from": "maren",
+      "to": "iris",
+      "label": "mentor of",
+      "back": "apprentice to",
+      "note": "Maren teaches the rules and hides the reasons."
+    },
+    {
+      "key": "corvin_iris",
+      "from": "corvin",
+      "to": "iris",
+      "label": "friend of",
+      "back": "friend of",
+      "note": ""
+    },
+    {
+      "key": "thessaly_maren",
+      "from": "thessaly",
+      "to": "maren",
+      "label": "former teacher of",
+      "back": "former student of",
+      "note": "They have not spoken since the flood year."
+    }
   ]
 }

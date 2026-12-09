@@ -28,7 +28,7 @@ flowchart LR
 | `engine/plan.rs` | The table deciding between two versions |
 | `engine/steps.rs`, `engine/merge.rs` | Transfers; objects both sides hold |
 | `engine/header.rs`, `engine/shadow.rs` | `vault.json`, first and last; sync-tool conflict files |
-| `layout.rs` | Which paths sync; mapping `*.sync-conflict-*` / `(conflicted copy)` names back |
+| `layout.rs` | Which paths sync (`DIRS`); mapping `*.sync-conflict-*` / `(conflicted copy)` names back |
 | `local.rs`, `state.rs` | Working-copy access; the persisted three-way base |
 | `remote.rs`, `error.rs` | `Remote`, `RemoteEntry`, `Expect`; `SyncError` (alias `RemoteError`, names files, never their folders) |
 | `versioned.rs` | `Versioned`, `FORMAT_DIR`: the place seen through this format's folder `v2/`; `other_folder`/`other_header`: the one rule for other formats |
@@ -59,7 +59,8 @@ flowchart LR
 - `FolderRemote` never creates its root. Every name of a path it touches passes
   `fsx::plain_name` (stricter on Windows). Tests that make files unreadable by mode are `cfg(unix)`.
 - **Never overwrite blindly.** Every `put` carries an `Expect`; every `delete` a revision.
-- Only layout paths sync (`vault.json`, `pages|snapshots|devices/<id>.wa`); the rest is ignored.
+- Only layout paths sync (`vault.json`, `pages|snapshots|devices|relations/<id>.wa`); the rest
+  is ignored. Builds 0.3.0 and older do not know `relations/` and so ignore it (ADR 0018).
 - Two headers that both changed are merged by the sink; neither passphrase is dropped.
 - A sink that answers `Conflict` leaves that path for a later round.
 - A file one side cannot read or write (`RemoteEntry::unreadable`, `Io` naming it,

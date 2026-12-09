@@ -15,6 +15,7 @@ Code: [`crates/vault`](../../crates/vault/AGENTS.md); every vector below is a te
 | `pages/<id>.wa` | one page (`PageRecord`) | the device editing that page |
 | `snapshots/<id>.wa` | one `SnapshotRecord`: a snapshot, or its marker once its page is purged | the device that took it; the marker: any device that purged the page ([ADR 0016](../adr/0016-snapshot-tombstones.md)) |
 | `devices/<id>.wa` | one `DeviceState` | that device only |
+| `relations/<id>.wa` | one `RelationRecord`: a relationship between two pages, or its marker | any device, like pages ([ADR 0018](../adr/0018-relationship-records.md)); builds 0.3.0 and older never list this folder |
 
 `<id>` is the 26-character text form of a 128-bit random id. Any other name (temp
 `*.tmp-write`, conflict copies, stray files) is ignored by listing. Secrets sealed with
@@ -44,7 +45,7 @@ phrase *is* the vault key (BIP39: 256-bit entropy, checksum = first byte of SHA-
 | Offset | Bytes | Field |
 |---|---|---|
 | 0 | 4 | magic `WAV2` (`57 41 56 32`) |
-| 4 | 1 | kind: 1 page, 2 snapshot, 3 device, 4 secret |
+| 4 | 1 | kind: 1 page, 2 snapshot, 3 device, 4 secret, 5 relationship |
 | 5 | 16 | vault id |
 | 21 | 16 | object id (all zero for secrets) |
 | 37 | 24 | nonce, random per write |

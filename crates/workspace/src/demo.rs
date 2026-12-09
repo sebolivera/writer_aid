@@ -1,9 +1,10 @@
 //! The synthetic demo world (feature `demo`): `fixtures/demo/demo.json` with stable ids.
 
 mod fixture;
+mod relations;
 
 use wa_api::ApiError;
-use wa_domain::{DeviceId, DeviceState, Id, Page, PageId, Timestamp};
+use wa_domain::{DeviceId, DeviceState, Id, Page, PageId, Relation, Timestamp};
 
 use crate::ctx::Ctx;
 
@@ -40,24 +41,27 @@ pub(crate) struct Demo {
     pub(crate) pages: Vec<Page>,
     /// This device's state and the second, fake device's.
     pub(crate) devices: Vec<DeviceState>,
+    /// Relationships between the characters.
+    pub(crate) relations: Vec<Relation>,
 }
 
 /// Builds the demo world as it stands at `now`.
 pub(crate) fn build(now: Timestamp) -> Result<Demo, ApiError> {
-    fixture::build(now)
+    let mut demo = fixture::build(now)?;
+    demo.relations = relations::build(now)?;
+    Ok(demo)
 }
 
-/// Writes every demo page and device state through the store.
-pub(crate) fn write(
-    cx: &mut Ctx<'_>,
-    pages: Vec<Page>,
-    devices: Vec<DeviceState>,
-) -> Result<(), ApiError> {
-    for page in pages {
+/// Writes every demo page, device state and relationship through the store.
+pub(crate) fn write(cx: &mut Ctx<'_>, demo: Demo) -> Result<(), ApiError> {
+    for page in demo.pages {
         cx.put_page(page)?;
     }
-    for device in devices {
+    for device in demo.devices {
         cx.put_device(device)?;
+    }
+    for relation in demo.relations {
+        cx.put_relation(relation)?;
     }
     Ok(())
 }

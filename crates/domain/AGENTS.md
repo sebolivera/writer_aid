@@ -24,6 +24,7 @@ has `extra`, and `tests/round_trip.rs` covers every type.
 | `mentions.rs` | `find_mentions` (names as plain text), `link_spans` (turn them into id links) |
 | `names.rs`, `names/` | `harvest_names`: recurring capitalised names (`scan` reads runs, `stop` the EN/FR stop lists) |
 | `device.rs`, `stats.rs` | `DeviceState`, `latest_bridge`, `week_summary` |
+| `relation.rs` | `Relation` (two pages, a label each way, note, reserved `start`/`end` story days), `RelationRecord` (`state` live or gone), `RelationTombstone`, `RELATION_PAIRS` ([ADR 0018](../../docs/adr/0018-relationship-records.md)) |
 | `snapshot.rs` | `Snapshot`; `SnapshotRecord` (live without `state`, or `"state": "gone"`), `SnapshotTombstone` ([ADR 0016](../../docs/adr/0016-snapshot-tombstones.md)) |
 | `starter.rs` | `starter_templates`: the nine built-in template pages (tests in `starter/tests.rs`) |
 | `export.rs`, `export/` | `export_markdown`, `export_backup` (`tree` scopes, `paths`, `front`, `snapshots`, `manifest`, `data`, `yaml`) and `compile_manuscript` |

@@ -5,7 +5,7 @@
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use wa_domain::{DeviceState, Id, PageId, PageRecord, SnapshotRecord};
+use wa_domain::{DeviceState, Id, PageRecord, RelationRecord, SnapshotRecord};
 use wa_sync::content_hash;
 use wa_sync::lineage::{KEY, Lineage};
 use wa_vault::{ObjectKind, Vault};
@@ -49,7 +49,7 @@ impl Object {
 
     /// The id of copy number `attempt` of a version of this object, the same on every
     /// device. A later number is used once the copies before it no longer hold it.
-    pub(crate) fn copy_id(self, version: &Lineage, attempt: u32) -> Option<PageId> {
+    pub(crate) fn copy_id<K>(self, version: &Lineage, attempt: u32) -> Option<Id<K>> {
         let (folder, name) = self.parts();
         let mut named = format!("copy {folder}/{name} {}", version.content());
         if attempt > 0 {
@@ -61,7 +61,7 @@ impl Object {
             let hex = core::str::from_utf8(pair).ok()?;
             *byte = u8::from_str_radix(hex, 16).ok()?;
         }
-        Some(PageId::from_bytes(bytes))
+        Some(Id::from_bytes(bytes))
     }
 }
 
@@ -172,11 +172,28 @@ pub(crate) fn load_all(vault: &Vault) -> Result<All, AppError> {
             fits
         },
     )?;
+    relations(vault, &mut read, &mut loaded)?;
     Ok(All {
         loaded,
         lineages: read.lineages,
         skipped: read.skipped,
     })
+}
+
+/// Reads every relationship file; markers are left out (ADR 0018).
+fn relations(vault: &Vault, read: &mut Progress, loaded: &mut Loaded) -> Result<(), AppError> {
+    each(
+        vault,
+        ObjectKind::Relation,
+        read,
+        |record: RelationRecord, id| {
+            let fits = record.id().as_bytes() == id;
+            if let (true, RelationRecord::Live(relation)) = (fits, record) {
+                loaded.relations.push(*relation);
+            }
+            fits
+        },
+    )
 }
 
 /// What [`each`] collects beside the records.

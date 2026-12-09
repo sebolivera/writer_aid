@@ -21,7 +21,8 @@ fn keep_again(device: &Device, sealed: &[u8]) -> Result<(PageId, bool), AppError
     let mut inner = device.manager.lock();
     let open = inner.session.unlocked_mut().unwrap();
     let kept = keep(open, &device.manager.paths, (object, sealed, sealed), now)?;
-    Ok(kept.unwrap())
+    let (copy, new) = kept.unwrap();
+    Ok((PageId::from_bytes(copy.id), new))
 }
 
 #[test]

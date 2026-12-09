@@ -184,14 +184,14 @@ fn debug_output_never_shows_writing() {
     assert!(shown.contains("pages: 12"), "counts only: {shown}");
     let empty = format!("{:?}", Loaded::default());
     assert_eq!(
-        empty, "Loaded { pages: 0, tombstones: 0, snapshots: 0, devices: 0 }",
+        empty, "Loaded { pages: 0, tombstones: 0, snapshots: 0, devices: 0, relations: 0 }",
         "counts"
     );
     assert_eq!(
         format!("{:?}", MemoryStore::default())
             .matches(": 0")
             .count(),
-        7,
+        10,
         "all empty"
     );
 }

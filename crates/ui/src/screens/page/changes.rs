@@ -1,5 +1,6 @@
-//! Counters of changes made on this device, so the binder, the wiki and the snapshot lists
-//! reload after the writing screens save, create, move, trash or snapshot something.
+//! Counters of changes made on this device, so the binder, the wiki, the snapshot and
+//! relationship lists reload after the writing screens save, create, move, trash, snapshot
+//! or relate something.
 //!
 //! They live outside every component: the binder pane and the page screen are siblings.
 
@@ -9,6 +10,7 @@ use wa_domain::{PageId, Status};
 thread_local! {
     static PAGES: ArcRwSignal<u64> = ArcRwSignal::new(0);
     static SNAPSHOTS: ArcRwSignal<u64> = ArcRwSignal::new(0);
+    static RELATIONS: ArcRwSignal<u64> = ArcRwSignal::new(0);
     static STATUS: ArcRwSignal<Option<(PageId, Status)>> = ArcRwSignal::new(None);
 }
 
@@ -30,6 +32,16 @@ pub fn bump_snapshots() {
 /// The snapshot change count (tracked).
 pub fn track_snapshots() -> u64 {
     SNAPSHOTS.with(Get::get)
+}
+
+/// Says that relationships were added, changed or removed.
+pub fn bump_relations() {
+    RELATIONS.with(|count| count.update(|count| *count = count.wrapping_add(1)));
+}
+
+/// The relationship change count (tracked).
+pub fn track_relations() -> u64 {
+    RELATIONS.with(Get::get)
 }
 
 /// Asks the page screen to set the status of the page it shows (so its own copy of the

@@ -2,7 +2,7 @@
 
 | Item | Note |
 |---|---|
-| Story dates, timeline, relationships, scene lens | Needs dated scenes first |
+| Story dates, timeline, scene lens | Needs dated scenes first |
 | Continuity lint | Dangling links, undated scenes, "mentioned after death" |
 | Read & mark | Paginated reading view with a revision queue |
 | Two hats | Draft/Edit toggle |

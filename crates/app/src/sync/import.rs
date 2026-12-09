@@ -7,8 +7,8 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use wa_domain::{PageRecord, Timestamp};
-use wa_vault::fsx;
+use wa_domain::{Id, PageRecord, RelationRecord, Timestamp};
+use wa_vault::{ObjectKind, fsx};
 
 use super::keep::{self, Version};
 use crate::error::AppError;
@@ -43,6 +43,9 @@ pub(crate) fn import_kept(inner: &mut Inner, paths: &Paths, now: Timestamp) {
     if let Err(err) = open.workspace.purge_leftover_snapshots(now) {
         log::warn!("snapshots of purged pages wait for the next round: {err}");
     }
+    if let Err(err) = open.workspace.relations().sweep(now) {
+        log::warn!("relationships of purged pages wait for the next round: {err}");
+    }
     if open.workspace.store().pending() != pending {
         inner.sync.last_write = Some(now);
     }
@@ -75,8 +78,8 @@ fn object(file: &Path) -> Option<Object> {
 
 /// Imports one file, then removes it; false if it is unreadable and stays.
 ///
-/// Nothing is decided against a version this app does not understand. A version that the one in the vault is built on adds nothing. A tombstone buries a live
-/// page, which is kept as a copy unless the tombstone is built on it.
+/// Nothing is decided against a version this app does not understand. A version that the one in the vault is built on adds nothing. A marker buries a live
+/// page or relationship, which is kept as a copy unless the marker is built on it.
 fn import(
     open: &mut Unlocked,
     paths: &Paths,
@@ -96,12 +99,12 @@ fn import(
     if matches!(held, Version::Unknown) {
         return Ok(false);
     }
-    if let Version::Page(PageRecord::Gone(gone)) = &version {
-        if matches!(held, Version::Page(PageRecord::Live(_))) {
+    if is_marker(&version) {
+        if is_live(&held) {
             if !holds.is_some_and(|holds| lineage.covers(&holds)) {
                 keep::keep(open, paths, (object, here, &sealed), now)?;
             }
-            open.workspace.bury(gone.id, now)?;
+            bury(open, object, now)?;
         }
     } else if !holds
         .is_some_and(|holds| holds.covers(&lineage) || holds.content() == lineage.content())
@@ -110,4 +113,34 @@ fn import(
     }
     fsx::remove_optional(file)?;
     Ok(true)
+}
+
+/// Whether `version` is the marker of a purged page or a removed relationship.
+const fn is_marker(version: &Version) -> bool {
+    matches!(
+        version,
+        Version::Page(PageRecord::Gone(_)) | Version::Relation(RelationRecord::Gone(_))
+    )
+}
+
+/// Whether `version` is a live page or relationship.
+const fn is_live(version: &Version) -> bool {
+    matches!(
+        version,
+        Version::Page(PageRecord::Live(_)) | Version::Relation(RelationRecord::Live(_))
+    )
+}
+
+/// Writes the marker of `object` again over the live version that came back.
+fn bury(open: &mut Unlocked, object: Object, now: Timestamp) -> Result<(), AppError> {
+    match object.kind {
+        ObjectKind::Relation => open
+            .workspace
+            .relations()
+            .bury(Id::from_bytes(object.id), now)?,
+        ObjectKind::Page | ObjectKind::Snapshot | ObjectKind::Device | ObjectKind::Secret => {
+            open.workspace.bury(Id::from_bytes(object.id), now)?;
+        },
+    }
+    Ok(())
 }

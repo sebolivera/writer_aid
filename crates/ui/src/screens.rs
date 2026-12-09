@@ -9,6 +9,7 @@ pub mod desk;
 pub mod gallery;
 pub mod inbox;
 pub mod page;
+pub mod relations;
 pub mod search;
 pub mod settings;
 pub mod unlock;
