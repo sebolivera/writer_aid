@@ -63,7 +63,7 @@ Passphrase and recovery-word fields use `autocomplete="off"`; keys, codes and pa
 ## Demo, build, screenshots
 
 - `cargo xtask demo` (port 8080) or `cargo xtask shots [--only NAME]` (list in `shots.toml`).
-  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?dropbox=builtin`, `?sprint=running|over`, `?theme=light|dark`; any passphrase unlocks;
+  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?dropbox=builtin`, `?sprint=running|over`, `?lens` (edit lens on a page), `?theme=light|dark`; any passphrase unlocks;
   sync is a fake Dropbox "synced 2 minutes ago"; `export.to_folder` and `import.from_folder` are
   Unsupported; `/settings?backup=export|import` opens the backup dialog (`settings/backup.rs`,
   also opened from the binder row menu; hidden on Android).

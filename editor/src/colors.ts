@@ -21,6 +21,16 @@ export const onPrimaryContainer = "var(--md-sys-color-on-primary-container, High
 export const tertiaryContainer = "var(--md-sys-color-tertiary-container, Mark)";
 /** Links to missing pages. */
 export const error = "var(--md-sys-color-error, ActiveText)";
+/** Edit lens: medium sentences, filter-word underlines. */
+export const secondary = "var(--md-sys-color-secondary, GrayText)";
+/** Edit lens: filter-word tint. */
+export const secondaryContainer = "var(--md-sys-color-secondary-container, Canvas)";
+/** Edit lens: long sentences, repeated-word underlines. */
+export const tertiary = "var(--md-sys-color-tertiary, LinkText)";
+/** Text on {@link tertiaryContainer}. */
+export const onTertiaryContainer = "var(--md-sys-color-on-tertiary-container, MarkText)";
+/** Edit lens: short sentences. */
+export const outline = "var(--md-sys-color-outline, GrayText)";
 /** Hairlines around tooltips and panels. */
 export const outlineVariant = "var(--md-sys-color-outline-variant, GrayText)";
 

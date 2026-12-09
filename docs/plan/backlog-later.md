@@ -5,7 +5,6 @@
 | Story dates, timeline, relationships, scene lens | Needs dated scenes first |
 | Continuity lint | Dangling links, undated scenes, "mentioned after death" |
 | Read & mark | Paginated reading view with a revision queue |
-| Edit lens | Repeated words, filter words, sentence-length bars (offline) |
 | Two hats | Draft/Edit toggle |
 | Setup/payoff ledger | Chekhov's guns not yet fired |
 | Interview mode | Fill a sheet one question per screen |

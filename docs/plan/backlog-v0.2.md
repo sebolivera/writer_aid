@@ -24,3 +24,4 @@
 | WB-25 | ✓ Shared Writer Aid Dropbox app (WX-10, WX-12 Dropbox part): build-time `WA_DROPBOX_APP_KEY`, "Use my own Dropbox app" kept; [guide](../guides/dropbox-setup.md) | Friends sync without creating a Dropbox app |
 | WB-26 | ✓ Writing sprints: 10/15/25/45 minutes from the page menu, time left and net words beside the word count, pause and stop, "Sprint over" with Again; memory only, a lock ends it (`stats.words`) | Focused bursts with a visible word delta |
 | WB-30 | ✓ Mentions & appearances: a wiki page's details list the scenes naming it (links, title, aliases; possessives, French elisions), with Link and Link all; name harvester at `/wiki/names` with Create page and Ignore (memory only) | Spot unlinked names; stub pages in one tap |
+| WB-31 | ✓ Edit lens (page menu, Ctrl+Shift+E): repeated words, filter words, sentence-length bars and a summary line; English and French lists, guessed per page or set per device | See weak spots while revising, offline |
