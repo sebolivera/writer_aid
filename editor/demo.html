@@ -89,6 +89,8 @@
   <label><input type="checkbox" id="focusMode"> Focus</label>
   <label><input type="checkbox" id="typewriter"> Typewriter</label>
   <label>Typography <select id="smart"><option value="en">English</option><option value="fr">French</option><option value="none">None</option></select></label>
+  <label><input type="checkbox" id="lens"> Edit lens</label>
+  <label>Lens <select id="lensLanguage"><option value="auto">Auto</option><option value="en">English</option><option value="fr">French</option></select></label>
 </div>
 <div id="editor"></div>
 <div class="thumbs" aria-label="Formatting">
@@ -168,6 +170,8 @@
   setting("focusMode", (box) => ({ focusMode: box.checked }));
   setting("typewriter", (box) => ({ typewriter: box.checked }));
   setting("smart", (select) => ({ typography: select.value }));
+  setting("lens", (box) => ({ lens: box.checked }));
+  setting("lensLanguage", (select) => ({ lensLanguage: select.value }));
 
   for (const button of document.querySelectorAll("[data-cmd]")) {
     button.addEventListener("pointerdown", (event) => event.preventDefault());

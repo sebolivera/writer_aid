@@ -45,7 +45,7 @@ pub use session::{
     UnlockVault,
 };
 pub use settings::{
-    EditorFont, EditorPrefs, GetSettings, SetSettings, Settings, Theme, Typography,
+    EditorFont, EditorPrefs, GetSettings, LensLanguage, SetSettings, Settings, Theme, Typography,
 };
 pub use sync::{
     ConnectFolder, DisconnectRemote, DropboxBegin, DropboxFinish, DropboxPending, DropboxStart,

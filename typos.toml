@@ -8,6 +8,7 @@ extend-exclude = [
     "crates/app/fixtures/golden/export-*/",
     "crates/app/fixtures/golden/format-*/",
     "pnpm-lock.yaml",
+    "editor/src/lens/fr.json",
 ]
 
 [default.extend-words]
