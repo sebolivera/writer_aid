@@ -11,6 +11,8 @@ mod import;
 mod kind;
 mod links;
 mod markers;
+mod mentions;
+mod names;
 mod page;
 mod rank;
 mod slug;
@@ -33,6 +35,8 @@ pub use import::{ReadBackup, ReadPage, ReadSnapshot, SkippedFile, read_backup, r
 pub use kind::{Behavior, FieldDef, FieldType, TemplateSpec, builtin, template_for};
 pub use links::{Link, LinkTarget, find_links, link_markup};
 pub use markers::{LooseEnd, LooseEndKind, loose_ends, strip_comments};
+pub use mentions::{Mention, find_mentions, link_spans};
+pub use names::{Found, Harvested, harvest_names};
 pub use page::{Extra, FieldValue, Page, PageMeta, PageRecord, Status, Tombstone};
 pub use rank::{Rank, RankError};
 pub use slug::{FieldKey, KEY_MAX_LEN, KeyError, KindKey};

@@ -21,6 +21,7 @@ use crate::screens::settings::SettingsScreen;
 use crate::screens::settings::licenses::LicensesScreen;
 use crate::screens::unlock::Unlock;
 use crate::screens::wiki::WikiScreen;
+use crate::screens::wiki::names::{self, NameHarvest};
 use crate::state::{AppState, BackHook, Linking, Sprints, use_app};
 use crate::{platform, start, theme};
 
@@ -48,6 +49,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("") view=Desk />
                     <Route path=path!("binder") view=BinderScreen />
                     <Route path=path!("wiki") view=WikiScreen />
+                    <Route path=path!("wiki/names") view=NameHarvest />
                     <Route path=path!("page/:id") view=PageScreen />
                     <Route path=path!("search") view=Search />
                     <Route path=path!("inbox") view=Inbox />
@@ -74,6 +76,9 @@ fn SessionGuard() -> impl IntoView {
         let unlocked = app.unlocked();
         if unlocked && was == Some(false) {
             saver::retry(app);
+        }
+        if !unlocked {
+            names::forget();
         }
         unlocked
     });

@@ -20,6 +20,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   sprint. A small pill beside the word count shows the time left and the net words written
   (deletions count, never below zero); tap it to pause or stop. When time is up: "Sprint
   over: N words in M minutes", with **Again**. Nothing is stored; locking ends the sprint.
+- Wiki details list the scenes naming a page (link, title, alias), with **Link** / **Link all**;
+  **Names to look at** (Wiki) lists recurring names without a page: **Create page**, **Ignore** (WB-30).
 
 ### Changed
 

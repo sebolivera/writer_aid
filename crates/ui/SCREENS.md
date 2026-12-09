@@ -10,6 +10,7 @@ page shows how the pieces fit.
 | `/page/:id` | `screens/page.rs` | Top bar (`bar`), sheet (`sheet/`), editor, details (`details/`), thumb bar (`thumbs`) |
 | list pane, `/binder` | `screens/binder.rs` | `BinderPane` tree (`tree`, `row`, `menu/`, `actions`); `BinderScreen` outline on wide windows |
 | list pane, `/wiki` | `screens/wiki.rs` | `WikiPane` by kind; `WikiScreen` card grid (`cards`) on wide windows |
+| `/wiki/names` | `screens/wiki/names.rs` | Name harvester (`names.harvest`): rows (`row`) with examples, Create page (kind chips), Ignore |
 
 - `page/session.rs` (`PageState`) holds the loaded page and its edited metadata; `open` flushes
   the previous page first. `saver.rs` sends one save at a time and decides what is shown.
@@ -29,6 +30,12 @@ page shows how the pieces fit.
   windows, and on any window while the keyboard is up; it sits on `--wa-keyboard-inset` +
   `--wa-inset-bottom` and hides the bottom bar. With the keyboard up only the text and the bar
   show; a window under 400 px tall (a phone in landscape) also hides the page bar.
+- Details › "Mentioned" (`details/mentions.rs`): on wiki pages the scenes first
+  (`appearances.rs`, `page.appearances`, reloaded on `changes` and title or alias edits), with
+  Link / Link all (`mentions.link`; refused while that scene has unsaved text) and an Undo that
+  is a plain `page.save_text`; then the other linking pages. `?details` opens the sheet on phones.
+- Ignored harvester names live in memory (`names::ignore`); `SessionGuard` forgets them on
+  lock. Never in settings: names are writing and `settings.json` is plain text.
 - `page/changes.rs` counters tell the binder, wiki and snapshot lists to reload.
 - Styles: `style/app-writing.css` (imports `app-writing-*.css`), linked by `index.html`.
 

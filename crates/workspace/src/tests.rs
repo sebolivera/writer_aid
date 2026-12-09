@@ -13,6 +13,8 @@ mod find;
 mod history;
 mod hooks;
 mod inbox;
+mod mentions;
+mod mentions_perf;
 mod organize;
 mod pages;
 mod perf;
