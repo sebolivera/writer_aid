@@ -1,0 +1,112 @@
+/* Writing screens: the name harvester (`/wiki/names`). One card per recurring name with its
+   examples and actions. Imported by app-writing.css. */
+
+.wa-names {
+  display: grid;
+  align-content: start;
+  gap: var(--wa-space-4);
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: var(--wa-space-2) var(--wa-space-4) var(--wa-space-6);
+}
+
+.wa-names__intro {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-names__min {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-3);
+}
+
+.wa-names__label {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.wa-names__list {
+  display: grid;
+  gap: var(--wa-space-3);
+}
+
+.wa-names__row {
+  display: grid;
+  gap: var(--wa-space-2);
+  padding: var(--wa-space-3) var(--wa-space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.wa-names__row--made {
+  background: var(--md-sys-color-surface-container);
+}
+
+.wa-names__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--wa-space-1) var(--wa-space-3);
+}
+
+.wa-names__name {
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.wa-names__count {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-names__examples {
+  display: grid;
+  gap: var(--wa-space-2);
+}
+
+.wa-names__example {
+  display: grid;
+  gap: 2px;
+  color: var(--md-sys-color-on-surface-variant);
+  text-decoration: none;
+
+  &:hover .wa-names__text {
+    color: var(--md-sys-color-on-surface);
+  }
+}
+
+.wa-names__scene {
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+.wa-names__text {
+  display: -webkit-box;
+  overflow: hidden;
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.wa-names__actions,
+.wa-names__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-2);
+}
+
+.wa-names__done {
+  color: var(--md-sys-color-primary);
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}

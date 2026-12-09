@@ -4,6 +4,8 @@ pub(crate) mod backup;
 pub(crate) mod find;
 pub(crate) mod history;
 pub(crate) mod inbox;
+pub(crate) mod mentions;
+pub(crate) mod names;
 pub(crate) mod organize;
 pub(crate) mod pages;
 pub(crate) mod progress;

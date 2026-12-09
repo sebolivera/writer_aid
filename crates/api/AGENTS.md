@@ -25,6 +25,7 @@ sequenceDiagram
 | `pages.rs` | `binder.tree`, `wiki.list`, `page.get/refresh/create/save_text/save_details`; saves carry `base`, the exact value the writer saw; `page.refresh` is not activity | workspace |
 | `organize.rs` | `page.move/trash/restore/purge`, `pages.titles` | workspace |
 | `find.rs` | `search.titles`, `search.text`, `loose_ends.list` | workspace |
+| `mentions.rs` | `page.appearances` (manuscript pages naming a page, binder order, at most `SPOTS` spots each, counts complete), `mentions.link` (plain mentions → links through `page.save_text`; `at: None` = all; `NotFound` when that spot moved), `names.harvest` (at most `LIMIT`) | workspace |
 | `inbox.rs` | `inbox.capture/list/file` | workspace |
 | `history.rs` | `snapshot.take/list/restore`, `draft.freeze` | workspace |
 | `relations.rs` | `relation.list` (one page, both ways), `relation.all` (grouped by page, characters first), `relation.save` (a change carries `base`; changed since → `Invalid`), `relation.remove` | workspace |

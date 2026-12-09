@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use wa_api::Backlink;
+use wa_api::{Backlink, Excerpt};
 use wa_domain::{FieldValue, Link, LinkTarget, Page, PageId, find_links};
 
 use crate::state::State;
@@ -35,7 +35,7 @@ pub(crate) fn of(state: &State, target: &Page) -> Vec<Backlink> {
 }
 
 /// The folded title and aliases by which a title link reaches `page`.
-fn names(page: &Page) -> BTreeSet<String> {
+pub(crate) fn names(page: &Page) -> BTreeSet<String> {
     core::iter::once(&page.meta.title)
         .chain(&page.meta.aliases)
         .map(|name| fold(name))
@@ -43,7 +43,8 @@ fn names(page: &Page) -> BTreeSet<String> {
         .collect()
 }
 
-fn points_at(link: &Link, target: PageId, names: &BTreeSet<String>) -> bool {
+/// Whether `link` leads to `target`, by id or by one of its folded `names`.
+pub(crate) fn points_at(link: &Link, target: PageId, names: &BTreeSet<String>) -> bool {
     match &link.target {
         LinkTarget::Page(id) => *id == target,
         LinkTarget::Title(title) => names.contains(&fold(title)),
@@ -63,23 +64,37 @@ fn context(state: &State, source: &Page, target: PageId, names: &BTreeSet<String
 
 /// The line holding `link`, links shown as text, trimmed to a window around it.
 fn around(state: &State, body: &str, link: &Link) -> String {
-    let start = body
-        .get(..link.start)
+    let shown = excerpt(state, body, link.start, link.end);
+    format!("{}{}{}", shown.before, shown.found, shown.after)
+}
+
+/// The line holding `start..end` of `body`, links shown as text, cut to a window around it.
+pub(crate) fn excerpt(state: &State, body: &str, start: usize, end: usize) -> Excerpt {
+    let from = body
+        .get(..start)
         .and_then(|text| text.rfind('\n'))
         .map_or(0, |at| at + 1);
-    let end = body
-        .get(link.end..)
+    let to = body
+        .get(end..)
         .and_then(|text| text.find('\n'))
-        .map_or(body.len(), |at| link.end + at);
-    let show = |found: &Link| visible(state, found);
-    let before = replace_links(body.get(start..link.start).unwrap_or_default(), show);
-    let after = replace_links(body.get(link.end..end).unwrap_or_default(), show);
-    format!(
-        "{}{}{}",
-        tail(before.trim_start(), BEFORE),
-        visible(state, link),
-        head(after.trim_end(), AFTER)
+        .map_or(body.len(), |at| end + at);
+    let part = |low: usize, high: usize| body.get(low..high).unwrap_or_default();
+    shown(
+        state,
+        [part(from, start), part(start, end), part(end, to)],
+        BEFORE,
     )
+}
+
+/// An excerpt from raw `[before, found, after]` text: links shown as text, `before` cut to
+/// its last `keep` characters and `after` to a window.
+pub(crate) fn shown(state: &State, [before, found, after]: [&str; 3], keep: usize) -> Excerpt {
+    let show = |link: &Link| visible(state, link);
+    Excerpt {
+        before: tail(replace_links(before, show).trim_start(), keep),
+        found: replace_links(found, show),
+        after: head(replace_links(after, show).trim_end(), AFTER),
+    }
 }
 
 /// What a link shows in the editor: its label, else the target's title.

@@ -9,6 +9,9 @@
 # `?lens` opens the page with the edit lens on; `/page/demo:fr_essai` is a short French note.
 # `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`.
 
+# `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`; the demo
+# also opens `/page/demo:<key>`. `?details` opens the details sheet on phones.
+
 # `?details` opens a page's details sheet on phones (the inspector shows them on desktop).
 # `/page/5px391rkpzq34yta4f5e2rtzm6` is `demo_page_id("maren")`.
 
@@ -812,6 +815,54 @@ name = "lens-fr-dark-desktop"
 route = "/page/demo:fr_essai?lens"
 theme = "dark"
 viewport = "desktop"
+
+[[shot]]
+name = "appearances-light-desktop"
+route = "/page/demo:iris?details"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "appearances-light-phone"
+route = "/page/demo:iris?details"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "appearances-dark-desktop"
+route = "/page/demo:iris?details"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "appearances-dark-phone"
+route = "/page/demo:iris?details"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "names-light-desktop"
+route = "/wiki/names"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "names-light-phone"
+route = "/wiki/names"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "names-dark-desktop"
+route = "/wiki/names"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "names-dark-phone"
+route = "/wiki/names"
+theme = "dark"
+viewport = "phone"
 
 [[shot]]
 name = "relations-details-light-desktop"

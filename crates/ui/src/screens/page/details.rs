@@ -1,25 +1,27 @@
 //! The page's details: synopsis, tags, aliases, relationships, the pages that mention it,
 //! snapshots, and what kind of page it is. Expanded windows show them in the inspector, others in a sheet.
 
+pub mod appearances;
+pub mod mentions;
 pub mod relations;
 pub mod snapshots;
 pub mod words;
 
 use leptos::prelude::{
-    ClassAttribute, CollectView, ElementChild, Get, IntoAny, IntoView, Memo, OnAttribute,
-    PropAttribute, Show, With, component, event_target_value, view,
+    ClassAttribute, ElementChild, Get, IntoView, Memo, OnAttribute, PropAttribute, With, component,
+    event_target_value, view,
 };
-use wa_api::Backlink;
 use wa_domain::Behavior;
 
+use self::mentions::Mentions;
 use self::relations::Relationships;
 use self::snapshots::Snapshots;
 use self::words::{WordList, Words};
 use super::editor::EditorRef;
 use super::session::PageState;
-use super::text::{behavior, kind_icon, kind_name, shown_title, status_class};
+use super::text::{behavior, kind_icon, kind_name};
 use crate::clock;
-use crate::components::{Icon, ListItem};
+use crate::components::Icon;
 use crate::state::use_app;
 
 /// Every details section, for the inspector or the details sheet.
@@ -81,53 +83,6 @@ fn Synopsis(state: PageState) -> impl IntoView {
                 }
             ></textarea>
         </label>
-    }
-}
-
-/// Pages linking here, each with the line around its link.
-#[component]
-fn Mentions(state: PageState) -> impl IntoView {
-    let links = Memo::new(move |_| {
-        state.view.with(|view| {
-            view.as_ref()
-                .map_or_else(Vec::new, |view| view.backlinks.clone())
-        })
-    });
-    let heading = move || match links.with(Vec::len) {
-        0 => "Mentioned nowhere yet".to_owned(),
-        1 => "Mentioned in 1 page".to_owned(),
-        count => format!("Mentioned in {count} pages"),
-    };
-    view! {
-        <section class="wa-details__section">
-            <h3 class="wa-details__title">{heading}</h3>
-            <Show
-                when=move || links.with(|links| !links.is_empty())
-                fallback=|| view! { <p class="wa-details__empty">"Type [[ in any page to link it here."</p> }
-            >
-                <div class="wa-list wa-details__mentions">
-                    {move || links.get().into_iter().map(mention).collect_view()}
-                </div>
-            </Show>
-        </section>
-    }
-}
-
-fn mention(link: Backlink) -> impl IntoView {
-    let Backlink { from, context } = link;
-    let status = from.status;
-    let kind = from.kind.to_string();
-    let leading = move || match status {
-        Some(_) => view! { <span class=status_class(status)></span> }.into_any(),
-        None => view! { <Icon name=kind_icon(&kind) /> }.into_any(),
-    };
-    view! {
-        <ListItem
-            headline=shown_title(&from.title)
-            supporting=context
-            href=format!("/page/{}", from.id)
-            leading=leading
-        />
     }
 }
 
