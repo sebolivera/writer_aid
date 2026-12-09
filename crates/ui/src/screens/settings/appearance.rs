@@ -1,10 +1,11 @@
-//! Appearance (theme, editor typeface and size) and Writing (focus mode, typewriter, French).
+//! Appearance (theme, editor typeface and size) and Writing (focus mode, typewriter, French,
+//! edit lens language).
 
 use leptos::prelude::{
     AddAnyAttr, AriaAttributes, ClassAttribute, ElementChild, GlobalAttributes, IntoView, Signal,
     With, component, view,
 };
-use wa_api::{EditorFont, Theme, Typography};
+use wa_api::{EditorFont, LensLanguage, Theme, Typography};
 
 use super::row::{Row, Section, SwitchRow};
 use crate::components::{IconButton, IconButtonStyle, Segmented};
@@ -75,7 +76,7 @@ fn TextSize() -> impl IntoView {
     }
 }
 
-/// Focus mode, typewriter scrolling and French typography.
+/// Focus mode, typewriter scrolling, French typography and the edit lens language.
 #[component]
 pub fn Writing() -> impl IntoView {
     let app = use_app();
@@ -105,6 +106,18 @@ pub fn Writing() -> impl IntoView {
                     });
                 }
             />
+            <Row title="Edit lens language" detail="Word lists for repeated and filter words." stack=true>
+                <Segmented
+                    label="Edit lens language"
+                    options=vec![
+                        (LensLanguage::Auto, "Auto"),
+                        (LensLanguage::English, "English"),
+                        (LensLanguage::French, "French"),
+                    ]
+                    selected=Signal::derive(move || app.settings.with(|s| s.editor.lens_language))
+                    on_select=move |chosen| app.edit_settings(|s| s.editor.lens_language = chosen)
+                />
+            </Row>
         </Section>
     }
 }

@@ -61,6 +61,7 @@ pub fn PageScreen() -> impl IntoView {
     let typing = RwSignal::new(false);
     follow_address(app, state, editor);
     focus_mode(shell);
+    edit_lens(shell);
     inspector(app, state, editor, scroller);
     view! {
         <PageBar state=state editor=editor info=info>
@@ -158,6 +159,30 @@ fn focus_mode(shell: Shell) {
     });
 }
 
+/// Ctrl+Shift+E (Cmd+Shift+E on a Mac) turns the edit lens on or off; the demo's `?lens`
+/// starts with it on.
+fn edit_lens(shell: Shell) {
+    if cfg!(feature = "demo")
+        && crate::start::pairs(&crate::start::search()).any(|(k, _)| k == "lens")
+    {
+        shell.lens.set(true);
+    }
+    let keys = window_event_listener(ev::keydown, move |event| {
+        let held = (event.ctrl_key() || event.meta_key()) && event.shift_key() && !event.alt_key();
+        if is_lens_key(&event.key(), held) && !event.default_prevented() {
+            event.prevent_default();
+            shell.lens.set(!shell.lens.get_untracked());
+        }
+    });
+    on_cleanup(move || keys.remove());
+}
+
+/// Whether a key press is the edit lens shortcut: E with exactly Ctrl+Shift (`command_shift`),
+/// or Cmd+Shift on a Mac.
+pub const fn is_lens_key(key: &str, command_shift: bool) -> bool {
+    command_shift && key.eq_ignore_ascii_case("e")
+}
+
 /// The page an address names: an id, or in the demo `demo:<key>`.
 pub fn page_id(raw: &str) -> Option<PageId> {
     #[cfg(feature = "demo")]
@@ -181,13 +206,21 @@ pub fn cursor_at(search: &str) -> Option<u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{asks_details, cursor_at};
+    use super::{asks_details, cursor_at, is_lens_key};
 
     #[test]
     fn details_can_be_asked_for() {
         assert!(asks_details("?details"));
         assert!(asks_details("?details?theme=dark"));
         assert!(!asks_details("?theme=dark"));
+    }
+
+    #[test]
+    fn lens_shortcut_is_ctrl_shift_e() {
+        assert!(is_lens_key("E", true), "ctrl shift e");
+        assert!(is_lens_key("e", true), "caps lock");
+        assert!(!is_lens_key("e", false), "other modifiers");
+        assert!(!is_lens_key("k", true), "another key");
     }
 
     #[test]

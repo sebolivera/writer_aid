@@ -698,6 +698,18 @@
         "first_year": 400,
         "year_format": "Year # of the Tide"
       }
+    },
+    {
+      "key": "fr_essai",
+      "kind": "note",
+      "title": "Essai en français",
+      "parent": "book",
+      "status": null,
+      "synopsis": "The arrival, tried in French.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "La chaussée de Gullmere n’était une route que quatre heures par jour. Iris sentit le froid de la mer avant de la voir.\n\nSoudain, la mer commença à recouvrir les sables. Elle entendit un long sifflement patient, et le sifflement semblait venir de partout à la fois, comme si quelqu’un tirait un drap par-dessus un lit.\n\nDevant elle, l’archive se dressait au sommet de son rocher noir, et chaque fenêtre de l’archive brillait d’une couleur un peu différente : ambre, vert bouteille, violet meurtri, et il y avait encore une fenêtre très sombre tout en haut, juste sous le toit, que personne n’avait jamais allumée depuis la grande crue.\n\n« Plus vite ! » cria le charretier.\n\nElle ne courut pas. Sa mère lui avait appris que courir vers un lieu en fait un étranger."
     }
   ],
   "stats": [

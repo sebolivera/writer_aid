@@ -20,8 +20,8 @@ loads it with a classic `<script>` before the wasm calls it. No logging anywhere
 | `destroy(h)` | Removes the editor; pending events are dropped |
 
 Config: `{theme: "light"|"dark", font: "serif"|"sans"|"mono", fontSize: 10–48 px, focusMode,
-typewriter, typography: "en"|"fr"|"none", placeholder, editContext}`; defaults light, serif, 19,
-off, off, en, "", true. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
+typewriter, typography: "en"|"fr"|"none", lens, lensLanguage: "auto"|"en"|"fr", placeholder,
+editContext}`; defaults light, serif, 19, off, off, en, off, auto, "", true. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
 fallback) and rebuilds the view.
 
 ## Events: `onEvent(type, data)`
@@ -67,6 +67,14 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
   is dropped. U+202F (narrow no-break) before `; ! ?`, U+00A0 before `:`, replacing a typed
   space; none at a line start, after `([{<` or other punctuation, in `10:30`, `http:` or a word
   with `://` / `www.`. `'` → `’`; dashes and dots as in English. Mid-line ` ![` gets a space.
+- Edit lens (`src/lens/`, `lens: true`), decorations only: content words repeated within 40
+  words (light stem, no stop/filter words, no mid-sentence capitals) get a dotted underline;
+  the chain under the pointer or cursor is filled. Filter words/phrases: dashed underline on
+  a tint. A bar left of each paragraph, one segment per sentence (≤ 8 / 20 / 30 / more words:
+  wider and warmer). A bottom panel: language, legend, average, "longest" selects it. Reads
+  the viewport ± 3000 characters 250 ms after typing or scrolling. Word lists:
+  `lens/en.json`, `lens/fr.json` (`stop`, `filter`; phrases allowed). `auto` guesses from
+  function words in the first 20 000 characters.
 - Focus mode treats each line as a paragraph. `TK` and `%%comments%%` match `wa-domain` markers.
 - Colors come only from `--md-sys-color-*`, fonts from `--wa-font-*` (fallback: CSS system colors).
 

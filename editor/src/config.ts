@@ -1,4 +1,5 @@
 import { field, parseObject } from "./json";
+import type { LensLanguage } from "./lens/analyze";
 
 /** Editor appearance and behavior chosen by the app. */
 export interface Config {
@@ -8,6 +9,9 @@ export interface Config {
   focusMode: boolean;
   typewriter: boolean;
   typography: "en" | "fr" | "none";
+  /** Edit lens: repeated words, filter words and sentence lengths. */
+  lens: boolean;
+  lensLanguage: LensLanguage;
   placeholder: string;
   editContext: boolean;
 }
@@ -20,6 +24,8 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
   focusMode: false,
   typewriter: false,
   typography: "en",
+  lens: false,
+  lensLanguage: "auto",
   placeholder: "",
   editContext: true,
 };
@@ -37,6 +43,8 @@ export function parseConfig(json: string, base: Readonly<Config>): Config {
     focusMode: flag(field(raw, "focusMode"), base.focusMode),
     typewriter: flag(field(raw, "typewriter"), base.typewriter),
     typography: oneOf(field(raw, "typography"), ["en", "fr", "none"], base.typography),
+    lens: flag(field(raw, "lens"), base.lens),
+    lensLanguage: oneOf(field(raw, "lensLanguage"), ["auto", "en", "fr"], base.lensLanguage),
     placeholder: text(field(raw, "placeholder"), base.placeholder),
     editContext: flag(field(raw, "editContext"), base.editContext),
   };
