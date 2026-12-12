@@ -4,7 +4,7 @@
 |---|---|---|
 | WB-01 | ✓ Biometric unlock (Android Keystore key behind BiometricPrompt; [ADR 0021](../adr/0021-fingerprint-unlock.md)) | Unlock in one touch; then shorter auto-lock |
 | WB-02 | Sealed inbox: captures encrypted to the vault's public key | Capture while locked; a thief gets write-only access |
-| WB-03 | Share-to-app (Android share sheet) + launcher shortcut | Collect quotes and links from any app into the inbox |
+| WB-03 | ✓ Share-to-app (Android share sheet) + launcher shortcut; [ADR 0022](../adr/0022-shared-text-in-memory.md) | Collect quotes and links from any app into the inbox |
 | WB-04 | Darlings jar: cuts > 40 words kept in device-owned monthly logs, 90-day prune | Cut boldly |
 | WB-05 | Paragraph three-way merge for conflicts | Fewer conflict copies |
 | WB-06 | Corkboard of synopsis cards; split/merge scenes at cursor | Structural revision |

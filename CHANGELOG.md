@@ -13,6 +13,10 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   after a new passphrase, a recovery or a newly enrolled fingerprint; once on, **Lock sooner**
   locks after 30 seconds and as soon as you leave the app
   ([ADR 0021](docs/adr/0021-fingerprint-unlock.md)).
+- **Share to Writer Aid** on Android (WB-03): text and links shared from any app become Inbox
+  captures. While the vault is locked they wait in memory only until you unlock, and the lock
+  screen says so. Long-press the app icon for **New capture**
+  ([ADR 0022](docs/adr/0022-shared-text-in-memory.md)).
 
 ### Changed
 

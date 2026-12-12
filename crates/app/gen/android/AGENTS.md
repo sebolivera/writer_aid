@@ -10,9 +10,10 @@ Human guide: [docs/guides/android.md](../../../../docs/guides/android.md).
 | `app/build.gradle.kts` | ours (template) | compile/target SDK 37, minSdk 29, Java 17 |
 | `app/src/main/AndroidManifest.xml` | ours | No backup or device transfer, WebView metrics opt-out, `INTERNET` only, `adjustResize` |
 | `app/src/main/res/xml/data_extraction_rules.xml` | ours | Excludes every domain from cloud backup and device transfer |
-| `MainActivity.kt` | ours | Edge to edge, WebView hardening, privacy shield in `onResume`/`onPause` |
+| `MainActivity.kt` | ours | Edge to edge, WebView hardening, privacy shield in `onResume`/`onPause`, shared intents to `SharedText` |
 | `PrivacyShield.kt` | ours | `FLAG_SECURE` from `privacy_shield` in `<dataDir>/[dev/]local/settings.json` |
 | `KeystorePlugin.kt`, `UnlockKey.kt` | ours | Tauri plugin `keystore` for fingerprint unlock ([ADR 0021](../../../../docs/adr/0021-fingerprint-unlock.md)): `status`, `wrap`, `unwrap` behind BiometricPrompt + `CryptoObject`, `forget`; AES-GCM Keystore key, StrongBox if present, invalidated by enrolment; framework APIs only |
+| `SharePlugin.kt`, `res/xml/shortcuts.xml` | ours | Share sheet (`ACTION_SEND`, `text/*`) and the *New capture* shortcut: `SharedText` keeps them in memory; Tauri plugin `share` (`take`) hands them to Rust ([ADR 0022](../../../../docs/adr/0022-shared-text-in-memory.md)) |
 | `InsetBridge.kt` | ours | Content view padded by the keyboard height; `--wa-safe-*` and `--wa-keyboard-inset` on `<html>` |
 | `java/.../generated/`, `tauri.settings.gradle`, `app/tauri.*`, `jniLibs/`, `assets/` | Tauri | Rewritten on every build, git-ignored: never edit |
 | `buildSrc/` | template | The `rust` Gradle plugin (ABI flavors, `rustBuild*` tasks) |

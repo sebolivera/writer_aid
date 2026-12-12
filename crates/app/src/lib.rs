@@ -16,6 +16,7 @@ mod load;
 mod paths;
 mod session;
 mod settings;
+mod shared;
 mod shell;
 mod store;
 mod sync;

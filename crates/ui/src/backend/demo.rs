@@ -7,11 +7,12 @@
 //! must link Dropbox again, `?join=paused` shows sync stopped at an empty location (and
 //! `?join=gone` the same during a join). `?others` shows a place that also holds a vault of
 //! another version of the app, `?failed` a file the last sync could not read.
-//! `?fingerprint[=on]` offers fingerprint unlock (off, or on).
+//! `?fingerprint[=on]` offers fingerprint unlock (off, or on); `?shared` holds shared text.
 //! Any non-empty passphrase unlocks. Nothing leaves the tab.
 
 pub mod device;
 pub mod fingerprint;
+pub mod shared;
 pub mod vault;
 
 use core::future::ready;
@@ -122,6 +123,9 @@ impl Demo {
             return reply;
         }
         if let Some(reply) = fingerprint::answer(self, request) {
+            return reply;
+        }
+        if let Some(reply) = shared::answer(self, request) {
             return reply;
         }
         match self.session {

@@ -142,6 +142,7 @@ fn open(manager: &SessionManager, vault: Arc<Vault>, extra: u32) -> Result<(), A
         inner.background = None;
         sync::import_kept(inner, &manager.paths, manager.clock.now());
         sync::attach_token(manager, inner);
+        crate::shared::file_held(inner, manager.clock.now());
     }
     log::info!("vault unlocked");
     emit_session(manager);

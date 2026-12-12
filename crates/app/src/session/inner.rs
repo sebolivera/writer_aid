@@ -37,6 +37,8 @@ pub(crate) struct Inner {
     pub(crate) live: Option<Box<dyn Remote + Send>>,
     /// How many times the vault was locked; a remote opened before a lock is dropped.
     pub(crate) locks: u64,
+    /// Text shared from other apps, held in RAM until an unlock files it (ADR 0022).
+    pub(crate) shared: crate::shared::Shared,
 }
 
 /// A Dropbox sign-in between `sync.dropbox_begin` and `sync.dropbox_finish`.

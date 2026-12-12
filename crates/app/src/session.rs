@@ -89,6 +89,7 @@ impl SessionManager {
             token_sealed: false,
             live: None,
             locks: 0,
+            shared: crate::shared::Shared::default(),
         };
         Ok(Self {
             paths,

@@ -1104,6 +1104,12 @@ theme = "light"
 viewport = "phone"
 
 [[shot]]
+name = "shared-held-light-phone"
+route = "/unlock?locked&shared"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
 name = "fingerprint-unlock-dark-phone"
 route = "/unlock?locked&fingerprint=on"
 theme = "dark"

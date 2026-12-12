@@ -23,6 +23,7 @@ mod relations;
 pub mod saving;
 mod session;
 mod settings;
+mod share;
 mod story;
 mod sync;
 
@@ -65,6 +66,7 @@ pub use session::{
 pub use settings::{
     EditorFont, EditorPrefs, GetSettings, LensLanguage, SetSettings, Settings, Theme, Typography,
 };
+pub use share::{SharedReport, TakeShared};
 pub use story::{
     AgeAt, CalendarView, GetCalendar, GetLens, GetTimeline, Lens, Neighbor, OtherCalendar,
     SetCalendar, Timeline, TimelineEntry, UseCalendar,

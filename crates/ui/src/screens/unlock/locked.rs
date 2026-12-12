@@ -57,6 +57,7 @@ pub fn Locked(
                 error=Signal::derive(move || wrong.get())
             />
             {move || note.get().map(|text| view! { <p class="wa-unlock__text">{text}</p> })}
+            <HeldNote />
             <div class="wa-unlock__actions">
                 <FingerprintButton finger=finger note=note />
                 <Button submit=true icon="lock_open" attr:disabled=move || busy.get()>
@@ -96,6 +97,27 @@ fn unlock(
         }
         busy.set(false);
     });
+}
+
+/// Says that text shared from another app waits, in memory only, for the unlock.
+#[component]
+fn HeldNote() -> impl IntoView {
+    let shared = crate::shared::use_held();
+    move || {
+        let held = shared.0.get();
+        (held > 0).then(|| {
+            let text = if held == 1 {
+                "Shared text waits in memory only: unlock to add it to the Inbox. Closing the app first loses it."
+            } else {
+                "Shared texts wait in memory only: unlock to add them to the Inbox. Closing the app first loses them."
+            };
+            view! {
+                <p class="wa-unlock__text" role="status">
+                    {text}
+                </p>
+            }
+        })
+    }
 }
 
 /// "Use fingerprint", while fingerprint unlock is on.

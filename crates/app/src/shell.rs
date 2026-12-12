@@ -5,6 +5,7 @@
 mod biometric;
 mod folders;
 mod keystore;
+mod share;
 mod web;
 
 use std::sync::Arc;
@@ -12,7 +13,7 @@ use std::sync::Arc;
 use serde_json::Value;
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter as _, Manager as _, RunEvent, Wry};
-use wa_api::{ApiError, Call as _, DropboxBegin, ForgetVault, PickFolder, Request};
+use wa_api::{ApiError, Call as _, DropboxBegin, ForgetVault, PickFolder, Request, TakeShared};
 
 use crate::fence::Fence;
 use crate::paths::Paths;
@@ -36,7 +37,7 @@ pub(crate) fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![call]);
-    match keystore::install(watch_background(builder)).build(context()) {
+    match share::install(keystore::install(watch_background(builder))).build(context()) {
         Ok(app) => app.run(|handle, event| {
             if matches!(event, RunEvent::Exit)
                 && let Some(shell) = handle.try_state::<Shell>()
@@ -136,6 +137,9 @@ fn answer(app: &AppHandle, request: Request) -> Result<Value, ApiError> {
     let request = folders::prepare(app, request)?;
     if let Some(reply) = web::answer(app, &request)? {
         return Ok(reply);
+    }
+    if request.name == TakeShared::NAME {
+        return share::answer(app, &manager, &request);
     }
     if biometric::handles(&request.name) {
         return biometric::answer(app, &manager, request);
