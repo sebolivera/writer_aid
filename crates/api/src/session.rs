@@ -32,6 +32,10 @@ pub struct SessionStatus {
     pub device_name: String,
     /// Sync status, if a remote is configured.
     pub sync: Option<SyncStatus>,
+    /// The name of the device that asked this one to lock: the UI saves open text, then
+    /// sends [`LockVault`], which answers and syncs before locking (ADR 0020).
+    #[serde(default)]
+    pub lock_asked_by: Option<String>,
 }
 
 impl Call for GetSession {

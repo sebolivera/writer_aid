@@ -9,17 +9,13 @@ use wa_domain::{BridgeNote, DayKey, DeviceId, DeviceState, PageId};
 use super::{DAY, NOW, at, call, call_at, fresh, id_of, me, ok, write};
 
 fn phone(days: &[(i32, u32)], note: Option<BridgeNote>) -> DeviceState {
-    DeviceState {
-        device: DeviceId::from_bytes([8; 16]),
-        name: "Phone".to_owned(),
-        days: days
-            .iter()
-            .map(|(day, words)| (DayKey::new(*day), *words))
-            .collect(),
-        bridge: note,
-        last_open: None,
-        extra: wa_domain::Extra::new(),
-    }
+    let mut state = DeviceState::new(DeviceId::from_bytes([8; 16]), "Phone".to_owned());
+    state.days = days
+        .iter()
+        .map(|(day, words)| (DayKey::new(*day), *words))
+        .collect();
+    state.bridge = note;
+    state
 }
 
 #[test]

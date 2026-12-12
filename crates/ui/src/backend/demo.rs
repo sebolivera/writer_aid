@@ -91,8 +91,14 @@ impl Demo {
     fn new(now: Timestamp) -> Self {
         let session = start_session();
         let preview = preview();
+        let mut workspace = Workspace::demo(MemoryStore::default(), now).ok();
+        if flag("asked")
+            && let Some(world) = workspace.as_mut()
+        {
+            let _shown_anyway = world.devices().demo_asked(now);
+        }
         Self {
-            workspace: Workspace::demo(MemoryStore::default(), now).ok(),
+            workspace,
             sync: SyncStatus {
                 other_versions: flag("others"),
                 failed_files: if flag("failed") {

@@ -180,18 +180,21 @@ fn devices(stats: &[Stat], bridge: Bridge, now: Timestamp) -> (String, Vec<Devic
             extra: wa_domain::Extra::new(),
         });
     }
+    for (index, device) in by_name.values_mut().enumerate() {
+        device.build = Some(env!("CARGO_PKG_VERSION").to_owned());
+        let hours = i64::try_from(index).unwrap_or(0).saturating_mul(2);
+        let seen = now.millis().saturating_sub(hours.saturating_mul(3_600_000));
+        device.seen = Some(Timestamp::from_millis(seen));
+    }
+    by_name.insert(OLDER.to_owned(), device(OLDER));
     (name, by_name.into_values().collect())
 }
 
+/// A device still on 0.4.1 or older: it never wrote its build.
+const OLDER: &str = "Old tablet";
+
 fn device(name: &str) -> DeviceState {
-    DeviceState {
-        device: stable_id(&format!("device:{name}")),
-        name: name.to_owned(),
-        days: BTreeMap::new(),
-        bridge: None,
-        last_open: None,
-        extra: wa_domain::Extra::new(),
-    }
+    DeviceState::new(stable_id(&format!("device:{name}")), name.to_owned())
 }
 
 fn next_rank(ranks: &mut Ranks, parent: Option<PageId>) -> Rank {

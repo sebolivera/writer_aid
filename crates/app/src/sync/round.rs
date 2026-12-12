@@ -15,7 +15,7 @@ use super::sink::Sink;
 use super::{emit_sync, failed_phase, open_remote, problem_of, sync_reply};
 use crate::error::AppError;
 use crate::files;
-use crate::session::{Inner, Session, SessionManager, emit_session};
+use crate::session::{Inner, Session, SessionManager, before_round, emit_session};
 
 /// Background rounds run at least this often while unlocked.
 const PERIOD_MS: i64 = 60_000;
@@ -94,6 +94,7 @@ fn prepare(manager: &SessionManager) -> Option<Job> {
         return None;
     }
     inner.sync.last_round = Some(now);
+    before_round(inner, now);
     let remote = match inner.live.take() {
         Some(remote) => remote,
         None => match open_remote(&inner.remote, inner.token.as_ref()) {

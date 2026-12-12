@@ -69,6 +69,7 @@ fn status(demo: &Demo) -> SessionStatus {
         synthetic: true,
         device_name: "Browser demo".to_owned(),
         sync: has_remote.then(|| demo.sync.clone()),
+        lock_asked_by: None,
     }
 }
 

@@ -3,6 +3,7 @@
 mod calendar;
 mod canary;
 mod copies;
+mod devices;
 mod editor;
 mod editor_random;
 mod export;

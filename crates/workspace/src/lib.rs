@@ -12,6 +12,7 @@ mod calls;
 mod ctx;
 #[cfg(feature = "demo")]
 mod demo;
+mod devices;
 mod dispatch;
 mod hooks;
 mod marks;
@@ -28,6 +29,7 @@ mod tests;
 
 #[cfg(feature = "demo")]
 pub use demo::demo_page_id;
+pub use devices::Devices;
 pub use hooks::{is_copy_of, is_mark_copy_of};
 pub use marks::Marks;
 pub use relations::Relations;

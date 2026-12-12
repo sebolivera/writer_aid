@@ -4,6 +4,7 @@
 # `?join=code` waits for the Dropbox code. `?join=lost` starts unlocked with Dropbox needing a
 # new sign-in, `?join=paused` with sync stopped at an empty location (`?join=gone`: during a join).
 # `/settings?backup=export|import` opens the plain-text backup dialog.
+# `/settings?asked` scrolls to Devices after a request to lock (`?asked=dialog`: its dialog).
 # `/settings?forget` opens "Forget this vault on this device"; `?forget=unsynced` with 3 changes waiting.
 # `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
 # `?sprint=running` shows a writing sprint 312 words in, `?sprint=over` its closing snackbar.
@@ -1095,3 +1096,39 @@ name = "continuity-dark-phone"
 route = "/continuity"
 theme = "dark"
 viewport = "phone"
+
+[[shot]]
+name = "devices-light-desktop"
+route = "/settings?asked"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "devices-dark-desktop"
+route = "/settings?asked"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "devices-light-phone"
+route = "/settings?asked"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "devices-dark-phone"
+route = "/settings?asked"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "lock-others-light-phone"
+route = "/settings?asked=dialog"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "lock-others-dark-desktop"
+route = "/settings?asked=dialog"
+theme = "dark"
+viewport = "desktop"

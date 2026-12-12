@@ -1,0 +1,165 @@
+//! `devices.list`, `devices.lock_others`, and answering another device's request to lock
+//! ([ADR 0020](../../../docs/adr/0020-passphrase-change-and-rekey.md)).
+//!
+//! Every write here goes to this device's own state file: one writer per file.
+
+use core::fmt;
+
+use wa_api::{ApiError, DeviceList, DeviceRow, LockAnswer};
+use wa_domain::{
+    DeviceState, Extra, LockAck, LockDue, LockOrder, LockRequest, answered, lock_due,
+    next_lock_epoch,
+};
+
+use crate::ctx::Ctx;
+use crate::state::State;
+use crate::store::Store;
+use crate::workspace::Workspace;
+
+/// Every device, this one first, then by name.
+pub(crate) fn list(state: &State) -> DeviceList {
+    let mine = state.my_device();
+    let mut devices: Vec<DeviceRow> = state
+        .devices
+        .values()
+        .filter(|device| device.device != state.me)
+        .map(|device| row(&mine, device))
+        .collect();
+    devices.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
+    let mut me = row(&mine, &mine);
+    me.this_device = true;
+    me.answer = LockAnswer::NotAsked;
+    devices.insert(0, me);
+    DeviceList {
+        devices,
+        asked: mine.lock_request.as_ref().map(|request| request.at),
+    }
+}
+
+/// Asks every other device to lock, above every request and answer seen.
+pub(crate) fn lock_others(cx: &mut Ctx<'_>) -> Result<DeviceList, ApiError> {
+    let epoch = next_lock_epoch(cx.state.devices.values());
+    let at = cx.now;
+    cx.update_device(|device| {
+        device.lock_request = Some(LockRequest {
+            epoch,
+            at,
+            extra: Extra::new(),
+        });
+    })?;
+    Ok(list(cx.state))
+}
+
+fn row(mine: &DeviceState, device: &DeviceState) -> DeviceRow {
+    let answer = match answered(mine, device) {
+        None => LockAnswer::NotAsked,
+        Some(false) => LockAnswer::Waiting,
+        Some(true) => LockAnswer::Locked,
+    };
+    DeviceRow {
+        id: device.device,
+        name: device.name.clone(),
+        this_device: false,
+        build: device.build.clone(),
+        seen: device.seen,
+        answer,
+    }
+}
+
+/// How long another device may go without news of this one before its file is rewritten.
+const SEEN_EVERY_MS: i64 = 3_600_000;
+
+/// This device's state as other devices see it; from [`Workspace::devices`].
+pub struct Devices<'a, S> {
+    pub(crate) workspace: &'a mut Workspace<S>,
+}
+
+impl<S> fmt::Debug for Devices<'_, S> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let count = self.workspace.state.devices.len();
+        f.debug_struct("Devices").field("count", &count).finish()
+    }
+}
+
+impl<S: Store> Devices<'_, S> {
+    /// The demo's `?asked`: this device asked the others to lock, and the phone answered.
+    ///
+    /// # Errors
+    /// Fails if the store refuses the write.
+    #[cfg(feature = "demo")]
+    pub fn demo_asked(&mut self, now: wa_domain::Timestamp) -> Result<(), ApiError> {
+        lock_others(&mut self.workspace.cx(now))?;
+        let asked = wa_domain::request_order(&self.workspace.state.my_device());
+        let phone = self
+            .workspace
+            .state
+            .devices
+            .values_mut()
+            .find(|d| d.name == "Phone");
+        if let (Some(order), Some(phone)) = (asked, phone) {
+            phone.lock_ack = Some(LockAck {
+                epoch: order.epoch,
+                by: order.by,
+                at: now,
+                extra: Extra::new(),
+            });
+        }
+        Ok(())
+    }
+
+    /// Before a sync round: rewrites this device's file if it does not name this build yet,
+    /// or was written more than an hour ago, so the others see it current. A device that
+    /// never wrote its file (it only read) is left alone: it appears once it writes. True
+    /// if it wrote.
+    ///
+    /// # Errors
+    /// Fails if the store refuses the write.
+    pub fn note_seen(&mut self, now: wa_domain::Timestamp) -> Result<bool, ApiError> {
+        let Some(mine) = self.workspace.state.devices.get(&self.workspace.state.me) else {
+            return Ok(false);
+        };
+        let fresh = mine.build.as_deref() == Some(env!("CARGO_PKG_VERSION"))
+            && mine.seen.is_some_and(|seen| {
+                (0..SEEN_EVERY_MS).contains(&now.millis().saturating_sub(seen.millis()))
+            });
+        if fresh {
+            return Ok(false);
+        }
+        self.workspace.cx(now).update_device(|_device| {})?;
+        Ok(true)
+    }
+
+    /// The request to lock this device has not answered yet, and the asking device's name.
+    pub fn lock_due(&self) -> Option<(LockDue, String)> {
+        let due = lock_due(
+            self.workspace.state.devices.values(),
+            self.workspace.state.me,
+        )?;
+        let name = self
+            .workspace
+            .state
+            .devices
+            .get(&due.order.by)
+            .map_or_else(String::new, |device| device.name.clone());
+        Some((due, name))
+    }
+
+    /// Answers the request `order` in this device's own file.
+    ///
+    /// # Errors
+    /// Fails if the store refuses the write.
+    pub fn answer_lock(
+        &mut self,
+        order: LockOrder,
+        now: wa_domain::Timestamp,
+    ) -> Result<(), ApiError> {
+        self.workspace.cx(now).update_device(|device| {
+            device.lock_ack = Some(LockAck {
+                epoch: order.epoch,
+                by: order.by,
+                at: now,
+                extra: Extra::new(),
+            });
+        })
+    }
+}

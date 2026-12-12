@@ -7,7 +7,7 @@ use wa_domain::Timestamp;
 use wa_sync::Remote;
 use wa_sync::dropbox::{Pkce, RefreshToken};
 
-use super::Unlocked;
+use super::{Obey, Unlocked};
 use crate::files::DeviceInfo;
 use crate::sync::{RemoteConfig, SyncInfo};
 
@@ -37,6 +37,8 @@ pub(crate) struct Inner {
     pub(crate) live: Option<Box<dyn Remote + Send>>,
     /// How many times the vault was locked; a remote opened before a lock is dropped.
     pub(crate) locks: u64,
+    /// Another device asked this one to lock; dropped at lock (ADR 0020).
+    pub(crate) obey: Option<Obey>,
 }
 
 /// A Dropbox sign-in between `sync.dropbox_begin` and `sync.dropbox_finish`.

@@ -193,13 +193,15 @@ impl Ctx<'_> {
         Ok(())
     }
 
-    /// Changes this device's state and saves it.
+    /// Changes this device's state and saves it, with this build and the time (ADR 0020).
     pub(crate) fn update_device(
         &mut self,
         change: impl FnOnce(&mut DeviceState),
     ) -> Result<(), ApiError> {
         let mut device = self.state.my_device();
         change(&mut device);
+        device.build = Some(env!("CARGO_PKG_VERSION").to_owned());
+        device.seen = Some(self.now);
         self.put_device(device)
     }
 }

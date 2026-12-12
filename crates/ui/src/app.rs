@@ -96,6 +96,18 @@ fn SessionGuard() -> impl IntoView {
         unlocked
     });
     Effect::new(move |_| {
+        let asked = app.session.with(|status| {
+            let open = status
+                .as_ref()
+                .filter(|s| s.state == SessionState::Unlocked)?;
+            open.lock_asked_by.clone()
+        });
+        if let Some(by) = asked {
+            app.toasts.show(lock_asked_text(&by));
+            app.lock_now();
+        }
+    });
+    Effect::new(move |_| {
         let Some(state) = app.session.with(|s| s.as_ref().map(|s| s.state)) else {
             return;
         };
@@ -111,4 +123,13 @@ fn SessionGuard() -> impl IntoView {
             );
         }
     });
+}
+
+/// What the writer reads when another device asked this one to lock.
+fn lock_asked_text(by: &str) -> String {
+    if by.trim().is_empty() {
+        "Another device asked this one to lock: your text was saved".to_owned()
+    } else {
+        format!("{by} asked this device to lock: your text was saved")
+    }
 }

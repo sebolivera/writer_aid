@@ -5,11 +5,11 @@ use wa_api::{
     AddMark, AllRelations, AllTitles, ApiError, Appearances, Binder, Call, Capture,
     CompileManuscript, Continuity, CreatePage, DeleteMark, EditMark, ExportBackup, ExportMarkdown,
     FileCapture, FreezeDraft, GetBridge, GetCalendar, GetLens, GetPage, GetTimeline, HarvestNames,
-    ImportFiles, LinkMentions, ListInbox, ListMarks, ListRelations, ListSnapshots, LooseEnds,
-    MovePage, PageMarks, PurgePage, ReadPages, RefreshPage, RemoveRelation, Request, RestorePage,
-    RestoreSnapshot, SaveBody, SaveMeta, SaveRelation, SearchText, SearchTitles, SetBridge,
-    SetCalendar, SetLastOpen, SetMarkDone, TakeSnapshot, TrashPage, UseCalendar, WeekStats, Wiki,
-    WordTotal, decode_args, encode_reply,
+    ImportFiles, LinkMentions, ListDevices, ListInbox, ListMarks, ListRelations, ListSnapshots,
+    LockOthers, LooseEnds, MovePage, PageMarks, PurgePage, ReadPages, RefreshPage, RemoveRelation,
+    Request, RestorePage, RestoreSnapshot, SaveBody, SaveMeta, SaveRelation, SearchText,
+    SearchTitles, SetBridge, SetCalendar, SetLastOpen, SetMarkDone, TakeSnapshot, TrashPage,
+    UseCalendar, WeekStats, Wiki, WordTotal, decode_args, encode_reply,
 };
 
 use crate::calls::{
@@ -17,6 +17,7 @@ use crate::calls::{
     reading, relations, story,
 };
 use crate::ctx::Ctx;
+use crate::devices;
 use crate::tree;
 
 /// Answers `request`; calls the app handles itself are [`ApiError::UnknownCall`].
@@ -117,6 +118,8 @@ fn mark_calls(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
         EditMark::NAME => run(request, |c: EditMark| marks::edit(cx, &c)),
         SetMarkDone::NAME => run(request, |c: SetMarkDone| marks::done(cx, &c)),
         DeleteMark::NAME => run(request, |c: DeleteMark| marks::delete(cx, c.id)),
+        ListDevices::NAME => run(request, |ListDevices| Ok(devices::list(cx.state))),
+        LockOthers::NAME => run(request, |LockOthers| devices::lock_others(cx)),
         other => Err(ApiError::UnknownCall(other.to_owned())),
     }
 }

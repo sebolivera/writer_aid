@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use wa_domain::{Id, Page, PageId, PageRecord};
+use wa_domain::{Id, Page, PageId, PageRecord, Timestamp};
 use wa_vault::{ObjectKind, Vault};
 use wa_workspace::Workspace;
 
@@ -23,6 +23,8 @@ pub(crate) struct Unlocked {
     pub(crate) conflicts: BTreeSet<PageId>,
     /// Versions in `local/conflicts/` that could not be read.
     pub(crate) unreadable: u32,
+    /// When it was unlocked: a request to lock made before binds it no more (ADR 0020).
+    pub(crate) opened: Timestamp,
     /// Vault files that could not be read: damaged, or from a newer app. They are never
     /// written by an edit.
     unread: BTreeSet<(&'static str, [u8; 16])>,
@@ -34,6 +36,7 @@ impl Unlocked {
         vault: Arc<Vault>,
         device: &DeviceInfo,
         pending: u32,
+        opened: Timestamp,
     ) -> Result<Self, AppError> {
         let load::All {
             loaded,
@@ -66,6 +69,7 @@ impl Unlocked {
             workspace,
             conflicts,
             unreadable: 0,
+            opened,
             unread: skipped.into_iter().map(Object::key).collect(),
         })
     }

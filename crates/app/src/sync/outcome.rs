@@ -8,7 +8,7 @@ use wa_vault::Vault;
 
 use super::import_kept;
 use crate::error::{AppError, sync_reason};
-use crate::session::{Inner, Session, SessionManager, lock_inner};
+use crate::session::{Inner, Session, SessionManager, lock_inner, notice};
 
 /// Records the outcome; true if the session changed (a vault arrived on a device that had
 /// none, or `vault.json` changed under the open vault) and the UI should hear it.
@@ -29,6 +29,7 @@ pub(super) fn conclude(
             if report.header_changed {
                 changed = refresh_header(manager, inner);
             }
+            changed |= notice(inner, manager.clock.now());
             log_report(report);
         },
         Err(err) => {

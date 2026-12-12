@@ -6,6 +6,14 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Added
+
+- **Settings › Devices** lists every device that wrote to the vault: its name, when it was last
+  active and its app version. **Lock others…** asks each one to save its open text, send it, and
+  lock at its next sync; the list shows which did. Cooperative: an offline device, or one on
+  0.4.1 or older, cannot hear it ([ADR 0020](docs/adr/0020-passphrase-change-and-rekey.md)).
+  Update every device: 0.4.1 keeps the new keys but neither shows nor obeys them.
+
 ### Changed
 
 - Releases go through a pull request: `cargo xtask bump` makes a `release/vX.Y.Z` branch, and

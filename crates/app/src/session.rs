@@ -5,6 +5,7 @@
 
 pub(crate) mod forget;
 mod inner;
+pub(crate) mod obey;
 mod reply;
 mod state;
 mod unlocked;
@@ -23,6 +24,7 @@ use wa_api::{
 use wa_vault::Vault;
 
 pub(crate) use self::inner::{Inner, Login, Session};
+pub(crate) use self::obey::{Obey, before_round, notice};
 use self::reply::{reply, secret};
 pub(crate) use self::state::{check_idle, emit_session, outside_path};
 pub(crate) use self::unlocked::{Unlocked, is_open_conflict};
@@ -89,6 +91,7 @@ impl SessionManager {
             token_sealed: false,
             live: None,
             locks: 0,
+            obey: None,
         };
         Ok(Self {
             paths,
@@ -117,7 +120,9 @@ impl SessionManager {
         match request.name.as_str() {
             GetSession::NAME => reply(request, |GetSession| Ok(state::status(self))),
             LockVault::NAME => reply(request, |LockVault| {
-                vault::lock_now(self);
+                if !obey::obey(self) {
+                    vault::lock_now(self);
+                }
                 Ok(())
             }),
             CheckForget::NAME => reply(request, |CheckForget| forget::check(self)),
