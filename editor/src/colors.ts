@@ -34,6 +34,15 @@ export const outline = "var(--md-sys-color-outline, GrayText)";
 /** Hairlines around tooltips and panels. */
 export const outlineVariant = "var(--md-sys-color-outline-variant, GrayText)";
 
+/** Reading marks, one ink per kind: Fix deep blue, Cut red, far apart for every eye. */
+export const MARK_INKS = {
+  fix: "var(--wa-color-mark-fix, LinkText)",
+  cut: error,
+  check: "var(--wa-color-draft, LinkText)",
+  idea: "var(--wa-color-idea, Mark)",
+  good: "var(--wa-color-final, GrayText)",
+} as const;
+
 /** Font stacks for the `font` setting; the design tokens win when defined. */
 export const FONTS: Readonly<Record<Config["font"], string>> = {
   serif: 'var(--wa-font-prose, "Literata", Georgia, serif)',

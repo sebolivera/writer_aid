@@ -21,6 +21,7 @@ idea = { seed = "#E69F00", light = 55, dark = 85 }
 draft = { seed = "#56B4E9", light = 50, dark = 80 }
 revised = { seed = "#CC79A7", light = 40, dark = 70 }
 final = { seed = "#009E73", light = 35, dark = 65 }
+mark-fix = { seed = "#0072B2", light = 30, dark = 65 }  # deep blue: Fix marks, far from Cut (error red)
 
 # Everything below becomes one CSS custom property per key, nested names joined by "-".
 # [tokens] lands in :root; [light] and [dark] land in the matching theme blocks.

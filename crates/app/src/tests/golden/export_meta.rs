@@ -3,8 +3,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use wa_api::saving::CONFLICT_TAG;
 use wa_api::{AllTitles, GetPage, ImportFromFolder, ListSnapshots};
-use wa_domain::{FieldValue, Page, PageId, ReadBackup, Timestamp, read_backup};
+use wa_domain::{FieldValue, Page, PageId, PageMeta, ReadBackup, Timestamp, read_backup};
 
 use super::export::exports;
 use super::root;
@@ -80,6 +81,15 @@ fn shown(page: &Page, titles: &BTreeMap<PageId, String>) -> BTreeMap<String, Str
     fields.collect()
 }
 
+/// The tags an imported page got, less the conflict tag every imported story calendar gets.
+fn imported_tags(old: &PageMeta, got: &PageMeta) -> Vec<String> {
+    let mut tags = got.tags.clone();
+    if old.calendar.is_some() {
+        tags.retain(|tag| tag != CONFLICT_TAG || old.tags.contains(tag));
+    }
+    tags
+}
+
 /// The pages an import of fixture `name` added to `device`.
 fn imported(device: &Device, name: &str) -> Vec<Page> {
     let titles = || device.ask(&AllTitles).unwrap().into_iter();
@@ -127,8 +137,9 @@ fn every_export_fixture_brings_its_metadata_back() {
             let got = by_key[&(old.meta.kind.clone(), old.meta.title.clone())];
             let what = format!("{name}: {}", old.meta.title);
             let (o, g) = (&old.meta, &got.meta);
+            let tags = imported_tags(o, g);
             assert_eq!(
-                (&g.status, &g.synopsis, &g.tags, &g.aliases),
+                (&g.status, &g.synopsis, &tags, &g.aliases),
                 (&o.status, &o.synopsis, &o.tags, &o.aliases),
                 "{what}"
             );

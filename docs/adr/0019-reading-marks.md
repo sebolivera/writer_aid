@@ -42,8 +42,9 @@
   took 5 first, before `format-2-e` was released. 0.3.0 never opens `marks/`, so the byte
   changes nothing for it.
 - **Consequences:**
-  - Marks never touch text, counts, snapshots or exports; they are not in the plain-text
-    backup (export format 1) yet.
+  - Marks never touch text, counts, snapshots or the Markdown export. Since 0.5 the
+    plain-text backup holds them in `writer-aid-marks.json` (additive to format 1,
+    [ADR 0015](0015-plaintext-backup-format.md)); the editor shows them as decorations.
   - Storage never shrinks: markers stay. A detached mark can be deleted by the writer.
   - Update every device: marks made on a new build only reach devices that are updated.
 - **Alternatives:** comments in the prose (changes the text); marks inside `PageMeta`

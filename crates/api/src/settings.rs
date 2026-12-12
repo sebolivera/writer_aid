@@ -71,6 +71,20 @@ pub struct EditorPrefs {
     /// Edit lens word lists. Missing in files written before 0.4: guessed per page.
     #[serde(default)]
     pub lens_language: LensLanguage,
+    /// Reading marks on the editor's text. Missing in files written before 0.5: shown.
+    #[serde(default)]
+    pub marks: MarksInEditor,
+}
+
+/// Whether the editor highlights reading marks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MarksInEditor {
+    /// Highlighted on the text.
+    #[default]
+    Shown,
+    /// Not shown.
+    Hidden,
 }
 
 impl Default for EditorPrefs {
@@ -82,6 +96,7 @@ impl Default for EditorPrefs {
             typewriter: false,
             typography: Typography::English,
             lens_language: LensLanguage::Auto,
+            marks: MarksInEditor::Shown,
         }
     }
 }
@@ -159,7 +174,7 @@ impl Call for SetSettings {
 
 #[cfg(test)]
 mod tests {
-    use super::{EditorPrefs, LayoutPrefs, LensLanguage, Settings, Typography};
+    use super::{EditorPrefs, LayoutPrefs, LensLanguage, MarksInEditor, Settings, Typography};
 
     #[test]
     fn french_typography_round_trips() {
@@ -216,6 +231,7 @@ mod tests {
             "typewriter":false},"auto_lock_minutes":5,"privacy_shield":true}"#;
         let loaded: Settings = serde_json::from_str(old).unwrap();
         assert_eq!(loaded.layout, LayoutPrefs::default(), "older file");
+        assert_eq!(loaded.editor.marks, MarksInEditor::Shown, "marks shown");
         let partial: LayoutPrefs = serde_json::from_str(r#"{"details_folded":true}"#).unwrap();
         assert_eq!(partial.list_width, 320, "missing keys keep their defaults");
     }

@@ -12,6 +12,9 @@ pub struct ImportReport {
     pub pages: u32,
     /// Snapshots added.
     pub snapshots: u32,
+    /// Reading marks added (0 from apps before 0.5).
+    #[serde(default)]
+    pub marks: u32,
     /// Files left out, by path inside the export, with fixed-word reasons.
     pub skipped: Vec<SkippedFile>,
     /// The first page added at the top of the import, to open.

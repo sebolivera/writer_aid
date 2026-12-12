@@ -123,11 +123,14 @@ pub fn summary(report: &ImportReport) -> String {
             format!("{n} {one}s")
         }
     };
-    let mut text = format!(
-        "Imported {} and {}.",
-        plural(report.pages, "page"),
-        plural(report.snapshots, "snapshot")
-    );
+    let pages = plural(report.pages, "page");
+    let snapshots = plural(report.snapshots, "snapshot");
+    let mut text = if report.marks == 0 {
+        format!("Imported {pages} and {snapshots}.")
+    } else {
+        let marks = plural(report.marks, "mark");
+        format!("Imported {pages}, {snapshots} and {marks}.")
+    };
     if let Ok(left) = u32::try_from(report.skipped.len())
         && left > 0
     {
@@ -196,6 +199,13 @@ mod tests {
             summary(&report),
             "Imported 1 page and 2 snapshots. 1 file left out.",
             "left out"
+        );
+        report.marks = 3;
+        report.skipped.clear();
+        assert_eq!(
+            summary(&report),
+            "Imported 1 page, 2 snapshots and 3 marks.",
+            "marks"
         );
     }
 }

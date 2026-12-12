@@ -49,7 +49,7 @@ flowchart TD
 |---|---|
 | `workspace.rs` | `Workspace`, `Loaded`; the single inherent `impl` |
 | `dispatch.rs` | Call name → handler; decode args, encode reply |
-| `calls/*.rs` | Handlers, one file per `wa-api` family (`pages/wiki.rs` for the wiki; `backup.rs`: `export.backup`, `import.files`) |
+| `calls/*.rs` | Handlers, one file per `wa-api` family (`pages/wiki.rs` for the wiki; `backup.rs`: `export.backup`, `import.files`; `backup/marks.rs` their reading marks) |
 | `ctx.rs` | `Ctx`: store first, then memory |
 | `state.rs`, `state/derived.rs` | Pages, snapshots, devices, index; words, links, titles, kinds |
 | `tree.rs`, `backlinks.rs`, `text.rs` | Ranks and the binder; backlink context and `excerpt`; text helpers |

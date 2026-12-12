@@ -11,9 +11,16 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - **Roomier desktop layout** (WB-33): fold the Details panel to a thin strip (its arrow, or
   Ctrl+Shift+D) and drag the edges of the page list and Details to resize them; double-click
   an edge to reset, or use the arrow keys on it. Remembered on each device; phones unchanged.
+- **Reading marks while you edit** (WB-34): open marks show on the text in the editor, each
+  kind with its own line (Fix wavy, Cut struck through, Check fact double, Idea above, Good
+  solid) and a light tint; they follow your edits and never change the text. Page menu ›
+  Reading marks hides them on this device.
+- The plain-text backup now holds the marks of its pages (`writer-aid-marks.json`, open and
+  done), and importing it brings them back. Older versions import such a backup without marks.
 
 ### Changed
 
+- Fix marks are deep blue, far from Cut's red for every kind of colour vision.
 - Releases go through a pull request: `cargo xtask bump` makes a `release/vX.Y.Z` branch, and
   merging its PR tags the version and starts the release (still after your approval).
 

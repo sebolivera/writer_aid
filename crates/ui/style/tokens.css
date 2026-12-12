@@ -191,6 +191,7 @@
   --wa-color-draft: #007fb1;
   --wa-color-final: #005e43;
   --wa-color-idea: #b07900;
+  --wa-color-mark-fix: #004a76;
   --wa-color-revised: #8f4570;
   --md-sys-elevation-level0: none;
   --md-sys-elevation-level1: 0 1px 2px rgb(20 30 60 / 0.14), 0 1px 3px 1px rgb(20 30 60 / 0.07);
@@ -255,6 +256,7 @@
   --wa-color-draft: #83cfff;
   --wa-color-final: #2eb285;
   --wa-color-idea: #ffcc7e;
+  --wa-color-mark-fix: #53a4e7;
   --wa-color-revised: #e790bf;
   --md-sys-elevation-level0: none;
   --md-sys-elevation-level1: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px 1px rgb(0 0 0 / 0.2);
@@ -321,6 +323,7 @@
     --wa-color-draft: #83cfff;
     --wa-color-final: #2eb285;
     --wa-color-idea: #ffcc7e;
+    --wa-color-mark-fix: #53a4e7;
     --wa-color-revised: #e790bf;
     --md-sys-elevation-level0: none;
     --md-sys-elevation-level1: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 3px 1px rgb(0 0 0 / 0.2);

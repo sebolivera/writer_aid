@@ -1,7 +1,8 @@
 //! Reading a backup export (ADR 0015) back: what each file held, and what was skipped.
 //!
 //! [`read_backup`] parses files without touching ids; [`rebind`] gives the pages and
-//! snapshots it kept their new ids, and turns `[[name]]` links into id links.
+//! snapshots it kept their new ids, and turns `[[name]]` links into id links;
+//! [`rebind_marks`] does the same for the reading marks.
 
 mod cycles;
 mod front;
@@ -13,8 +14,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use self::links::Targets;
-use crate::export::{ExportManifest, FORMAT_KEY, MANIFEST_FILE, SNAPSHOT_OF_KEY};
-use crate::ids::{PageId, SnapshotId};
+use crate::export::{
+    BackupMark, ExportManifest, FORMAT_KEY, MANIFEST_FILE, MARKS_FILE, SNAPSHOT_OF_KEY, read_marks,
+};
+use crate::ids::{MarkId, PageId, SnapshotId};
+use crate::mark::Mark;
 use crate::page::Page;
 use crate::snapshot::Snapshot;
 use crate::time::Timestamp;
@@ -60,6 +64,8 @@ pub struct ReadBackup {
     pub pages: Vec<ReadPage>,
     /// Snapshot files, in path order; ids are unique.
     pub snapshots: Vec<ReadSnapshot>,
+    /// Reading marks of the marks file, with their old ids; ids are unique.
+    pub marks: Vec<BackupMark>,
     /// Files left out.
     pub skipped: Vec<SkippedFile>,
 }
@@ -76,6 +82,13 @@ pub fn read_backup(files: &[(String, String)], now: Timestamp) -> ReadBackup {
             Ok(Read::Manifest(format, manifest)) => {
                 backup.format = format;
                 backup.manifest = manifest.map(|manifest| *manifest);
+            },
+            Ok(Read::Marks(marks, bad)) => {
+                let mut seen = BTreeSet::new();
+                backup.marks = marks.into_iter().filter(|m| seen.insert(m.id)).collect();
+                if bad > 0 {
+                    skip(&mut backup, path, "some marks could not be read");
+                }
             },
             Ok(Read::Page(read)) if pages.insert(read.page.id) => backup.pages.push(read),
             Ok(Read::Snapshot(snapshot)) if snapshots.insert(snapshot.id) => {
@@ -131,9 +144,30 @@ pub fn rebind(
     (pages, snapshots.collect())
 }
 
+/// The marks of pages `ids` maps, with those new page ids and the new mark ids of
+/// `mark_ids`; other marks are left out. Missing times become `now`.
+pub fn rebind_marks(
+    marks: Vec<BackupMark>,
+    ids: &BTreeMap<PageId, PageId>,
+    mark_ids: &BTreeMap<MarkId, MarkId>,
+    now: Timestamp,
+) -> Vec<Mark> {
+    let rebound = marks.into_iter().filter_map(|mark| {
+        let page = *ids.get(&mark.page)?;
+        let id = *mark_ids.get(&mark.id)?;
+        Some(Mark {
+            id,
+            page,
+            ..mark.into_mark(now)
+        })
+    });
+    rebound.collect()
+}
+
 /// What one file held.
 enum Read {
     Manifest(Option<u32>, Option<Box<ExportManifest>>),
+    Marks(Vec<BackupMark>, usize),
     Page(ReadPage),
     Snapshot(Snapshot),
 }
@@ -147,6 +181,10 @@ fn read_file(path: &str, text: &str, now: Timestamp) -> Result<Read, front::Why>
             .and_then(|number| u32::try_from(number).ok());
         let manifest = json.and_then(|json| serde_json::from_value(json).ok());
         return Ok(Read::Manifest(format, manifest.map(Box::new)));
+    }
+    if path == MARKS_FILE {
+        let (marks, bad) = read_marks(text).ok_or("the marks file is damaged")?;
+        return Ok(Read::Marks(marks, bad));
     }
     let name = path.rsplit('/').next().unwrap_or(path);
     let stem = name.strip_suffix(".md").ok_or("not a Markdown file")?;
