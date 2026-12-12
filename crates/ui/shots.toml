@@ -1095,3 +1095,27 @@ name = "continuity-dark-phone"
 route = "/continuity"
 theme = "dark"
 viewport = "phone"
+
+[[shot]]
+name = "rendered-light-desktop"
+route = "/page/demo:s_pane"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rendered-light-phone"
+route = "/page/demo:s_pane"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rendered-dark-desktop"
+route = "/page/demo:s_pane"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rendered-dark-phone"
+route = "/page/demo:s_pane"
+theme = "dark"
+viewport = "phone"

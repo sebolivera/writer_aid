@@ -6,6 +6,12 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Added
+
+- **Rendered Markdown** (Settings → Writing, per device, on by default; WB-35): `*`, `_`,
+  `**`, `#`, `>` and link brackets disappear except on the line you are editing, leaving
+  italic, bold, headings and quotes. The text stays exactly as you typed it.
+
 ### Changed
 
 - Releases go through a pull request: `cargo xtask bump` makes a `release/vX.Y.Z` branch, and

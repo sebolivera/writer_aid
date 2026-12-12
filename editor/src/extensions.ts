@@ -14,6 +14,7 @@ import { editLens } from "./lens/lens";
 import { linkMenu } from "./linkmenu";
 import { markers } from "./marks";
 import { pills } from "./pills";
+import { renderedMarkdown } from "./render/plugin";
 import { frenchTypography, smartTypography } from "./smart";
 import { type Emit, emitFacet } from "./state";
 import { appearance, editorTheme } from "./theme";
@@ -67,6 +68,7 @@ export function configExtensions(config: Config): Extension {
     config.typewriter ? typewriter : [],
     typography(config),
     config.lens ? editLens(config.lensLanguage) : [],
+    config.rendered ? renderedMarkdown : [],
   ];
 }
 

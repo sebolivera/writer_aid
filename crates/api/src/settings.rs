@@ -54,6 +54,17 @@ pub enum LensLanguage {
     French,
 }
 
+/// How Markdown markup (`*`, `_`, `#`, `>`, link brackets) shows in the editor.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Markup {
+    /// Hidden except on the lines being edited (live preview).
+    #[default]
+    Rendered,
+    /// Always shown, as typed.
+    Shown,
+}
+
 /// How the editor looks and behaves.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EditorPrefs {
@@ -71,6 +82,9 @@ pub struct EditorPrefs {
     /// Edit lens word lists. Missing in files written before 0.4: guessed per page.
     #[serde(default)]
     pub lens_language: LensLanguage,
+    /// How Markdown markup shows. Missing in files written before 0.5: rendered.
+    #[serde(default)]
+    pub markup: Markup,
 }
 
 impl Default for EditorPrefs {
@@ -82,6 +96,7 @@ impl Default for EditorPrefs {
             typewriter: false,
             typography: Typography::English,
             lens_language: LensLanguage::Auto,
+            markup: Markup::Rendered,
         }
     }
 }
@@ -133,7 +148,7 @@ impl Call for SetSettings {
 
 #[cfg(test)]
 mod tests {
-    use super::{EditorPrefs, LensLanguage, Settings, Typography};
+    use super::{EditorPrefs, LensLanguage, Markup, Settings, Typography};
 
     #[test]
     fn french_typography_round_trips() {
@@ -167,6 +182,11 @@ mod tests {
             "typewriter":true,"typography":"french"},"auto_lock_minutes":5,"privacy_shield":true}"#;
         let loaded: Settings = serde_json::from_str(old).unwrap();
         assert_eq!(loaded.editor.lens_language, LensLanguage::Auto, "guessed");
+        assert_eq!(
+            loaded.editor.markup,
+            Markup::Rendered,
+            "rendered Markdown starts on"
+        );
         assert_eq!(
             loaded.editor.typography,
             Typography::French,

@@ -1,7 +1,7 @@
 //! The editor's settings, as the JSON `WaEditor.mount` and `setConfig` take.
 
 use serde::Serialize;
-use wa_api::{EditorFont, EditorPrefs, LensLanguage, Typography};
+use wa_api::{EditorFont, EditorPrefs, LensLanguage, Markup, Typography};
 
 /// What the editor shows when the text is empty.
 const PLACEHOLDER: &str = "Start writing…";
@@ -19,6 +19,22 @@ pub enum Lens {
 impl From<Lens> for bool {
     fn from(lens: Lens) -> Self {
         lens == Lens::On
+    }
+}
+
+/// Whether rendered Markdown is on; sent as a JSON boolean.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(into = "bool")]
+pub enum Rendered {
+    /// Markup always shows.
+    Off,
+    /// Markup hides except on the lines being edited.
+    On,
+}
+
+impl From<Rendered> for bool {
+    fn from(rendered: Rendered) -> Self {
+        rendered == Rendered::On
     }
 }
 
@@ -43,6 +59,8 @@ pub struct EditorConfig {
     pub lens: Lens,
     /// Edit lens word lists: `auto`, `en` or `fr`.
     pub lens_language: &'static str,
+    /// Rendered Markdown: markup hidden except on the lines being edited.
+    pub rendered: Rendered,
     /// Shown while the text is empty.
     pub placeholder: &'static str,
 }
@@ -70,6 +88,10 @@ impl EditorConfig {
                 LensLanguage::English => "en",
                 LensLanguage::French => "fr",
             },
+            rendered: match prefs.markup {
+                Markup::Rendered => Rendered::On,
+                Markup::Shown => Rendered::Off,
+            },
             placeholder: PLACEHOLDER,
         }
     }
@@ -96,7 +118,7 @@ impl EditorConfig {
 
 #[cfg(test)]
 mod tests {
-    use wa_api::{EditorFont, EditorPrefs, LensLanguage, Typography};
+    use wa_api::{EditorFont, EditorPrefs, LensLanguage, Markup, Typography};
 
     use super::EditorConfig;
 
@@ -109,6 +131,7 @@ mod tests {
             typewriter: true,
             typography: Typography::English,
             lens_language: LensLanguage::Auto,
+            markup: Markup::Shown,
         };
         let json = EditorConfig::new(&prefs, true).focused(true).json();
         for part in [
@@ -118,6 +141,7 @@ mod tests {
             "\"focusMode\":true",
             "\"typewriter\":true",
             "\"typography\":\"en\"",
+            "\"rendered\":false",
         ] {
             assert!(json.contains(part), "{part} in {json}");
         }

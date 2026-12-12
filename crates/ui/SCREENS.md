@@ -26,6 +26,8 @@ page shows how the pieces fit.
   (`page.rs`), sent as `lens` in the editor config; its language is
   `EditorPrefs.lens_language` (Settings → Writing). Demo: `?lens`; `/page/demo:fr_essai` is
   a French note.
+- Rendered Markdown: `EditorPrefs.markup` (Settings → Writing, `settings/writing.rs`), sent
+  as `rendered`; on unless the writer turns it off.
 - `?at=<byte offset>` places the cursor (`setCursor`) on open, and again when only `?at`
   changes on the same page.
 - The thumb bar (`.wa-thumbbar.wa-page-thumbs`) shows while the editor has focus on compact

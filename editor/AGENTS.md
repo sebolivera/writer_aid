@@ -20,8 +20,8 @@ loads it with a classic `<script>` before the wasm calls it. No logging anywhere
 | `destroy(h)` | Removes the editor; pending events are dropped |
 
 Config: `{theme: "light"|"dark", font: "serif"|"sans"|"mono", fontSize: 10–48 px, focusMode,
-typewriter, typography: "en"|"fr"|"none", lens, lensLanguage: "auto"|"en"|"fr", placeholder,
-editContext}`; defaults light, serif, 19, off, off, en, off, auto, "", true. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
+typewriter, typography: "en"|"fr"|"none", lens, lensLanguage: "auto"|"en"|"fr", rendered,
+placeholder, editContext}`; defaults light, serif, 19, off, off, en, off, auto, on, "", true. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
 fallback) and rebuilds the view.
 
 ## Events: `onEvent(type, data)`
@@ -79,6 +79,11 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
 - Focus mode treats each line as a paragraph. `TK` and `%%comments%%` match `wa-domain` markers.
 - Markdown is GFM without setext headings (`language.ts`): `---` under a line is a rule.
   Rules (`---`, `***`, `___`) are drawn as a line (`hr.ts`); the text shows with the cursor on it.
+- Rendered Markdown (`src/render/`, `rendered: true`): `*`, `_`, `**`, `~~`, `#`, `>` and the
+  brackets and address of `[text](url)` are hidden by empty replace decorations, except on
+  every line a selection touches. Never inside `[[links]]` or on rules. Decorations only
+  ([ADR 0020](../docs/adr/0020-rendered-markdown.md)): each layer is its own plugin and claims
+  its own replaced ranges, so mark layers (lens, spelling, reading marks) stack freely.
 - Colors come only from `--md-sys-color-*`, fonts from `--wa-font-*` (fallback: CSS system colors).
 
 ## Commands

@@ -58,7 +58,8 @@ pub use session::{
     LockVault, RecoverVault, SessionState, SessionStatus, UnlockVault,
 };
 pub use settings::{
-    EditorFont, EditorPrefs, GetSettings, LensLanguage, SetSettings, Settings, Theme, Typography,
+    EditorFont, EditorPrefs, GetSettings, LensLanguage, Markup, SetSettings, Settings, Theme,
+    Typography,
 };
 pub use story::{
     AgeAt, CalendarView, GetCalendar, GetLens, GetTimeline, Lens, Neighbor, OtherCalendar,

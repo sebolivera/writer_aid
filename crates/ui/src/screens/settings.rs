@@ -13,6 +13,7 @@ pub mod licenses;
 pub mod row;
 pub mod security;
 pub mod sync;
+pub mod writing;
 
 use leptos::prelude::{ClassAttribute, ElementChild, IntoView, component, view};
 
@@ -27,7 +28,7 @@ pub fn SettingsScreen() -> impl IntoView {
         <PaneBody>
             <div class="wa-settings">
                 <appearance::Appearance />
-                <appearance::Writing />
+                <writing::Writing />
                 <security::Security />
                 <sync::SyncSection />
                 <export::Export />
