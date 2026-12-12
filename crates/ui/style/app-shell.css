@@ -38,7 +38,7 @@
   .wa-app--no-list.wa-app--inspector:not(.wa-app--focus) {
     grid-template:
       "rail main inspector" minmax(0, 1fr)
-      / var(--wa-size-rail) minmax(0, 1fr) var(--wa-size-inspector);
+      / var(--wa-size-rail) minmax(0, 1fr) var(--wa-details-w, var(--wa-size-inspector));
   }
 }
 

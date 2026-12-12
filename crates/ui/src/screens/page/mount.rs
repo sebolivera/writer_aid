@@ -15,7 +15,7 @@ use wasm_bindgen::{JsCast as _, JsValue};
 use super::editor::{self, EditorConfig, EditorRef};
 use super::events::{self, Go};
 use super::session::PageState;
-use super::{changes, lastopen, saver};
+use super::{changes, highlights, lastopen, saver};
 use crate::backend::LocalFuture;
 use crate::layout::Shell;
 use crate::state::AppState;
@@ -59,6 +59,7 @@ pub fn wire(
         }
     });
     follow_saves(app, state, moving);
+    highlights::follow(app, state, editor, ready);
     Effect::new(move |_| {
         if let Some((id, status)) = changes::take_status()
             && state.id.get_untracked() == Some(id)

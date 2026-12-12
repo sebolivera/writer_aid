@@ -32,14 +32,17 @@ pub use calendar::{
 };
 pub use device::{BridgeNote, DeviceState, LastOpen, WeekSummary, latest_bridge, week_summary};
 pub use export::{
-    BackupOptions, EXPORT_FORMAT, ExportFile, ExportManifest, ExportScope, MANIFEST_FILE,
-    compile_manuscript, export_backup, export_markdown,
+    BackupMark, BackupOptions, EXPORT_FORMAT, ExportFile, ExportManifest, ExportScope,
+    MANIFEST_FILE, MARKS_FILE, compile_manuscript, export_backup, export_backup_marked,
+    export_markdown,
 };
 pub use ids::{
     DeviceId, DeviceTag, ID_TEXT_LEN, Id, IdError, MarkId, MarkTag, PageId, PageTag, RelationId,
     RelationTag, SnapshotId, SnapshotTag, VaultId, VaultTag,
 };
-pub use import::{ReadBackup, ReadPage, ReadSnapshot, SkippedFile, read_backup, rebind};
+pub use import::{
+    ReadBackup, ReadPage, ReadSnapshot, SkippedFile, read_backup, rebind, rebind_marks,
+};
 pub use kind::{Behavior, FieldDef, FieldType, TemplateSpec, builtin, template_for};
 pub use links::{Link, LinkTarget, find_links, link_markup};
 pub use mark::{Anchor, Mark, MarkKind, MarkRecord, MarkTombstone};

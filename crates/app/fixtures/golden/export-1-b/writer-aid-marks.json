@@ -1,0 +1,132 @@
+{
+  "marks": [
+    {
+      "id": "1w00rpsqj8c1vd1t1ahng2zt4q",
+      "page": "1arrx218gn8mqgsh5a0w1pvasy",
+      "kind": "fix",
+      "note": "Rewritten since: still true?",
+      "anchor": {
+        "quote": "The table was laid for six.",
+        "prefix": "",
+        "suffix": "",
+        "offset": 0
+      },
+      "created": "2026-12-12T06:17:25.833Z",
+      "updated": "2026-12-12T06:17:25.833Z"
+    },
+    {
+      "id": "1w00rpssj8c1vd1t1ahng2zwkf",
+      "page": "1m1ztnxrt8c1vd29dx2ahyh14b",
+      "kind": "good",
+      "note": "",
+      "anchor": {
+        "quote": "as though it might bite",
+        "prefix": "that Maren set down on the sill ",
+        "suffix": ".\n\n\"Saltglass,\" said Maren. \"Che",
+        "offset": 115
+      },
+      "created": "2026-12-12T14:17:25.833Z",
+      "updated": "2026-12-12T14:17:25.833Z"
+    },
+    {
+      "id": "1w00rpsst8c1vd1t1ahng2zwxa",
+      "page": "1mw2dzsbj8c1vd29dxab9cqbp3",
+      "kind": "cut",
+      "note": "",
+      "anchor": {
+        "quote": "Dull.",
+        "prefix": "ght, a gull on a mooring post.* ",
+        "suffix": " Correct. She dipped her pen.\n\nT",
+        "offset": 150
+      },
+      "created": "2026-12-12T13:17:25.833Z",
+      "updated": "2026-12-12T13:17:25.833Z"
+    },
+    {
+      "id": "1w00rpsrj8c1vd1t1ahng2zvc3",
+      "page": "1pj6se48sc43j6kvzvt5g08jrt",
+      "kind": "check",
+      "note": "Spelling, as on the map.",
+      "anchor": {
+        "quote": "Gullmere",
+        "prefix": "The causeway to ",
+        "suffix": " was only a road for four hours ",
+        "offset": 16
+      },
+      "created": "2026-12-12T10:17:25.833Z",
+      "updated": "2026-12-12T10:17:25.833Z",
+      "done": "2026-12-12T15:17:25.833Z"
+    },
+    {
+      "id": "1w00rpssa8c1vd1t1ahng2zw9m",
+      "page": "1pj6se48sc43j6kvzvt5g08jrt",
+      "kind": "fix",
+      "note": "Too long. Split the sentence?",
+      "anchor": {
+        "quote": "arguing with a carter about the price of crossing it",
+        "prefix": "ongeren had spent three of them ",
+        "suffix": ".\n\nNow the sea was coming back. ",
+        "offset": 140
+      },
+      "created": "2026-12-12T15:17:25.833Z",
+      "updated": "2026-12-12T15:17:25.833Z"
+    },
+    {
+      "id": "1w00rpsra8c1vd1t1ahng2zv28",
+      "page": "2b3ht61arn8mqgrr9sarrtz2km",
+      "kind": "idea",
+      "note": "Bring the smell back in chapter 5.",
+      "anchor": {
+        "quote": "cold tea and lavender",
+        "prefix": "e Registrar's office smelled of ",
+        "suffix": ". Iris was not supposed to be th",
+        "offset": 34
+      },
+      "created": "2026-12-12T11:17:25.833Z",
+      "updated": "2026-12-12T11:17:25.833Z"
+    },
+    {
+      "id": "2xa96r447s8yhycakjqjc21nn4",
+      "page": "2b3ht61arn8mqgrr9sarrtz2km",
+      "kind": "cut",
+      "note": "",
+      "anchor": {
+        "quote": "The Registra",
+        "prefix": "",
+        "suffix": "r's office smelled of cold tea a",
+        "offset": 0
+      },
+      "created": "2026-12-12T15:17:26.419Z",
+      "updated": "2026-12-12T15:17:26.422Z",
+      "done": "2026-12-12T15:17:26.422Z"
+    },
+    {
+      "id": "1nv6srpyq1c5svmcmcx8xh81t4",
+      "page": "49h8sxy0rep8sfs6wg9d92jk38",
+      "kind": "fix",
+      "note": "Tighter.",
+      "anchor": {
+        "quote": "a glass that",
+        "prefix": "",
+        "suffix": " remembers rain it hasn't seen y",
+        "offset": 0
+      },
+      "created": "2026-12-12T15:17:26.415Z",
+      "updated": "2026-12-12T15:17:26.415Z"
+    },
+    {
+      "id": "1w00rpst28c1vd1t1ahng2zx75",
+      "page": "6frwm3170n8mqgrvrg65rtnh3v",
+      "kind": "check",
+      "note": "Sold in paper twists at the time?",
+      "anchor": {
+        "quote": "smoked fish",
+        "prefix": "d. Iris bought a paper twist of ",
+        "suffix": " and a spool of thread, and she ",
+        "offset": 138
+      },
+      "created": "2026-12-12T12:17:25.833Z",
+      "updated": "2026-12-12T12:17:25.833Z"
+    }
+  ]
+}

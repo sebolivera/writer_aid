@@ -27,6 +27,8 @@ extern "C" {
     fn wa_set_config(handle: u32, partial: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(js_namespace = WaEditor, js_name = setTitles, catch)]
     fn wa_set_titles(handle: u32, titles: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(js_namespace = WaEditor, js_name = setMarks, catch)]
+    fn wa_set_marks(handle: u32, marks: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(js_namespace = WaEditor, js_name = exec, catch)]
     fn wa_exec(handle: u32, command: &str) -> Result<bool, JsValue>;
     #[wasm_bindgen(js_namespace = WaEditor, js_name = focus, catch)]
@@ -147,6 +149,13 @@ impl EditorRef {
     pub fn titles(self, json: &str) {
         if let Some(handle) = self.handle() {
             let _set: Result<(), JsValue> = wa_set_titles(handle, json);
+        }
+    }
+
+    /// Highlights reading marks, a JSON array of `MarkSpan` (UTF-8 byte offsets of the text).
+    pub fn marks(self, json: &str) {
+        if let Some(handle) = self.handle() {
+            let _set: Result<(), JsValue> = wa_set_marks(handle, json);
         }
     }
 
