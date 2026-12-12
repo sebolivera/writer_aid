@@ -6,6 +6,14 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Added
+
+- **Fingerprint unlock** on Android (Settings → Security, off by default; WB-01): turning it on
+  asks for the passphrase, then a finger. The passphrase always works too. It turns itself off
+  after a new passphrase, a recovery or a newly enrolled fingerprint; once on, **Lock sooner**
+  locks after 30 seconds and as soon as you leave the app
+  ([ADR 0021](docs/adr/0021-fingerprint-unlock.md)).
+
 ### Changed
 
 - Releases go through a pull request: `cargo xtask bump` makes a `release/vX.Y.Z` branch, and

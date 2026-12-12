@@ -11,7 +11,9 @@ folder export and import calls and hands every other call to `Workspace::handle`
 | `session.rs`, `session/` | `SessionManager` (one `impl`), dispatch; `inner.rs` `Inner`, `Session`; `reply.rs` typed replies, secret calls wiped; `vault.rs` create/unlock/recover/lock; `forget.rs` forget this device's copy; `state.rs` status, settings, idle, workspace calls, export, import; `unlocked.rs` the open workspace |
 | `sync.rs`, `sync/` | `RemoteConfig`, status; `calls.rs` connect (`adopt_during`), disconnect; `dropbox.rs` sign-in; `join.rs` header checks, joining rules; `round.rs`; `outcome.rs` pending count, header refresh; `guard.rs` lock hand-off; `sink.rs` answers the engine; `keep.rs` conflict copies (`keep/relation.rs`: a relationship that lost is kept as one flagged `conflict`; `keep_mark.rs`: another mark); `import.rs` `local/conflicts/` to pages, then markers for snapshots, relationships and marks of purged pages (ADR 0016, 0018, 0019); `peek.rs` decrypting; `token.rs` sealed Dropbox token |
 | `store.rs`, `load.rs` | `VaultStore` (encrypting `Store`: stamps lineage, counts pending writes); reading objects, skipping unreadable ones |
-| `settings.rs` | `settings.json` with this build's defaults (Android debug: privacy shield off, as `PrivacyShield.kt`); auto-lock clamped to 1–60 min on read |
+| `settings.rs` | `settings.json` with this build's defaults (Android debug: privacy shield off, as `PrivacyShield.kt`); auto-lock clamped to 1–60 min on read; `quick_lock` (30 s, background at once) in `session/state.rs` |
+| `biometric.rs`, `biometric/` | Fingerprint unlock without Tauri ([ADR 0021](../../docs/adr/0021-fingerprint-unlock.md)): `local/biometric.json` (stamp, sealed key, wrapped secret; 0600), `enable`/`unlock` with the key store as closures, `Refusal`; `hex.rs`; tests with a fake key store |
+| `shell/biometric.rs`, `shell/keystore.rs`, `shell/folders.rs` | `biometric.*` calls; the `keystore` plugin (`KeystorePlugin.kt`, Android; desktop: unavailable), called from Rust only; folder pickers |
 | `hardening.rs` | ADR 0011: `RLIMIT_CORE` 0 and not dumpable at startup (Linux, Android; Android debug stays dumpable) |
 | `typed_path.rs` | Typed folder paths: `~`, `~/`, `~\` (Windows), full paths; `is_within` ignores case on Windows and macOS |
 | `fence.rs`, `paths.rs`, `files.rs`, `export.rs`, `import.rs`, `timers.rs`, `clock.rs`, `error.rs` | Dev-vault fence; folders; local JSON and device id; plain-text export; reading a backup folder (`.md` and manifest, no hidden entries or links, 16 MiB a file, 512 MiB in all); auto-lock and sync threads; time; `AppError` |
@@ -20,7 +22,8 @@ Folders under `app_data_dir()` (Windows: `app_local_data_dir()`, `%LOCALAPPDATA%
 roaming profile; `dev/` inside it in debug builds), all in the format folder
 `v2/` so builds of other formats never see them: `v2/vault/` is the synced,
 encrypted working copy; `v2/local/` holds `device.json`, `settings.json`, `remote.json`,
-`sync-state.json`, `joining` (join mark), `secrets/dropbox.bin` (sealed), and `conflicts/` (ciphertext).
+`sync-state.json`, `joining` (join mark), `secrets/dropbox.bin` (sealed), `biometric.json`
+(Android fingerprint slot), and `conflicts/` (ciphertext).
 
 ## Calls and events
 
@@ -29,6 +32,7 @@ encrypted working copy; `v2/local/` holds `device.json`, `settings.json`, `remot
 | `session.status`, `vault.create/unlock/recover/lock` | create seeds the demo world (debug) or the starter pages |
 | `vault.forget_check`, `vault.forget` | unsynced = files `sync-state.json` lacks + `local/conflicts/` (no remote: all); forget needs "forget", consent when unsynced, then renames `v2/` to `v2.forgetting-*` in one step and deletes that (start sweeps leftovers; new device id), never the place |
 | `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/disconnect/unreadable_versions` (`sync.dropbox_console`: shell) | sync works in any state: a new device joins by connecting to a remote that holds a vault, then unlocks |
+| `biometric.status/enable/disable/unlock` (shell) | `enable`: open vault + passphrase (Argon2id) + fingerprint; `unlock` refuses a stale stamp before any prompt; a stale slot or an invalidated key is deleted (`Retired`); `vault.recover` and `vault.forget` drop the slot and the key |
 | `settings.get/set`, `export.to_folder` | export (`export.backup` of the call's scope): new, empty or earlier-export folder of the same scope (marker `.writer-aid-export` lists the files; stale ones are removed), never in the app data or sync folder; 0600/0700 |
 | `folder.pick` (shell) | native folder picker, before the session manager, so it works while locked; the UI has no dialog permission |
 | `import.from_folder` | reads a backup folder outside the app data into memory, then `import.files`; files it cannot read join the report's skipped list |
@@ -45,8 +49,8 @@ stateDiagram-v2
     [*] --> Locked: vault.json exists
     NoVault --> Unlocked: vault.create
     NoVault --> Locked: a sync round brings a vault
-    Locked --> Unlocked: vault.unlock / vault.recover
-    Unlocked --> Locked: vault.lock, idle, 60 s in background, exit
+    Locked --> Unlocked: vault.unlock / vault.recover / biometric.unlock
+    Unlocked --> Locked: vault.lock, idle, 60 s in background (quick lock: 30 s, at once), exit
     Locked --> NoVault: vault.forget
     Unlocked --> NoVault: vault.forget
 ```

@@ -12,6 +12,7 @@ Human guide: [docs/guides/android.md](../../../../docs/guides/android.md).
 | `app/src/main/res/xml/data_extraction_rules.xml` | ours | Excludes every domain from cloud backup and device transfer |
 | `MainActivity.kt` | ours | Edge to edge, WebView hardening, privacy shield in `onResume`/`onPause` |
 | `PrivacyShield.kt` | ours | `FLAG_SECURE` from `privacy_shield` in `<dataDir>/[dev/]local/settings.json` |
+| `KeystorePlugin.kt`, `UnlockKey.kt` | ours | Tauri plugin `keystore` for fingerprint unlock ([ADR 0021](../../../../docs/adr/0021-fingerprint-unlock.md)): `status`, `wrap`, `unwrap` behind BiometricPrompt + `CryptoObject`, `forget`; AES-GCM Keystore key, StrongBox if present, invalidated by enrolment; framework APIs only |
 | `InsetBridge.kt` | ours | Content view padded by the keyboard height; `--wa-safe-*` and `--wa-keyboard-inset` on `<html>` |
 | `java/.../generated/`, `tauri.settings.gradle`, `app/tauri.*`, `jniLibs/`, `assets/` | Tauri | Rewritten on every build, git-ignored: never edit |
 | `buildSrc/` | template | The `rust` Gradle plugin (ABI flavors, `rustBuild*` tasks) |
@@ -35,6 +36,8 @@ flowchart LR
 - The insets listener is on the content view, not on the WebView: a listener on the WebView replaces
   Chromium's own handling and `env(safe-area-inset-top)` drops to 0.
 - System back belongs to Tauri's app plugin, which forwards it to the UI. Add no `OnBackPressedCallback`.
+- The `keystore` plugin is for Rust only (`shell/keystore.rs`): never add a capability for it.
+  Rejections carry codes (`cancelled`, `unavailable`, `invalidated`), never secrets or logs.
 - Only `INTERNET` is requested. androidx.core adds its signature-level
   `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (app-private, protects receivers below API 33): keep it.
 

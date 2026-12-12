@@ -37,5 +37,8 @@ pub use recovery::RecoveryPhrase;
 pub use secrecy::SecretString;
 pub use survey::{has_foreign_objects, has_objects, named_vault};
 pub use vault::Vault;
+pub use vault::device::{
+    DeviceSecret, DeviceSlot, SEALED_LEN, device_slot, header_stamp, unlock_with_device,
+};
 pub use vault::peek::open_object;
 pub use zeroize::Zeroizing;

@@ -23,10 +23,10 @@ use wa_api::{
 use wa_vault::Vault;
 
 pub(crate) use self::inner::{Inner, Login, Session};
-use self::reply::{reply, secret};
+pub(crate) use self::reply::{reply, secret};
 pub(crate) use self::state::{check_idle, emit_session, outside_path};
 pub(crate) use self::unlocked::{Unlocked, is_open_conflict};
-pub(crate) use self::vault::lock_inner;
+pub(crate) use self::vault::{lock_inner, open_vault};
 use crate::clock::Clock;
 use crate::error::AppError;
 use crate::fence::Fence;

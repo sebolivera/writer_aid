@@ -32,7 +32,8 @@ sequenceDiagram
 | `relations.rs` | `relation.list` (one page, both ways), `relation.all` (grouped by page, characters first), `relation.save` (a change carries `base`; changed since → `Invalid`), `relation.remove` | workspace |
 | `progress.rs` | `stats.week`, `stats.words` (words outside the trash, read-only), `bridge.get/set/last_open` | workspace |
 | `sync.rs` | `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/dropbox_console/disconnect/unreadable_versions` | app |
-| `settings.rs` | `settings.get/set` | app |
+| `settings.rs` | `settings.get/set` (`quick_lock`: 30 s idle, lock in the background) | app |
+| `biometric.rs` | `biometric.status/enable/disable/unlock` (Android fingerprint, [ADR 0021](../../docs/adr/0021-fingerprint-unlock.md)); `enable` carries the passphrase; prompts answer a `BiometricOutcome`, never an error for cancel or lockout | app (shell) |
 | `export.rs` | `export.markdown`, `export.backup`, `export.compile` (workspace), `export.to_folder` (app; optional `scope`) | both |
 | `folder.rs` | `folder.pick` (shell: native picker on desktop, reply `None` when cancelled; `Unsupported` on Android), `link.open` (http, https, mailto only) | app |
 | `story.rs` | `calendar.get/set/use` (`set` carries `base`, the calendar it was edited from), `timeline.list`, `timeline.lens` ([ADR 0017](../../docs/adr/0017-story-dates-and-calendar.md)) | workspace |

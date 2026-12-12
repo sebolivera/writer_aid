@@ -2,6 +2,9 @@
 //!
 //! The opener and dialog plugins are used from Rust only; the UI gets no permission for them.
 
+mod biometric;
+mod folders;
+mod keystore;
 mod web;
 
 use std::sync::Arc;
@@ -9,7 +12,7 @@ use std::sync::Arc;
 use serde_json::Value;
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter as _, Manager as _, RunEvent, Wry};
-use wa_api::{ApiError, Call as _, DropboxBegin, PickFolder, Request};
+use wa_api::{ApiError, Call as _, DropboxBegin, ForgetVault, PickFolder, Request};
 
 use crate::fence::Fence;
 use crate::paths::Paths;
@@ -33,7 +36,7 @@ pub(crate) fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![call]);
-    match watch_background(builder).build(context()) {
+    match keystore::install(watch_background(builder)).build(context()) {
         Ok(app) => app.run(|handle, event| {
             if matches!(event, RunEvent::Exit)
                 && let Some(shell) = handle.try_state::<Shell>()
@@ -119,7 +122,8 @@ async fn call(app: AppHandle, request: Request) -> Result<Value, ApiError> {
         .map_err(|_err| ApiError::Unsupported("the call was interrupted".to_owned()))?
 }
 
-/// Answers one call: folder pickers first, then the session manager.
+/// Answers one call: folder pickers, web pages and fingerprint unlock first, then the
+/// session manager.
 fn answer(app: &AppHandle, request: Request) -> Result<Value, ApiError> {
     if request.name == PickFolder::NAME {
         let call = wa_api::decode_args::<PickFolder>(&request)?;
@@ -133,10 +137,19 @@ fn answer(app: &AppHandle, request: Request) -> Result<Value, ApiError> {
     if let Some(reply) = web::answer(app, &request)? {
         return Ok(reply);
     }
-    let begin = request.name == DropboxBegin::NAME;
+    if biometric::handles(&request.name) {
+        return biometric::answer(app, &manager, request);
+    }
+    let (begin, forget) = (
+        request.name == DropboxBegin::NAME,
+        request.name == ForgetVault::NAME,
+    );
     let reply = manager.handle(request)?;
     if begin {
         web::open_sign_in(app, &reply)?;
+    }
+    if forget {
+        keystore::forget(app);
     }
     Ok(reply)
 }
@@ -160,89 +173,4 @@ fn watch_background(builder: tauri::Builder<Wry>) -> tauri::Builder<Wry> {
 #[cfg(not(mobile))]
 const fn watch_background(builder: tauri::Builder<Wry>) -> tauri::Builder<Wry> {
     builder
-}
-
-/// Folder calls: a native picker on desktop for an empty path; unsupported on mobile.
-mod folders {
-    use tauri::AppHandle;
-    use wa_api::{ApiError, Call as _, ConnectFolder, ExportToFolder, ImportFromFolder, Request};
-
-    /// The request with an empty folder path replaced by the folder the writer picks.
-    #[cfg(desktop)]
-    pub(super) fn prepare(app: &AppHandle, request: Request) -> Result<Request, ApiError> {
-        match request.name.as_str() {
-            ConnectFolder::NAME
-                if wa_api::decode_args::<ConnectFolder>(&request)?
-                    .path
-                    .is_empty() =>
-            {
-                Request::new(&ConnectFolder { path: pick(app)? })
-            },
-            ExportToFolder::NAME => {
-                let mut call = wa_api::decode_args::<ExportToFolder>(&request)?;
-                if !call.path.is_empty() {
-                    return Ok(request);
-                }
-                call.path = pick(app)?;
-                Request::new(&call)
-            },
-            ImportFromFolder::NAME => {
-                let mut call = wa_api::decode_args::<ImportFromFolder>(&request)?;
-                if !call.path.is_empty() {
-                    return Ok(request);
-                }
-                call.path = pick(app)?;
-                Request::new(&call)
-            },
-            _ => Ok(request),
-        }
-    }
-
-    /// Android has no folder paths to offer yet.
-    #[cfg(mobile)]
-    pub(super) fn prepare(_app: &AppHandle, request: Request) -> Result<Request, ApiError> {
-        let folder_calls = [
-            ConnectFolder::NAME,
-            ExportToFolder::NAME,
-            ImportFromFolder::NAME,
-        ];
-        if folder_calls.contains(&request.name.as_str()) {
-            return Err(ApiError::Unsupported(
-                "folders are not available on this device yet".to_owned(),
-            ));
-        }
-        Ok(request)
-    }
-
-    /// A folder from the native picker, or an error when the writer cancels.
-    #[cfg(desktop)]
-    fn pick(app: &AppHandle) -> Result<String, ApiError> {
-        choose(app, "Choose a folder")?
-            .ok_or_else(|| ApiError::Invalid("no folder was chosen".to_owned()))
-    }
-
-    /// Shows the native folder picker; `None` when cancelled. Blocks this worker thread,
-    /// never the main one.
-    #[cfg(desktop)]
-    pub(super) fn choose(app: &AppHandle, title: &str) -> Result<Option<String>, ApiError> {
-        use tauri_plugin_dialog::DialogExt as _;
-        let invalid = |reason: &str| ApiError::Invalid(reason.to_owned());
-        let Some(picked) = app.dialog().file().set_title(title).blocking_pick_folder() else {
-            return Ok(None);
-        };
-        let path = picked
-            .into_path()
-            .map_err(|_err| invalid("that folder cannot be used"))?;
-        path.to_str()
-            .map(|path| Some(path.to_owned()))
-            .ok_or_else(|| invalid("that folder's name cannot be used"))
-    }
-
-    /// Android has no folder picker yet.
-    #[cfg(mobile)]
-    pub(super) fn choose(_app: &AppHandle, _title: &str) -> Result<Option<String>, ApiError> {
-        Err(ApiError::Unsupported(
-            "folders are not available on this device yet".to_owned(),
-        ))
-    }
 }

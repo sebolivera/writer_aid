@@ -1,10 +1,12 @@
-//! Security: auto-lock delay, the Android privacy shield, Lock now.
+//! Security: auto-lock delay, fingerprint unlock and quick lock (Android), the privacy
+//! shield, Lock now.
 
 use leptos::prelude::{
     AddAnyAttr, AriaAttributes, ClassAttribute, CollectView, ElementChild, IntoView, OnAttribute,
     PropAttribute, Signal, With, component, event_target_value, view,
 };
 
+use super::fingerprint::FingerprintRows;
 use super::row::{Row, Section, SwitchRow};
 use crate::components::{Button, ButtonStyle};
 use crate::state::use_app;
@@ -35,6 +37,7 @@ pub fn Security() -> impl IntoView {
                     {options}
                 </select>
             </Row>
+            <FingerprintRows />
             <SwitchRow
                 title="Privacy shield"
                 detail="On Android, keeps your writing out of screenshots, recent apps and on-screen assistants."
