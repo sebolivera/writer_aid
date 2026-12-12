@@ -28,7 +28,7 @@ use crate::screens::timeline::calendar::CalendarScreen;
 use crate::screens::unlock::Unlock;
 use crate::screens::wiki::WikiScreen;
 use crate::screens::wiki::names::{self, NameHarvest};
-use crate::state::{AppState, BackHook, Linking, Sprints, use_app};
+use crate::state::{AppState, BackHook, Linking, Sprints, use_app, use_dictionary};
 use crate::{platform, start, theme};
 
 /// The whole app.
@@ -37,6 +37,7 @@ pub fn App() -> impl IntoView {
     let app = AppState::new(start::theme(&start::search()));
     provide_context(app);
     provide_context(Linking::default());
+    let _dictionary = use_dictionary();
     theme::follow(app);
     let on_back = BackHook::default();
     provide_context(on_back);

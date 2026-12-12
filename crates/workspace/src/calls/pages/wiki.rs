@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use wa_api::KindGroup;
-use wa_domain::{Behavior, KindKey, Page, Rank, builtin};
+use wa_domain::{Behavior, KindKey, Page, Rank, builtin, is_hidden_kind};
 
 use crate::state::State;
 use crate::text::{fold, title_key};
@@ -22,6 +22,7 @@ pub(crate) fn wiki(state: &State) -> Vec<KindGroup> {
         .pages
         .values()
         .filter(|page| page.meta.trashed.is_none() && page.meta.kind.as_str() != builtin::CALENDAR)
+        .filter(|page| !is_hidden_kind(&page.meta.kind))
     {
         kinds.entry(page.meta.kind.clone()).or_default().push(page);
     }

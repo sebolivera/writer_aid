@@ -104,10 +104,6 @@ pub struct EditorPrefs {
     /// Spelling dictionaries. Missing in files written before 0.5: English.
     #[serde(default)]
     pub spelling: Spelling,
-    /// Words added to the dictionary on this device ("Add to dictionary"). They may be names
-    /// from the book, kept in this device's settings file.
-    #[serde(default)]
-    pub dictionary: Vec<String>,
 }
 
 impl Default for EditorPrefs {
@@ -121,7 +117,6 @@ impl Default for EditorPrefs {
             lens_language: LensLanguage::Auto,
             markup: Markup::Rendered,
             spelling: Spelling::English,
-            dictionary: Vec::new(),
         }
     }
 }
@@ -217,7 +212,6 @@ mod tests {
             Spelling::English,
             "English spelling"
         );
-        assert!(loaded.editor.dictionary.is_empty(), "no added words");
         assert_eq!(
             loaded.editor.typography,
             Typography::French,

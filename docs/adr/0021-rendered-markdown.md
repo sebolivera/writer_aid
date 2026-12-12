@@ -1,4 +1,4 @@
-# ADR 0020: Rendered Markdown is a decoration layer
+# ADR 0021: Rendered Markdown is a decoration layer
 
 - **Status:** accepted (2026-12-12)
 - **Context:** Markup (`*`, `_`, `**`, `#`, `>`, `[text](url)`) breaks the reading flow. Writers

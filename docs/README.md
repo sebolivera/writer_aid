@@ -21,7 +21,7 @@ flowchart LR
 | Architecture | [vault-format](architecture/vault-format.md) | Files, keyslots, encryption layout |
 | Architecture | [sync](architecture/sync.md) | Engine, remotes, conflicts |
 | Security | [threat-model](security/threat-model.md) | What we defend, what we do not |
-| Decisions | [adr/](adr/) | ADRs 0001 to 0021 |
+| Decisions | [adr/](adr/) | ADRs 0001 to 0022 |
 | Research | [stack](research/2026-11-stack.md), [tooling](research/2026-11-tooling.md), [sync-crypto](research/2026-11-sync-crypto.md), [feature-debate](research/2026-11-feature-debate.md) | Evidence behind the ADRs |
 | Guides | [install](guides/install.md) | Install, first start, the warnings: for friends |
 | Guides | [getting-started](guides/getting-started.md) | Set up a Fedora/Nobara machine |
@@ -54,8 +54,8 @@ flowchart LR
 | [0017](adr/0017-story-dates-and-calendar.md) | Story dates on a custom calendar |
 | [0018](adr/0018-relationship-records.md) | Relationships are records of their own |
 | [0019](adr/0019-reading-marks.md) | Reading marks, a record kind of their own |
-| [0020](adr/0020-rendered-markdown.md) | Rendered Markdown is a decoration layer |
-| [0021](adr/0021-offline-spelling.md) | Offline spelling with bundled Hunspell dictionaries |
+| [0021](adr/0021-rendered-markdown.md) | Rendered Markdown is a decoration layer |
+| [0022](adr/0022-offline-spelling.md) | Offline spelling with bundled Hunspell dictionaries |
 
 ## Doc rules
 

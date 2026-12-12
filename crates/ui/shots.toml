@@ -4,6 +4,7 @@
 # `?join=code` waits for the Dropbox code. `?join=lost` starts unlocked with Dropbox needing a
 # new sign-in, `?join=paused` with sync stopped at an empty location (`?join=gone`: during a join).
 # `/settings?backup=export|import` opens the plain-text backup dialog.
+# `/settings?section=spelling` scrolls to that section.
 # `/settings?forget` opens "Forget this vault on this device"; `?forget=unsynced` with 3 changes waiting.
 # `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
 # `?sprint=running` shows a writing sprint 312 words in, `?sprint=over` its closing snackbar.
@@ -160,6 +161,30 @@ viewport = "desktop"
 [[shot]]
 name = "settings-dark-phone"
 route = "/settings"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "spelling-light-desktop"
+route = "/settings?section=spelling"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "spelling-light-phone"
+route = "/settings?section=spelling"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "spelling-dark-desktop"
+route = "/settings?section=spelling"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "spelling-dark-phone"
+route = "/settings?section=spelling"
 theme = "dark"
 viewport = "phone"
 

@@ -7,6 +7,7 @@
 //! for vault/sync/settings), call it from `wa-ui`.
 
 mod continuity;
+mod dictionary;
 mod export;
 mod find;
 mod folder;
@@ -29,6 +30,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 pub use continuity::{Continuity, Finding, FindingKind, Severity, Why};
+pub use dictionary::{AddWord, ClearDictionary, GetDictionary};
 pub use export::{CompileManuscript, ExportBackup, ExportMarkdown, ExportToFolder, ExportedFiles};
 pub use find::{LooseEndRow, LooseEnds, SearchText, SearchTitles, TextHit, TitleHit};
 pub use folder::{OpenLink, PickFolder};

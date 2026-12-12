@@ -2,19 +2,19 @@
 
 use serde_json::Value;
 use wa_api::{
-    AddMark, AllRelations, AllTitles, ApiError, Appearances, Binder, Call, Capture,
-    CompileManuscript, Continuity, CreatePage, DeleteMark, EditMark, ExportBackup, ExportMarkdown,
-    FileCapture, FreezeDraft, GetBridge, GetCalendar, GetLens, GetPage, GetTimeline, HarvestNames,
-    ImportFiles, LinkMentions, ListInbox, ListMarks, ListRelations, ListSnapshots, LooseEnds,
-    MovePage, PageMarks, PurgePage, ReadPages, RefreshPage, RemoveRelation, Request, RestorePage,
-    RestoreSnapshot, SaveBody, SaveMeta, SaveRelation, SearchText, SearchTitles, SetBridge,
-    SetCalendar, SetLastOpen, SetMarkDone, TakeSnapshot, TrashPage, UseCalendar, WeekStats, Wiki,
-    WordTotal, decode_args, encode_reply,
+    AddMark, AddWord, AllRelations, AllTitles, ApiError, Appearances, Binder, Call, Capture,
+    ClearDictionary, CompileManuscript, Continuity, CreatePage, DeleteMark, EditMark, ExportBackup,
+    ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetCalendar, GetDictionary, GetLens,
+    GetPage, GetTimeline, HarvestNames, ImportFiles, LinkMentions, ListInbox, ListMarks,
+    ListRelations, ListSnapshots, LooseEnds, MovePage, PageMarks, PurgePage, ReadPages,
+    RefreshPage, RemoveRelation, Request, RestorePage, RestoreSnapshot, SaveBody, SaveMeta,
+    SaveRelation, SearchText, SearchTitles, SetBridge, SetCalendar, SetLastOpen, SetMarkDone,
+    TakeSnapshot, TrashPage, UseCalendar, WeekStats, Wiki, WordTotal, decode_args, encode_reply,
 };
 
 use crate::calls::{
-    backup, continuity, find, history, inbox, marks, mentions, names, organize, pages, progress,
-    reading, relations, story,
+    backup, continuity, dictionary, find, history, inbox, marks, mentions, names, organize, pages,
+    progress, reading, relations, story,
 };
 use crate::ctx::Ctx;
 use crate::tree;
@@ -73,6 +73,9 @@ pub(crate) fn handle(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiEr
 fn story_call(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
     match request.name.as_str() {
         GetCalendar::NAME => run(request, |GetCalendar| Ok(story::get(cx.state))),
+        GetDictionary::NAME => run(request, |GetDictionary| Ok(dictionary::get(cx.state))),
+        AddWord::NAME => run(request, |c: AddWord| dictionary::add(cx, &c.word)),
+        ClearDictionary::NAME => run(request, |ClearDictionary| dictionary::clear(cx)),
         SetCalendar::NAME => run(request, |c: SetCalendar| story::set(cx, c)),
         UseCalendar::NAME => run(request, |c: UseCalendar| story::use_version(cx, c.page)),
         GetTimeline::NAME => run(request, |GetTimeline| Ok(story::timeline(cx.state))),

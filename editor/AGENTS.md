@@ -85,9 +85,9 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
 - Rendered Markdown (`src/render/`, `rendered: true`): `*`, `_`, `**`, `~~`, `#`, `>` and the
   brackets and address of `[text](url)` are hidden by empty replace decorations, except on
   every line a selection touches. Never inside `[[links]]` or on rules. Decorations only
-  ([ADR 0020](../docs/adr/0020-rendered-markdown.md)): each layer is its own plugin and claims
+  ([ADR 0021](../docs/adr/0021-rendered-markdown.md)): each layer is its own plugin and claims
   its own replaced ranges, so mark layers (lens, spelling, reading marks) stack freely.
-- Spelling (`src/spell/`, [ADR 0021](../docs/adr/0021-offline-spelling.md)): bundled Hunspell
+- Spelling (`src/spell/`, [ADR 0022](../docs/adr/0022-offline-spelling.md)): bundled Hunspell
   dictionaries (`en` = `en_US` + `en_GB`, `fr`) fetched from `dictionaries` on first use and
   checked by our own Hunspell subset; wavy underline on the viewport ± 2000 characters, 300 ms
   after typing, not on the word being typed. Skips `[[links]]`, code, URLs, HTML, words with

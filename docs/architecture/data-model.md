@@ -89,6 +89,7 @@ The template title is the plural label shown in lists; its body is the skeleton 
 | `note` | Notes | note | `sticky_note_2` | none |
 | `capture` | Inbox | capture | `inbox` | none |
 | `calendar` | none: not a starter kind | note | none | none (`meta.calendar`) |
+| `dictionary` | none: hidden everywhere | note | none | none (added spelling words in the body, [ADR 0022](../adr/0022-offline-spelling.md)) |
 Story dates (`meta.story_date`, a day number) read through the story calendar, itself a page of kind `calendar` ([ADR 0017](../adr/0017-story-dates-and-calendar.md)).
 
 ## One writer per file

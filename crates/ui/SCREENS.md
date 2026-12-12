@@ -28,9 +28,10 @@ page shows how the pieces fit.
   a French note.
 - Rendered Markdown: `EditorPrefs.markup` (Settings → Writing, `settings/writing.rs`), sent
   as `rendered`; on unless the writer turns it off.
-- Spelling: `EditorPrefs.spelling` and `.dictionary` (Settings → Spelling, `settings/spelling.rs`),
-  sent as `spelling` and `spellWords`; the editor's `add-word` event appends to `.dictionary`
-  (`events::add_word`, once, at most 5000). Dictionaries: `assets/dict/` (licences beside them).
+- Spelling: `EditorPrefs.spelling` (Settings → Spelling, `settings/spelling.rs`), sent as
+  `spelling`; added words come from the vault (`dictionary.*` calls, `state/dictionary.rs`,
+  `use_dictionary()`), sent as `spellWords`; the editor's `add-word` event calls
+  `dictionary.add`. Dictionaries: `assets/dict/` (licences beside them).
 - `?at=<byte offset>` places the cursor (`setCursor`) on open, and again when only `?at`
   changes on the same page.
 - The thumb bar (`.wa-thumbbar.wa-page-thumbs`) shows while the editor has focus on compact

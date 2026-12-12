@@ -11,6 +11,7 @@ mod continuity_perf;
 mod continuity_relations;
 #[cfg(feature = "demo")]
 mod demo;
+mod dictionary;
 mod edit;
 mod find;
 mod history;

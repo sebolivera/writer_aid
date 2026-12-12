@@ -63,7 +63,7 @@ pub struct EditorConfig {
     pub rendered: Rendered,
     /// Spelling dictionaries: `off`, `en`, `fr` or `both`.
     pub spelling: &'static str,
-    /// Words the writer added to the dictionary on this device.
+    /// Words added to the spelling dictionary (kept in the vault).
     pub spell_words: Vec<String>,
     /// Shown while the text is empty.
     pub placeholder: &'static str,
@@ -71,7 +71,7 @@ pub struct EditorConfig {
 
 impl EditorConfig {
     /// The settings for these preferences, in dark or light colors.
-    pub fn new(prefs: &EditorPrefs, dark: bool) -> Self {
+    pub const fn new(prefs: &EditorPrefs, dark: bool) -> Self {
         Self {
             theme: if dark { "dark" } else { "light" },
             font: match prefs.font {
@@ -102,9 +102,16 @@ impl EditorConfig {
                 Spelling::French => "fr",
                 Spelling::Both => "both",
             },
-            spell_words: prefs.dictionary.clone(),
+            spell_words: Vec::new(),
             placeholder: PLACEHOLDER,
         }
+    }
+
+    /// Checks spelling with these added words too.
+    #[must_use]
+    pub fn spelled(mut self, words: Vec<String>) -> Self {
+        self.spell_words = words;
+        self
     }
 
     /// Also dims while the screen's focus mode is on.
@@ -144,9 +151,11 @@ mod tests {
             lens_language: LensLanguage::Auto,
             markup: Markup::Shown,
             spelling: Spelling::Both,
-            dictionary: vec!["Iris".to_owned()],
         };
-        let json = EditorConfig::new(&prefs, true).focused(true).json();
+        let json = EditorConfig::new(&prefs, true)
+            .focused(true)
+            .spelled(vec!["Iris".to_owned()])
+            .json();
         for part in [
             "\"theme\":\"dark\"",
             "\"font\":\"mono\"",

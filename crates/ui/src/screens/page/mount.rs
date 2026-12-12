@@ -18,7 +18,7 @@ use super::session::PageState;
 use super::{changes, lastopen, saver};
 use crate::backend::LocalFuture;
 use crate::layout::Shell;
-use crate::state::AppState;
+use crate::state::{AppState, Dictionary, use_dictionary};
 
 /// Shown when what was typed went into a new page, because this one was deleted elsewhere.
 const RESCUED: &str =
@@ -34,11 +34,13 @@ pub fn wire(
 ) -> EditorRef {
     let editor = EditorRef::new();
     let ready = RwSignal::new(false);
+    let dictionary = use_dictionary();
+    dictionary.refresh(app);
     let moving = Rc::clone(&go);
     node.on_load(move |el| {
-        let config = settings(app, shell);
+        let config = settings(app, shell, dictionary);
         let mounted = editor::mount(&el, &config, move |event| {
-            events::handle(app, state, &go, event);
+            events::handle(app, state, dictionary, &go, event);
         });
         if let Some(mounted) = mounted {
             editor.attach(mounted);
@@ -47,7 +49,7 @@ pub fn wire(
         }
     });
     Effect::new(move |_| {
-        let config = settings(app, shell);
+        let config = settings(app, shell, dictionary);
         if ready.get() {
             editor.configure(&config);
         }
@@ -71,6 +73,7 @@ pub fn wire(
         let now = synced.get();
         if before.is_some_and(|before| before != now) {
             state.refresh(app, editor);
+            dictionary.refresh(app);
         }
         now
     });
@@ -95,14 +98,16 @@ fn follow_saves(app: AppState, state: PageState, go: Go) {
 }
 
 /// The editor settings for the current preferences, theme, focus mode and lens (tracked).
-fn settings(app: AppState, shell: Shell) -> EditorConfig {
+fn settings(app: AppState, shell: Shell, dictionary: Dictionary) -> EditorConfig {
     let dark = app.dark();
     let focus = shell.focus.get();
     let lens = shell.lens.get();
+    let words = dictionary.words();
     app.settings.with(|settings| {
         EditorConfig::new(&settings.editor, dark)
             .focused(focus)
             .lensed(lens)
+            .spelled(words)
     })
 }
 
