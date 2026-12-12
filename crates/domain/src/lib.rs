@@ -11,6 +11,7 @@ mod ids;
 mod import;
 mod kind;
 mod links;
+mod mark;
 mod markers;
 mod mentions;
 mod names;
@@ -35,12 +36,13 @@ pub use export::{
     compile_manuscript, export_backup, export_markdown,
 };
 pub use ids::{
-    DeviceId, DeviceTag, ID_TEXT_LEN, Id, IdError, PageId, PageTag, RelationId, RelationTag,
-    SnapshotId, SnapshotTag, VaultId, VaultTag,
+    DeviceId, DeviceTag, ID_TEXT_LEN, Id, IdError, MarkId, MarkTag, PageId, PageTag, RelationId,
+    RelationTag, SnapshotId, SnapshotTag, VaultId, VaultTag,
 };
 pub use import::{ReadBackup, ReadPage, ReadSnapshot, SkippedFile, read_backup, rebind};
 pub use kind::{Behavior, FieldDef, FieldType, TemplateSpec, builtin, template_for};
 pub use links::{Link, LinkTarget, find_links, link_markup};
+pub use mark::{Anchor, Mark, MarkKind, MarkRecord, MarkTombstone};
 pub use markers::{LooseEnd, LooseEndKind, loose_ends, strip_comments};
 pub use mentions::{Mention, find_mentions, link_spans};
 pub use names::{Found, Harvested, harvest_names};

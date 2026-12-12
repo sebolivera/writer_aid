@@ -8,7 +8,7 @@
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use wa_domain::{
-    DeviceState, Id, KindKey, Page, PageId, PageMeta, PageRecord, Rank, RelationRecord,
+    DeviceState, Id, KindKey, MarkRecord, Page, PageId, PageMeta, PageRecord, Rank, RelationRecord,
     SnapshotRecord, Timestamp, builtin,
 };
 use wa_sync::lineage::Lineage;
@@ -16,7 +16,7 @@ use wa_sync::{SyncError, content_hash};
 use wa_vault::{ObjectKind, Vault, fsx};
 use wa_workspace::is_copy_of;
 
-use super::peek;
+use super::{keep_mark, peek};
 use crate::error::AppError;
 use crate::load::{self, Object, Read};
 use crate::paths::Paths;
@@ -30,6 +30,8 @@ pub(super) enum Version {
     Snapshot(SnapshotRecord),
     /// A device's state.
     Device(Box<DeviceState>),
+    /// A reading mark, or its marker.
+    Mark(MarkRecord),
     /// A relationship, or its marker.
     Relation(RelationRecord),
     /// Authentic, but not understood by this version of the app.
@@ -47,6 +49,7 @@ pub(super) fn read(vault: &Vault, object: Object, sealed: &[u8]) -> (Version, Op
         ObjectKind::Page => parse(&plain, Version::Page),
         ObjectKind::Snapshot => parse(&plain, Version::Snapshot),
         ObjectKind::Device => parse(&plain, Version::Device),
+        ObjectKind::Mark => parse(&plain, Version::Mark),
         ObjectKind::Relation => parse(&plain, Version::Relation),
         ObjectKind::Secret => None,
     };
@@ -75,6 +78,12 @@ pub(super) fn keep(
         stash(paths, object, sealed)?;
         return Ok(None);
     };
+    if let Version::Mark(record) = version {
+        let MarkRecord::Live(mark) = record else {
+            return Ok(None);
+        };
+        return keep_mark::keep(open, (object, &lineage), &mark).map(Some);
+    }
     if let Version::Relation(record) = version {
         return relation::keep(open, (object, &lineage), record, now);
     }
@@ -106,6 +115,7 @@ fn writing(
                 Version::Device(other) => other.bridge.as_ref().map(|note| &note.text),
                 Version::Page(_)
                 | Version::Snapshot(_)
+                | Version::Mark(_)
                 | Version::Relation(_)
                 | Version::Unknown
                 | Version::Damaged => None,
@@ -116,6 +126,7 @@ fn writing(
         },
         Version::Page(PageRecord::Gone(_))
         | Version::Snapshot(SnapshotRecord::Gone(_))
+        | Version::Mark(_)
         | Version::Relation(_)
         | Version::Unknown
         | Version::Damaged => None,

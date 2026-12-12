@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 /// The vault header, the only synced file outside a folder.
 pub(crate) const HEADER: &str = "vault.json";
 /// Folders whose `<id>.wa` files are synced.
-pub(crate) const DIRS: [&str; 4] = ["pages", "snapshots", "devices", "relations"];
+pub(crate) const DIRS: [&str; 5] = ["pages", "snapshots", "devices", "relations", "marks"];
 const ID_LEN: usize = 26;
 const ID_ALPHABET: &str = "0123456789abcdefghjkmnpqrstvwxyz";
 
@@ -78,10 +78,12 @@ mod tests {
     const RELEASED_0_3_0: [&str; 3] = ["pages", "snapshots", "devices"];
 
     #[test]
-    fn builds_0_3_0_ignore_relations_and_this_one_keeps_their_folders() {
-        let relation = format!("relations/{ID}.wa");
-        assert!(!is_synced_in(&relation, &RELEASED_0_3_0), "0.3.0 skips it");
-        assert!(is_synced(&relation), "this build syncs it");
+    fn builds_0_3_0_ignore_relations_and_marks_and_this_one_keeps_their_folders() {
+        for dir in ["relations", "marks"] {
+            let file = format!("{dir}/{ID}.wa");
+            assert!(!is_synced_in(&file, &RELEASED_0_3_0), "0.3.0 skips {dir}");
+            assert!(is_synced(&file), "this build syncs {dir}");
+        }
         assert!(
             RELEASED_0_3_0.iter().all(|dir| DIRS.contains(dir)),
             "older folders"
@@ -91,7 +93,7 @@ mod tests {
     #[test]
     fn accepts_only_layout_paths() {
         assert!(is_synced("vault.json"), "header");
-        for dir in ["pages", "snapshots", "devices", "relations"] {
+        for dir in DIRS {
             assert!(is_synced(&format!("{dir}/{ID}.wa")), "{dir} file");
         }
         let rejected = [

@@ -22,6 +22,7 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   **Names to look at** (Wiki) lists recurring names without a page: **Create page**, **Ignore** (WB-30).
 - **Relationships** ("Iris, sister of, Maren"): both ways in Details, all in Wiki › Relationships (WB-28).
 - **Story dates on your own calendar** (WB-27): name months, weekdays and years (Timeline › Calendar); give any page a date or range with a time of day in its details; the **Timeline** (binder bar) lists scenes in story order with the days between them, and a dated scene's details show its neighbours and the ages of linked characters ([ADR 0017](docs/adr/0017-story-dates-and-calendar.md)).
+- **Read & mark** (WB-29): paginated reading, marks that never change the text, a revision queue ([ADR 0019](docs/adr/0019-reading-marks.md)).
 
 ### Changed
 
@@ -43,6 +44,7 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   never write over it, but keep showing that snapshot until updated. Nothing else in
   the vault changes, and fixture `format-2-b` keeps this format open in every release.
 - Story dates and the calendar are new optional keys: 0.3.0 keeps them through its edits and lists the calendar as a page "Story calendar" (leave it); a calendar changed on two devices at once keeps both versions; fixture `format-2-c`.
+- Marks (`marks/`) are left alone by 0.3.0, which does not show or pass them on (`format-2-e`).
 
 ## 0.3.0 — 2026-12-07
 

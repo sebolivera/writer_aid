@@ -12,6 +12,7 @@ mod folder;
 mod history;
 mod import;
 mod inbox;
+mod marks;
 mod mentions;
 mod organize;
 mod pages;
@@ -32,6 +33,10 @@ pub use folder::PickFolder;
 pub use history::{FreezeDraft, ListSnapshots, RestoreSnapshot, SnapshotInfo, TakeSnapshot};
 pub use import::{ImportFiles, ImportFromFolder, ImportReport};
 pub use inbox::{Capture, FileCapture, FileMode, ListInbox};
+pub use marks::{
+    AddMark, DeleteMark, EditMark, ListMarks, MarkRow, MarkSpan, PageMarks, ReadPage, ReadPages,
+    SetMarkDone,
+};
 pub use mentions::{
     Appearance, Appearances, Excerpt, HarvestNames, LinkMentions, Linked, NameCandidate,
     NameExample, Spot,

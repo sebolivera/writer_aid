@@ -1,0 +1,208 @@
+/* Reading view (/read), the mark dialog and the revision queue (/marks).
+   Owned by crates/ui/src/screens/{read,marks}. Linked by index.html. */
+
+/* Kind colors reuse the status inks; marks are a tint under the text, never a new color. */
+.wa-markkind--fix { --wa-mark-ink: var(--wa-color-revised); }
+.wa-markkind--cut { --wa-mark-ink: var(--md-sys-color-error); }
+.wa-markkind--check { --wa-mark-ink: var(--wa-color-draft); }
+.wa-markkind--idea { --wa-mark-ink: var(--wa-color-idea); }
+.wa-markkind--good { --wa-mark-ink: var(--wa-color-final); }
+
+.wa-pane__body.wa-read-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: var(--wa-inset-bottom);
+}
+
+.wa-read {
+  flex: 1;
+  min-height: 0;
+  padding: var(--wa-space-4) var(--wa-space-5) 0;
+}
+
+.wa-read__flow {
+  height: 100%;
+  overflow: hidden;
+  column-count: 1;
+  column-gap: 48px;
+  column-fill: auto;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--wa-editor-font, var(--wa-font-prose));
+  font-size: var(--wa-editor-size, var(--wa-prose-size));
+  font-weight: var(--wa-prose-weight);
+  line-height: var(--wa-prose-line-height);
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 1100px) {
+  .wa-read__flow { column-count: 2; }
+}
+
+@media (min-width: 600px) and (max-width: 1099px) {
+  .wa-read { padding-inline: max(var(--wa-space-5), calc((100% - 38em) / 2)); }
+}
+
+.wa-read__title {
+  margin: 0 0 1.2em;
+  font: var(--wa-type-headline-small);
+  font-family: var(--wa-editor-font, var(--wa-font-prose));
+  text-align: center;
+  break-after: avoid;
+}
+
+.wa-read__page + .wa-read__page > .wa-read__title { break-before: column; }
+
+.wa-read__h { margin: 1em 0 0.5em; font-weight: 600; break-after: avoid; }
+.wa-read__h--1 { font-size: 1.3em; }
+.wa-read__h--2 { font-size: 1.15em; }
+.wa-read__h--3 { font-size: 1.05em; }
+
+.wa-read__p { margin: 0 0 var(--wa-prose-paragraph-gap); orphans: 2; widows: 2; }
+
+.wa-read__break {
+  margin: 1em 0;
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+  letter-spacing: 0.4em;
+}
+
+.wa-read__i { font-style: italic; }
+.wa-read__b { font-weight: 700; }
+.wa-read__link { color: var(--md-sys-color-primary); }
+
+.wa-read__mark {
+  background: color-mix(in srgb, var(--wa-mark-ink) 18%, transparent);
+  text-decoration: underline 2px var(--wa-mark-ink);
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+  box-decoration-break: clone;
+}
+
+.wa-read__foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wa-space-3);
+  padding: var(--wa-space-1) 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-large);
+}
+
+.wa-read__prev .wa-icon { transform: scaleX(-1); }
+.wa-read__count { min-width: 5em; text-align: center; font-variant-numeric: tabular-nums; }
+
+.wa-read__mark-btn {
+  position: fixed;
+  right: max(var(--wa-space-4), var(--wa-inset-right));
+  bottom: calc(var(--wa-space-7) + var(--wa-inset-bottom) + 56px);
+  z-index: var(--wa-z-nav);
+  box-shadow: var(--md-sys-elevation-3, 0 2px 8px rgb(0 0 0 / 0.25));
+}
+
+/* The kind picker and tags. */
+.wa-markkinds { display: flex; flex-wrap: wrap; gap: var(--wa-space-2); margin-block: var(--wa-space-3); }
+
+.wa-markkind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wa-space-2);
+  min-height: 32px;
+  padding: 0 var(--wa-space-3);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-label-large);
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    border-color: var(--wa-mark-ink);
+    background: color-mix(in srgb, var(--wa-mark-ink) 18%, transparent);
+  }
+}
+
+.wa-markkind__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--wa-mark-ink); }
+
+.wa-markkind--tag { min-height: 24px; padding: 0 var(--wa-space-2); cursor: inherit; justify-self: start; }
+
+.wa-markdialog__quote {
+  max-height: 8em;
+  margin: var(--wa-space-2) 0 0;
+  padding-inline-start: var(--wa-space-3);
+  overflow: auto;
+  border-inline-start: 3px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--wa-font-prose);
+  font-style: italic;
+}
+
+/* The revision queue. */
+.wa-marks {
+  display: grid;
+  align-content: start;
+  gap: var(--wa-space-3);
+  width: min(100%, 44rem);
+  margin-inline: auto;
+  padding: var(--wa-space-2) var(--wa-space-4) var(--wa-space-6);
+}
+
+.wa-marks__filters, .wa-marks__list { display: grid; gap: var(--wa-space-2); }
+.wa-marks__kinds, .wa-marks__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wa-space-2); }
+
+.wa-marks__chapter {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 0 var(--wa-space-2);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-label-large);
+}
+
+.wa-marks__count {
+  padding-inline: var(--wa-space-2);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-large);
+}
+
+.wa-marks__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-2) var(--wa-space-3);
+  padding: var(--wa-space-3) var(--wa-space-3) var(--wa-space-3) var(--wa-space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.wa-marks__text {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: var(--wa-space-1);
+  min-width: 0;
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+}
+
+.wa-marks__quote {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-family: var(--wa-font-prose);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.wa-marks__note { font: var(--wa-type-body-medium); }
+
+.wa-marks__meta, .wa-marks__detached {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+}
+
+.wa-marks__detached { color: var(--md-sys-color-error); }
+.wa-marks__actions { display: flex; flex: none; gap: var(--wa-space-1); margin-inline-start: auto; }
