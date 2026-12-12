@@ -1,6 +1,6 @@
 //! `page.save_text` and `page.save_details`.
 
-use serde_json::json;
+use serde_json::{Value, json};
 use wa_domain::PageRecord;
 
 use super::{NOW, at, call_at, fresh, id_of, ok, pid, seen, titles, write};
@@ -88,7 +88,7 @@ fn a_stale_save_keeps_the_synced_version_as_a_conflict_copy() {
         view["page"]["body"], "Mine, longer.",
         "the editor's text is saved"
     );
-    let tree = ok(&mut ws, "binder.tree", serde_json::Value::Null);
+    let tree = ok(&mut ws, "binder.tree", Value::Null);
     let scenes = titles(&tree[0]["children"][0]["children"], "page");
     assert_eq!(
         scenes,
@@ -121,4 +121,39 @@ fn local_changes_after_the_base_are_not_conflicts() {
     let text = json!({"id": scene, "body": "Mine, longer.", "base": "Mine."});
     call_at(&mut ws, "page.save_text", text, at(2)).unwrap();
     assert_eq!(ws.state.pages.len(), 12, "no conflict copy");
+}
+
+#[test]
+fn removing_a_tag_and_an_alias_is_stored() {
+    let mut ws = fresh();
+    let scene = id_of(&ws, "Scene 1");
+    let meta = |tags: Value, aliases: Value| {
+        json!({"title": "Scene 1", "status": "draft", "synopsis": "", "tags": tags,
+            "aliases": aliases, "fields": {}})
+    };
+    let full = meta(json!(["opening", "night"]), json!(["The start"]));
+    let first = seen(&ws, json!({"id": scene, "meta": full}));
+    ok(&mut ws, "page.save_details", first);
+    let writes = ws.store().writes;
+    let fewer = meta(json!(["night"]), json!([]));
+    let second = seen(&ws, json!({"id": scene, "meta": fewer}));
+    ok(&mut ws, "page.save_details", second);
+    assert_eq!(ws.store().writes, writes + 1, "one file written, for sync");
+    let view = ok(&mut ws, "page.get", json!({"id": scene}));
+    assert_eq!(
+        view["page"]["meta"]["tags"],
+        json!(["night"]),
+        "tag removed"
+    );
+    assert_eq!(view["page"]["meta"]["aliases"], json!([]), "alias removed");
+    let hits = ok(
+        &mut ws,
+        "search.titles",
+        json!({"query": "the start", "limit": 5}),
+    );
+    let mut found = hits.as_array().unwrap().iter();
+    assert!(
+        found.all(|hit| hit["alias"] != "The start"),
+        "the alias no longer finds the page"
+    );
 }

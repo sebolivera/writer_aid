@@ -38,6 +38,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   looked into: only a genuine "not found" means no other format is there (WB-22).
 - Menu items such as **Snapshot now**, **Freeze draft…**, **Focus mode** and **Move to
   trash** work again: the menu closed itself before the action ran.
+- The × on tag, alias and sheet-link chips removes them again (saved and synced like any
+  detail): the chip's enlarged touch area sat on top of it.
 
 ### Data safety
 
