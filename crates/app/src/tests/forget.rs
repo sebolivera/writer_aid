@@ -2,14 +2,17 @@
 
 use tempfile::TempDir;
 use wa_api::{
-    ApiError, CheckForget, ConnectFolder, ForgetCheck, ForgetVault, GetSettings, RemoteKind,
-    SessionState, SetSettings, Theme,
+    ApiError, CheckForget, ConnectFolder, ForgetCheck, ForgetVault, GetSettings, LockVault,
+    RemoteKind, SessionState, SetSettings, Theme,
 };
+use wa_sync::FORMAT_DIR;
+use wa_vault::fsx::write_atomic;
 use wa_workspace::demo_page_id;
 
 use super::join::write;
 use super::{Device, files_under};
 use crate::fence::Fence;
+use crate::session::forget::ASIDE;
 
 fn connect(device: &Device, remote: &TempDir) {
     let path = remote.path().to_str().unwrap().to_owned();
@@ -124,6 +127,67 @@ fn without_a_remote_every_file_counts_and_the_word_is_required() {
     );
     let again = device.ask(&CheckForget).unwrap();
     assert_eq!(again.unsynced, 0, "nothing left");
+}
+
+/// A forget that stopped after setting `v2/` aside (crash, failed delete): the next start
+/// finds no vault and no remote, and sweeps the leftover without following its links.
+#[test]
+#[cfg(unix)]
+fn a_half_deleted_vault_never_reopens_or_syncs() {
+    let remote = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    write_atomic(&outside.path().join("keep.txt"), b"synthetic").unwrap();
+    let (device, _words) = Device::created();
+    connect(&device, &remote);
+    device.ask(&LockVault).unwrap();
+    let before = files_under(remote.path());
+    let root = device.dir.path().to_path_buf();
+    let aside = root.join(format!("{FORMAT_DIR}{ASIDE}crash"));
+    std::fs::rename(device.manager.paths.format(), &aside).unwrap();
+    std::fs::remove_dir_all(aside.join("vault/pages")).unwrap();
+    std::os::unix::fs::symlink(outside.path(), aside.join("link")).unwrap();
+    let device = device.restart(Fence::Dev);
+    assert_eq!(device.state(), SessionState::NoVault, "nothing reopens");
+    let status = device.ask(&wa_api::GetSession).unwrap();
+    assert_eq!(status.sync, None, "nothing could sync");
+    assert!(!aside.exists(), "the leftover is swept");
+    assert!(
+        outside.path().join("keep.txt").exists(),
+        "links not followed"
+    );
+    assert_eq!(
+        files_under(remote.path()),
+        before,
+        "the sync place is untouched"
+    );
+}
+
+/// When `v2/` cannot be set aside, forget fails and every file stays.
+#[test]
+#[cfg(unix)]
+fn a_failed_rename_changes_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+    let remote = tempfile::tempdir().unwrap();
+    let (device, _words) = Device::created();
+    connect(&device, &remote);
+    let root = device.dir.path().to_path_buf();
+    let mode = |bits| std::fs::set_permissions(&root, std::fs::Permissions::from_mode(bits));
+    mode(0o555).unwrap();
+    if write_atomic(&root.join("probe"), b"").is_ok() {
+        mode(0o755).unwrap();
+        return;
+    }
+    let refused = forget(&device, "forget", true);
+    mode(0o755).unwrap();
+    assert!(refused.is_err(), "{refused:?}");
+    assert!(device.vault_dir().join("vault.json").exists(), "copy kept");
+    assert!(device.manager.paths.remote().exists(), "remote kept");
+    let device = device.restart(Fence::Dev);
+    assert_eq!(
+        device.state(),
+        SessionState::Locked,
+        "the vault is still here"
+    );
 }
 
 /// Android removes the app's data on uninstall; no backup may bring a vault back.

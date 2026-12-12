@@ -2,10 +2,11 @@
 //! place stays untouched, and the next start finds no vault.
 
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use wa_api::{FORGET_WORD, ForgetCheck, ForgetVault, RemoteKind, SessionStatus};
-use wa_sync::SyncState;
+use wa_domain::DeviceId;
+use wa_sync::{FORMAT_DIR, SyncState};
 use wa_vault::Vault;
 
 use super::state::status_of;
@@ -15,6 +16,9 @@ use crate::export;
 use crate::files::DeviceInfo;
 use crate::sync::{RemoteConfig, SyncInfo};
 use crate::typed_path::is_within;
+
+/// What a forgotten `v2/` is renamed to, after the format folder's name, until deleted.
+pub(crate) const ASIDE: &str = ".forgetting-";
 
 /// `vault.forget_check`: where the vault syncs and what has not reached it yet.
 pub(crate) fn check(manager: &SessionManager) -> Result<ForgetCheck, AppError> {
@@ -51,8 +55,10 @@ pub(crate) fn forget(
             "the sync folder overlaps the app's data folder",
         ));
     }
+    let aside = aside_name(manager.paths.root())?;
     lock_inner(&mut manager.lock());
-    remove_all(&root)?;
+    set_aside(&root, &aside)?;
+    sweep(manager.paths.root());
     reset(manager)?;
     log::info!("vault forgotten on this device");
     emit_session(manager);
@@ -62,7 +68,7 @@ pub(crate) fn forget(
 
 /// Whether the folder a remote syncs in `place` (its format folder) and `root` share files.
 fn overlaps(place: &Path, root: &Path) -> bool {
-    let synced = export::resolved(&place.join(wa_sync::FORMAT_DIR));
+    let synced = export::resolved(&place.join(FORMAT_DIR));
     let root = export::resolved(root);
     is_within(&synced, &root) || is_within(&root, &synced)
 }
@@ -92,11 +98,46 @@ fn count_files(dir: &Path) -> Result<usize, AppError> {
     }
 }
 
-fn remove_all(dir: &Path) -> Result<(), AppError> {
-    match std::fs::remove_dir_all(dir) {
+/// A fresh name beside `v2/` in the data folder `root`, which must be absolute.
+fn aside_name(root: &Path) -> Result<PathBuf, AppError> {
+    if root.as_os_str().is_empty() || !root.is_absolute() {
+        return Err(AppError::invalid(
+            "the app's data folder is not an absolute path",
+        ));
+    }
+    let id = DeviceId::random().map_err(|_err| AppError::invalid("no randomness available"))?;
+    Ok(root.join(format!("{FORMAT_DIR}{ASIDE}{id}")))
+}
+
+/// Moves `v2/` out of the way in one step, so no start or round sees half of it. If the
+/// rename fails nothing has changed.
+fn set_aside(format: &Path, aside: &Path) -> Result<(), AppError> {
+    match std::fs::rename(format, aside) {
         Ok(()) => Ok(()),
         Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(err) => Err(err.into()),
+    }
+}
+
+/// Deletes every `v2.forgetting-*` left in the data folder `root`; symlinks are removed,
+/// never followed. Best effort: what stays is retried at the next start.
+pub(crate) fn sweep(root: &Path) {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
+    };
+    let prefix = format!("{FORMAT_DIR}{ASIDE}");
+    for entry in entries.flatten() {
+        if !entry.file_name().to_string_lossy().starts_with(&prefix) {
+            continue;
+        }
+        let removed = match entry.file_type() {
+            Ok(kind) if kind.is_dir() => std::fs::remove_dir_all(entry.path()),
+            Ok(_link_or_file) => std::fs::remove_file(entry.path()),
+            Err(err) => Err(err),
+        };
+        if removed.is_err() {
+            log::warn!("a forgotten vault folder could not be deleted yet");
+        }
     }
 }
 
@@ -118,4 +159,24 @@ fn reset(manager: &SessionManager) -> Result<(), AppError> {
     inner.live = None;
     inner.background = None;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::{ASIDE, aside_name};
+
+    #[test]
+    fn only_an_absolute_data_folder_is_set_aside() {
+        for root in ["", "data", "./data"] {
+            assert!(aside_name(Path::new(root)).is_err(), "{root:?}");
+        }
+        let root = std::env::temp_dir();
+        let aside = aside_name(&root).unwrap();
+        assert_eq!(aside.parent(), Some(root.as_path()), "beside v2/");
+        let name = aside.file_name().unwrap().to_string_lossy().into_owned();
+        assert!(name.starts_with(&format!("v2{ASIDE}")), "{name}");
+        assert_ne!(aside_name(&root).unwrap(), aside, "a fresh name each time");
+    }
 }

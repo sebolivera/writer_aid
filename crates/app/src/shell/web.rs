@@ -74,15 +74,21 @@ pub(super) fn answer(app: &AppHandle, request: &Request) -> Result<Option<Value>
 }
 
 /// `url` if the system may open it: `http`/`https` with a host and no user name, or
-/// `mailto`. Never `file:`, `javascript:`, `data:` or the app's own pages.
+/// `mailto` with only its address (a query could ask the mail app to attach a file).
+/// Never `file:`, `javascript:`, `data:` or the app's own pages.
 fn openable(url: &str) -> Option<Url> {
-    let url = Url::parse(url.trim()).ok()?;
+    let mut url = Url::parse(url.trim()).ok()?;
+    if url.scheme() == "mailto" {
+        url.set_query(None);
+        url.set_fragment(None);
+        return Some(url);
+    }
     let web = matches!(url.scheme(), "http" | "https")
         && url.host_str().is_some_and(|host| !host.is_empty())
         && url.username().is_empty()
         && url.password().is_none()
         && !is_app(&url);
-    (web || url.scheme() == "mailto").then_some(url)
+    web.then_some(url)
 }
 
 /// Opens a page in the system browser, never in the app.
@@ -152,6 +158,18 @@ mod tests {
             "about:blank",
         ] {
             assert!(openable(url).is_none(), "{url}");
+        }
+    }
+
+    #[test]
+    fn mail_links_never_carry_attachments() {
+        for url in [
+            "mailto:me@example.org?attach=/home/me/.ssh/id_ed25519",
+            "mailto:me@example.org?subject=Hi&ATTACHMENT=file:///etc/passwd",
+            "mailto:me@example.org?Attach=x#frag",
+        ] {
+            let opened = openable(url).unwrap();
+            assert_eq!(opened.as_str(), "mailto:me@example.org", "{url}");
         }
     }
 }
