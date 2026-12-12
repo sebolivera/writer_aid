@@ -1,0 +1,107 @@
+/* Continuity (/continuity): filter chips, then one card per finding with its kind, an
+   info or check badge (never "error"), a sentence, the text around the spot and actions. */
+
+.wa-lint {
+  display: grid;
+  align-content: start;
+  gap: var(--wa-space-4);
+  width: min(100%, 44rem);
+  margin-inline: auto;
+  padding: var(--wa-space-2) var(--wa-space-4) var(--wa-space-7);
+}
+
+.wa-lint__intro {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-lint__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wa-space-2);
+}
+
+.wa-lint__list {
+  display: grid;
+  gap: var(--wa-space-3);
+}
+
+.wa-lint__card {
+  display: grid;
+  gap: var(--wa-space-2);
+  padding: var(--wa-space-3) var(--wa-space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.wa-lint__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wa-space-2);
+}
+
+.wa-lint__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wa-space-1);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+
+  & .wa-icon {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.wa-lint__badge {
+  padding: 2px var(--wa-space-2);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-small);
+  letter-spacing: var(--md-sys-typescale-label-small-tracking);
+}
+
+.wa-lint__badge--check {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+.wa-lint__title {
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.wa-lint__text {
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-lint__excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  padding-inline-start: var(--wa-space-3);
+  border-inline-start: 2px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.wa-lint__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-2);
+}
+
+.wa-lint__unhide {
+  justify-self: start;
+}

@@ -35,6 +35,7 @@ sequenceDiagram
 | `export.rs` | `export.markdown`, `export.backup`, `export.compile` (workspace), `export.to_folder` (app; optional `scope`) | both |
 | `folder.rs` | `folder.pick` (shell: native picker on desktop, reply `None` when cancelled; `Unsupported` on Android) | app |
 | `story.rs` | `calendar.get/set/use` (`set` carries `base`, the calendar it was edited from), `timeline.list`, `timeline.lens` ([ADR 0017](../../docs/adr/0017-story-dates-and-calendar.md)) | workspace |
+| `continuity.rs` | `continuity.list`: findings (dangling links, undated scenes, named after death or before birth, out of order, odd relationships), each `info` or `check`, never an error; `key` is ids only | workspace |
 | `import.rs` | `import.files` (workspace), `import.from_folder` (app); reply `ImportReport` with skipped files by name | both |
 
 `saving.rs` is the save queue, shared by the UI and the app's tests. **A base moves only when

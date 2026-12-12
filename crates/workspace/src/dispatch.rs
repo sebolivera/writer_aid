@@ -3,8 +3,8 @@
 use serde_json::Value;
 use wa_api::{
     AllRelations, AllTitles, ApiError, Appearances, Binder, Call, Capture, CompileManuscript,
-    CreatePage, ExportBackup, ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetCalendar,
-    GetLens, GetPage, GetTimeline, HarvestNames, ImportFiles, LinkMentions, ListInbox,
+    Continuity, CreatePage, ExportBackup, ExportMarkdown, FileCapture, FreezeDraft, GetBridge,
+    GetCalendar, GetLens, GetPage, GetTimeline, HarvestNames, ImportFiles, LinkMentions, ListInbox,
     ListRelations, ListSnapshots, LooseEnds, MovePage, PurgePage, RefreshPage, RemoveRelation,
     Request, RestorePage, RestoreSnapshot, SaveBody, SaveMeta, SaveRelation, SearchText,
     SearchTitles, SetBridge, SetCalendar, SetLastOpen, TakeSnapshot, TrashPage, UseCalendar,
@@ -12,7 +12,8 @@ use wa_api::{
 };
 
 use crate::calls::{
-    backup, find, history, inbox, mentions, names, organize, pages, progress, relations, story,
+    backup, continuity, find, history, inbox, mentions, names, organize, pages, progress,
+    relations, story,
 };
 use crate::ctx::Ctx;
 use crate::tree;
@@ -92,7 +93,7 @@ fn relation_calls(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError
     }
 }
 
-/// Mentions and the name harvester; any other name is unknown.
+/// Mentions, the name harvester and the continuity lint; any other name is unknown.
 fn mentions_call(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
     match request.name.as_str() {
         Appearances::NAME => run(request, |c: Appearances| {
@@ -100,6 +101,7 @@ fn mentions_call(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError>
         }),
         LinkMentions::NAME => run(request, |c: LinkMentions| mentions::link(cx, &c)),
         HarvestNames::NAME => run(request, |c: HarvestNames| Ok(names::harvest(cx.state, &c))),
+        Continuity::NAME => run(request, |Continuity| Ok(continuity::list(cx.state))),
         other => Err(ApiError::UnknownCall(other.to_owned())),
     }
 }

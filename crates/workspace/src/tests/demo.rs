@@ -123,3 +123,23 @@ fn demo_backlinks_stats_bridge_and_inbox() {
     );
     assert_eq!(inbox.as_array().map(Vec::len), Some(3), "three captures");
 }
+
+#[test]
+fn demo_shows_every_kind_of_continuity_finding() {
+    let mut ws = demo();
+    let found = ok(&mut ws, "continuity.list", Value::Null);
+    let found = found.as_array().unwrap();
+    let kinds = [
+        "dangling_link",
+        "undated",
+        "after_death",
+        "out_of_order",
+        "relationship",
+    ];
+    for kind in kinds {
+        assert!(
+            found.iter().any(|it| it["kind"] == kind),
+            "{kind} in {found:#?}"
+        );
+    }
+}

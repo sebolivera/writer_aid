@@ -43,6 +43,9 @@ struct Entry {
     story_date: Option<StoryDate>,
     #[serde(default)]
     calendar: Option<StoryCalendar>,
+    /// In the trash since `now`.
+    #[serde(default)]
+    trashed: bool,
 }
 
 #[derive(Deserialize)]
@@ -125,6 +128,7 @@ fn page(entry: Entry, ranks: &mut Ranks, now: Timestamp) -> Result<Page, ApiErro
         fields,
         story_date: entry.story_date,
         calendar: entry.calendar,
+        trashed: entry.trashed.then_some(now),
         ..blank_meta(entry.kind, entry.title, now)
     };
     Ok(Page {
