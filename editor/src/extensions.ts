@@ -1,6 +1,5 @@
 import { history, historyKeymap, standardKeymap } from "@codemirror/commands";
-import { markdownKeymap, markdownLanguage } from "@codemirror/lang-markdown";
-import { LanguageSupport } from "@codemirror/language";
+import { markdownKeymap } from "@codemirror/lang-markdown";
 import { search, searchKeymap } from "@codemirror/search";
 import type { Extension } from "@codemirror/state";
 import { EditorView, keymap, placeholder, type ViewUpdate } from "@codemirror/view";
@@ -9,14 +8,14 @@ import { linkCompletion } from "./complete";
 import type { Config } from "./config";
 import { focusMode, typewriter } from "./focus";
 import { markdownHighlighting } from "./highlight";
+import { horizontalRules } from "./hr";
+import { proseMarkdown } from "./language";
 import { editLens } from "./lens/lens";
 import { markers } from "./marks";
 import { pills } from "./pills";
 import { frenchTypography, smartTypography } from "./smart";
 import { type Emit, emitFacet } from "./state";
 import { appearance, editorTheme } from "./theme";
-
-const markdown = new LanguageSupport(markdownLanguage);
 
 /** Space kept between the cursor and the edges when scrolling to it (above the thumb bar). */
 export const caretMargin = { top: 24, bottom: 32 };
@@ -34,8 +33,9 @@ const prose = EditorView.contentAttributes.of({
 export function baseExtensions(emit: Emit, onUpdate: (update: ViewUpdate) => void): Extension {
   return [
     emitFacet.of(emit),
-    markdown,
+    proseMarkdown,
     markdownHighlighting,
+    horizontalRules,
     history(),
     EditorView.lineWrapping,
     prose,

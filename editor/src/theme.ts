@@ -53,6 +53,14 @@ const marks: Spec = {
     fontWeight: "700",
   },
   ".cm-wa-comment": { color: onSurfaceVariant, fontStyle: "italic" },
+  ".cm-wa-hr-line": { textAlign: "center", color: onSurfaceVariant },
+  ".cm-wa-hr": {
+    display: "inline-block",
+    width: "100%",
+    height: "0",
+    verticalAlign: "middle",
+    borderTop: `1px solid ${outlineVariant}`,
+  },
   ".cm-wa-link": { color: primary },
   ".cm-wa-pill": {
     position: "relative",

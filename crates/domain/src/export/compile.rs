@@ -17,6 +17,8 @@ const SCENE_BREAK: &str = "* * *";
 /// Books, parts and chapters become `#`, `##` and `###` headings; other pages
 /// add their text, with `* * *` between consecutive scenes. Comments are removed,
 /// links become their visible text (label, else title) and trashed pages are skipped.
+/// A rule (`---`, `***`, `___`) right under a line of text gets a blank line before it, so
+/// Markdown tools show a rule there, not a heading.
 pub fn compile_manuscript(root: PageId, pages: &BTreeMap<PageId, Page>) -> String {
     let vault = Vault::new(pages);
     let mut blocks: Vec<String> = Vec::new();
@@ -85,5 +87,63 @@ fn plain_text(body: &str, pages: &BTreeMap<PageId, Page>) -> String {
         from = link.end;
     }
     out.push_str(body.get(from..).unwrap_or_default());
-    out.trim().to_owned()
+    rules_apart(out.trim())
+}
+
+/// `text` with a blank line before every horizontal rule that follows a line of text.
+fn rules_apart(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut after_text = false;
+    for line in text.split_inclusive('\n') {
+        let bare = line.trim_end_matches(['\n', '\r']);
+        if after_text && is_rule(bare) {
+            out.push('\n');
+        }
+        out.push_str(line);
+        after_text = !bare.trim().is_empty();
+    }
+    out
+}
+
+/// Whether `line` is a Markdown thematic break: three or more `-`, `*` or `_`, alone.
+fn is_rule(line: &str) -> bool {
+    let indent = line.len() - line.trim_start_matches(' ').len();
+    let marks: Vec<char> = line.chars().filter(|c| !matches!(c, ' ' | '\t')).collect();
+    let Some(&first) = marks.first() else {
+        return false;
+    };
+    indent <= 3
+        && marks.len() >= 3
+        && matches!(first, '-' | '*' | '_')
+        && marks.iter().all(|c| *c == first)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_rule, rules_apart};
+
+    #[test]
+    fn rules_are_the_commonmark_thematic_breaks() {
+        for rule in ["---", "***", "___", "* * *", " - - -", "-----", "_ _ _ _"] {
+            assert!(is_rule(rule), "{rule:?} is a rule");
+        }
+        for other in ["--", "-*-", "    ---", "--- a", "", "**bold**"] {
+            assert!(!is_rule(other), "{other:?} is not a rule");
+        }
+    }
+
+    #[test]
+    fn a_rule_under_text_gets_a_blank_line() {
+        assert_eq!(
+            rules_apart("One.\n---\nTwo."),
+            "One.\n\n---\nTwo.",
+            "not a heading"
+        );
+        assert_eq!(
+            rules_apart("One.\n\n***\nTwo."),
+            "One.\n\n***\nTwo.",
+            "already apart"
+        );
+        assert_eq!(rules_apart("---\nTwo."), "---\nTwo.", "at the start");
+    }
 }

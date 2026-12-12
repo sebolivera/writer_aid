@@ -40,6 +40,9 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   trash** work again: the menu closed itself before the action ran.
 - The × on tag, alias and sheet-link chips removes them again (saved and synced like any
   detail): the chip's enlarged touch area sat on top of it.
+- `---`, `***` and `___` alone on a line show as a horizontal rule in the editor (the text
+  stays as written), and `---` under a line no longer turns that line into a heading. The
+  compiled manuscript puts a blank line before such a rule, so other tools agree.
 
 ### Data safety
 

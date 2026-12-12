@@ -76,6 +76,8 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
   `lens/en.json`, `lens/fr.json` (`stop`, `filter`; phrases allowed). `auto` guesses from
   function words in the first 20 000 characters.
 - Focus mode treats each line as a paragraph. `TK` and `%%comments%%` match `wa-domain` markers.
+- Markdown is GFM without setext headings (`language.ts`): `---` under a line is a rule.
+  Rules (`---`, `***`, `___`) are drawn as a line (`hr.ts`); the text shows with the cursor on it.
 - Colors come only from `--md-sys-color-*`, fonts from `--wa-font-*` (fallback: CSS system colors).
 
 ## Commands
