@@ -32,6 +32,7 @@ fallback) and rebuilds the view.
 | `cursor` | UTF-8 byte offset, as a string | 250 ms after the cursor settles |
 | `open-link` | page id | tap or click on a pill |
 | `create-link` | title | writer picked `Create “…”`; `[[Title]]` is already inserted |
+| `open-url` | web or mail address | "Open link" in the link menu (right-click or long press on a link; also Copy link) |
 
 Before switching pages, save `getDoc(h)`, then call `setDoc`: a pending `change` is dropped,
 never sent for the wrong page. Thumb-bar buttons should `preventDefault()` on `pointerdown`

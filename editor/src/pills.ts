@@ -149,7 +149,8 @@ const pillPlugin = ViewPlugin.fromClass(
     eventHandlers: {
       pointerdown(event) {
         const page = pageAt(event);
-        this.press = page === null ? null : { pointer: event.pointerId, page };
+        const primary = event.button === 0;
+        this.press = page === null || !primary ? null : { pointer: event.pointerId, page };
         return false;
       },
       pointerup(event, view) {

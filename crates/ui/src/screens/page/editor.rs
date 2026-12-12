@@ -48,6 +48,8 @@ pub enum EditorEvent {
     OpenLink(String),
     /// The writer picked "Create …" for this title; `[[Title]]` is already in the text.
     CreateLink(String),
+    /// The writer chose "Open link" on this web or mail address.
+    OpenUrl(String),
 }
 
 impl EditorEvent {
@@ -58,6 +60,7 @@ impl EditorEvent {
             "cursor" => data.trim().parse().ok().map(Self::Cursor),
             "open-link" => Some(Self::OpenLink(data)),
             "create-link" => Some(Self::CreateLink(data)),
+            "open-url" => Some(Self::OpenUrl(data)),
             _ => None,
         }
     }
@@ -205,6 +208,11 @@ mod tests {
             parse("open-link", "abc"),
             Some(EditorEvent::OpenLink("abc".to_owned())),
             "open"
+        );
+        assert_eq!(
+            parse("open-url", "https://example.org"),
+            Some(EditorEvent::OpenUrl("https://example.org".to_owned())),
+            "web link"
         );
         assert_eq!(parse("blink", ""), None, "unknown");
     }

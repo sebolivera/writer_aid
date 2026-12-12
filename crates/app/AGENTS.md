@@ -6,7 +6,7 @@ folder export and import calls and hands every other call to `Workspace::handle`
 
 | File | What lives there |
 |---|---|
-| `shell/web.rs` | Opens the windows (only the app's origin, no new windows); Dropbox pages in the system browser |
+| `shell/web.rs` | Opens the windows (only the app's origin, no new windows); Dropbox pages and `link.open` (http, https with no user name, mailto) in the system browser |
 | `shell.rs` | Tauri glue: plugins (log; opener and dialog from Rust only), `call` on `spawn_blocking`, folder pickers, events, exit and mobile background hooks |
 | `session.rs`, `session/` | `SessionManager` (one `impl`), dispatch; `inner.rs` `Inner`, `Session`; `reply.rs` typed replies, secret calls wiped; `vault.rs` create/unlock/recover/lock; `state.rs` status, settings, idle, workspace calls, export, import; `unlocked.rs` the open workspace |
 | `sync.rs`, `sync/` | `RemoteConfig`, status; `calls.rs` connect (`adopt_during`), disconnect; `dropbox.rs` sign-in; `join.rs` header checks, joining rules; `round.rs`; `outcome.rs` pending count, header refresh; `guard.rs` lock hand-off; `sink.rs` answers the engine; `keep.rs` conflict copies (`keep/relation.rs`: a relationship that lost is kept as one flagged `conflict`); `import.rs` `local/conflicts/` to pages, then markers for snapshots and relationships of purged pages (ADR 0016, 0018); `peek.rs` decrypting; `token.rs` sealed Dropbox token |

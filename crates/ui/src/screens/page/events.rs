@@ -1,11 +1,11 @@
 //! What the page screen does with the editor's events: save, remember the cursor, follow
-//! and create links.
+//! and create links, open web links.
 
 use std::rc::Rc;
 
 use leptos::prelude::GetUntracked;
 use leptos::task::spawn_local;
-use wa_api::CreatePage;
+use wa_api::{CreatePage, OpenLink};
 use wa_domain::{KindKey, PageId, builtin};
 
 use super::editor::EditorEvent;
@@ -30,6 +30,11 @@ pub fn handle(app: AppState, state: PageState, go: &Go, event: EditorEvent) {
             }
         },
         EditorEvent::CreateLink(title) => create_note(app, title),
+        EditorEvent::OpenUrl(url) => spawn_local(async move {
+            if let Err(error) = app.call(&OpenLink { url }).await {
+                app.toasts.error(&error);
+            }
+        }),
     }
 }
 

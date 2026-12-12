@@ -11,6 +11,7 @@ import { markdownHighlighting } from "./highlight";
 import { horizontalRules } from "./hr";
 import { proseMarkdown } from "./language";
 import { editLens } from "./lens/lens";
+import { linkMenu } from "./linkmenu";
 import { markers } from "./marks";
 import { pills } from "./pills";
 import { frenchTypography, smartTypography } from "./smart";
@@ -42,6 +43,7 @@ export function baseExtensions(emit: Emit, onUpdate: (update: ViewUpdate) => voi
     margins,
     editorTheme,
     pills,
+    linkMenu,
     markers,
     linkCompletion,
     search({ top: true }),

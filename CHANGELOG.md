@@ -43,6 +43,9 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - `---`, `***` and `___` alone on a line show as a horizontal rule in the editor (the text
   stays as written), and `---` under a line no longer turns that line into a heading. The
   compiled manuscript puts a blank line before such a rule, so other tools agree.
+- Right-click (or long press) on a link in the editor offers **Open link** and **Copy link**
+  instead of the WebView's items, which did nothing. `[[links]]` open their page; web and mail
+  links open in the browser or mail app (never `file:` or `javascript:` ones).
 
 ### Data safety
 

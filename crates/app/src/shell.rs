@@ -9,7 +9,7 @@ use std::sync::Arc;
 use serde_json::Value;
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter as _, Manager as _, RunEvent, Wry};
-use wa_api::{ApiError, Call as _, DropboxBegin, OpenDropboxConsole, PickFolder, Request};
+use wa_api::{ApiError, Call as _, DropboxBegin, PickFolder, Request};
 
 use crate::fence::Fence;
 use crate::paths::Paths;
@@ -130,9 +130,8 @@ fn answer(app: &AppHandle, request: Request) -> Result<Value, ApiError> {
         .map(|shell| Arc::clone(&shell.manager))
         .ok_or_else(|| ApiError::Unsupported("the app is still starting".to_owned()))?;
     let request = folders::prepare(app, request)?;
-    if request.name == OpenDropboxConsole::NAME {
-        web::open_console(app)?;
-        return wa_api::encode_reply::<OpenDropboxConsole>(&());
+    if let Some(reply) = web::answer(app, &request)? {
+        return Ok(reply);
     }
     let begin = request.name == DropboxBegin::NAME;
     let reply = manager.handle(request)?;

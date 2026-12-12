@@ -111,10 +111,12 @@ fn load(app: AppState, state: PageState, id: Option<PageId>, scenes: RwSignal<Ve
     spawn_local(async move {
         saver::settled().await;
         if let Ok(found) = app.call(&Appearances { id }).await
-            && state.id.get_untracked() == Some(id)
-            && scenes.get_untracked() != found
+            && state.id.try_get_untracked() == Some(Some(id))
+            && scenes
+                .try_get_untracked()
+                .is_some_and(|shown| shown != found)
         {
-            scenes.set(found);
+            let _gone: Option<Vec<Appearance>> = scenes.try_set(found);
         }
     });
 }
