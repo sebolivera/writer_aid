@@ -86,6 +86,28 @@ impl Default for EditorPrefs {
     }
 }
 
+/// Pane sizes of wide windows, in CSS pixels. The UI keeps them within its own limits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LayoutPrefs {
+    /// Width of the page list (binder or wiki).
+    pub list_width: u16,
+    /// Width of the Details panel when unfolded.
+    pub details_width: u16,
+    /// The Details panel is folded to a thin strip.
+    pub details_folded: bool,
+}
+
+impl Default for LayoutPrefs {
+    fn default() -> Self {
+        Self {
+            list_width: 320,
+            details_width: 300,
+            details_folded: false,
+        }
+    }
+}
+
 /// Preferences of this device.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
@@ -97,6 +119,9 @@ pub struct Settings {
     pub auto_lock_minutes: u16,
     /// Android: hide content from screenshots, recent apps and on-screen assistants.
     pub privacy_shield: bool,
+    /// Pane sizes and the folded Details panel. Missing in files written before 0.5.
+    #[serde(default)]
+    pub layout: LayoutPrefs,
 }
 
 impl Default for Settings {
@@ -106,6 +131,7 @@ impl Default for Settings {
             editor: EditorPrefs::default(),
             auto_lock_minutes: 10,
             privacy_shield: true,
+            layout: LayoutPrefs::default(),
         }
     }
 }
@@ -133,7 +159,7 @@ impl Call for SetSettings {
 
 #[cfg(test)]
 mod tests {
-    use super::{EditorPrefs, LensLanguage, Settings, Typography};
+    use super::{EditorPrefs, LayoutPrefs, LensLanguage, Settings, Typography};
 
     #[test]
     fn french_typography_round_trips() {
@@ -172,5 +198,25 @@ mod tests {
             Typography::French,
             "the rest is kept"
         );
+    }
+
+    #[test]
+    fn layout_round_trips_and_defaults_when_missing() {
+        let settings = Settings {
+            layout: LayoutPrefs {
+                list_width: 280,
+                details_width: 360,
+                details_folded: true,
+            },
+            ..Settings::default()
+        };
+        let json = serde_json::to_string(&settings).unwrap();
+        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
+        let old = r#"{"theme":"light","editor":{"font":"serif","font_size":19,"focus_mode":false,
+            "typewriter":false},"auto_lock_minutes":5,"privacy_shield":true}"#;
+        let loaded: Settings = serde_json::from_str(old).unwrap();
+        assert_eq!(loaded.layout, LayoutPrefs::default(), "older file");
+        let partial: LayoutPrefs = serde_json::from_str(r#"{"details_folded":true}"#).unwrap();
+        assert_eq!(partial.list_width, 320, "missing keys keep their defaults");
     }
 }

@@ -26,6 +26,7 @@ use super::session::PageState;
 use super::text::{behavior, kind_icon, kind_name};
 use crate::clock;
 use crate::components::Icon;
+use crate::layout::fold::FoldButton;
 use crate::state::use_app;
 
 /// Every details section, for the inspector or the details sheet.
@@ -64,6 +65,7 @@ pub fn InspectorPane(
     view! {
         <header class="wa-topbar">
             <h2 class="wa-topbar__title">"Details"</h2>
+            <FoldButton />
         </header>
         <div class="wa-pane__body">
             <Details state=state editor=editor />

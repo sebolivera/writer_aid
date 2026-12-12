@@ -44,6 +44,8 @@ page shows how the pieces fit.
 - Details: `details/when.rs` (+ `when/moment.rs`) picks a story date through the calendar
   (day, month, year selects, or a day number; time of day with suggestions);
   `details/lens.rs` shows the scenes before and after it and ages of linked characters.
+- Wide windows show the details in the inspector (`InspectorPane`), whose top bar folds it to
+  a strip (`layout/fold.rs`, Ctrl/Cmd+Shift+D); phones keep the bottom sheet.
 - `page/changes.rs` counters tell the binder, wiki, snapshot and relationship lists to reload.
 - Styles: `style/app-writing.css` (imports `app-writing-*.css`), linked by `index.html`.
 

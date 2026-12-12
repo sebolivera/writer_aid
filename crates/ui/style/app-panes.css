@@ -1,0 +1,95 @@
+/* Resizable panes and the folding Details panel (crates/ui/src/layout/{panes,fold}.rs).
+   The shell sets --wa-list-width and --wa-details-width; layout.css reads the capped
+   --wa-list-w and --wa-details-w, so the editor always keeps room. Phones never see these. */
+
+.wa-app {
+  --wa-list-w: min(var(--wa-list-width, var(--wa-size-list-pane)), 34vw);
+  --wa-details-w: min(var(--wa-details-width, var(--wa-size-inspector)), 34vw);
+}
+
+.wa-app--folded {
+  --wa-details-w: var(--wa-size-target);
+}
+
+.wa-app__list,
+.wa-app__inspector {
+  position: relative;
+}
+
+/* A thin line that thickens under the pointer or keyboard focus; the hit area is wider. */
+.wa-splitter {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -5px;
+  z-index: 3;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.wa-splitter--details {
+  inset-inline: -5px auto;
+}
+
+.wa-splitter::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 4px;
+  width: 2px;
+  background: transparent;
+  transition: background-color var(--md-sys-motion-duration-short4)
+    var(--md-sys-motion-easing-standard);
+}
+
+.wa-splitter:is(:hover, :active, :focus-visible)::after {
+  background: var(--md-sys-color-primary);
+}
+
+.wa-splitter:focus-visible {
+  outline: none;
+}
+
+.wa-app__strip,
+.wa-app__fold {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .wa-app__list > .wa-splitter {
+    display: block;
+  }
+}
+
+@media (min-width: 1024px) {
+  .wa-app--inspector .wa-app__inspector > .wa-splitter {
+    display: block;
+  }
+
+  .wa-app__fold {
+    display: inline-flex;
+  }
+
+  .wa-app--folded .wa-app__inspector > :not(.wa-app__strip) {
+    display: none;
+  }
+
+  .wa-app--folded .wa-app__strip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--wa-space-3);
+    padding-block: var(--wa-space-2);
+  }
+}
+
+.wa-app__unfold .wa-icon {
+  transform: scaleX(-1);
+}
+
+.wa-app__strip-label {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-large);
+  writing-mode: vertical-rl;
+}

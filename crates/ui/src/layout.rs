@@ -8,18 +8,23 @@
 //! [`use_shell`]: the list pane (binder or wiki), whether it is open, the inspector
 //! ([`use_inspector`]) and focus writing.
 
+pub mod fold;
 pub mod nav;
+pub mod panes;
 pub mod places;
 
 use leptos::prelude::{
     AnyView, AriaAttributes, ClassAttribute, Effect, ElementChild, Get, GetUntracked, IntoAny,
-    IntoView, Memo, RwSignal, Set, Show, ViewFn, With, component, on_cleanup, provide_context,
-    use_context, view,
+    IntoView, Memo, RwSignal, Set, Show, StyleAttribute, ViewFn, With, component, on_cleanup,
+    provide_context, use_context, view,
 };
 use leptos_router::components::Outlet;
 use leptos_router::hooks::use_location;
+use wa_api::LayoutPrefs;
 use wa_domain::builtin;
 
+use self::fold::FoldedStrip;
+use self::panes::{Edge, Splitter};
 pub use self::places::Place;
 use crate::components::{Fab, FabStyle};
 use crate::screens::binder::BinderPane;
@@ -52,6 +57,8 @@ pub struct Shell {
     pub focus: RwSignal<bool>,
     /// The edit lens on the page editor (memory only; off at start).
     pub lens: RwSignal<bool>,
+    /// Pane widths and the folded Details panel; live while dragging, then kept in settings.
+    pub sizes: RwSignal<LayoutPrefs>,
 }
 
 impl Shell {
@@ -63,6 +70,7 @@ impl Shell {
             inspector: RwSignal::new(None),
             focus: RwSignal::new(false),
             lens: RwSignal::new(false),
+            sizes: RwSignal::new(LayoutPrefs::default()),
         }
     }
 }
@@ -88,6 +96,8 @@ pub fn AppShell() -> impl IntoView {
     let shell = Shell::new(place);
     provide_context(shell);
     follow_place(app, shell);
+    panes::follow_settings(app, shell);
+    fold::details_shortcut(app, shell);
     let pane = Memo::new(move |_| list_shown(app, shell).then(|| shell.list.get()));
     view! {
         <Show when=move || app.unlocked()>
@@ -98,15 +108,20 @@ pub fn AppShell() -> impl IntoView {
                 class:wa-app--focus=move || shell.focus.get()
                 class:wa-app--keyboard=move || app.keyboard.get()
                 class:wa-app--no-list=move || !shell.list_open.get()
+                class:wa-app--folded=move || shell.sizes.with(|sizes| sizes.details_folded)
+                style=move || panes::style(shell.sizes.get())
             >
                 <nav::Rail shell=shell />
                 <section class="wa-app__list wa-pane" aria-label="Pages">
                     {move || pane.get().map(list_view)}
+                    <Splitter shell=shell edge=Edge::List />
                 </section>
                 <main class="wa-app__main wa-pane">
                     <Outlet />
                 </main>
                 <aside class="wa-app__inspector wa-pane" aria-label="Details">
+                    <Splitter shell=shell edge=Edge::Details />
+                    <FoldedStrip shell=shell />
                     {move || shell.inspector.get().map(|view| view.run())}
                 </aside>
                 <nav::Bar shell=shell />

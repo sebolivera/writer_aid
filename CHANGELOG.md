@@ -6,6 +6,12 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Added
+
+- **Roomier desktop layout** (WB-33): fold the Details panel to a thin strip (its arrow, or
+  Ctrl+Shift+D) and drag the edges of the page list and Details to resize them; double-click
+  an edge to reset, or use the arrow keys on it. Remembered on each device; phones unchanged.
+
 ### Changed
 
 - Releases go through a pull request: `cargo xtask bump` makes a `release/vX.Y.Z` branch, and
