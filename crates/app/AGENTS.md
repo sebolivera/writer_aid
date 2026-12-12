@@ -6,9 +6,9 @@ folder export and import calls and hands every other call to `Workspace::handle`
 
 | File | What lives there |
 |---|---|
-| `shell/web.rs` | Opens the windows (only the app's origin, no new windows); Dropbox pages in the system browser |
+| `shell/web.rs` | Opens the windows (only the app's origin, no new windows); Dropbox pages and `link.open` (http, https with no user name, mailto) in the system browser |
 | `shell.rs` | Tauri glue: plugins (log; opener and dialog from Rust only), `call` on `spawn_blocking`, folder pickers, events, exit and mobile background hooks |
-| `session.rs`, `session/` | `SessionManager` (one `impl`), dispatch; `inner.rs` `Inner`, `Session`; `reply.rs` typed replies, secret calls wiped; `vault.rs` create/unlock/recover/lock; `state.rs` status, settings, idle, workspace calls, export, import; `unlocked.rs` the open workspace |
+| `session.rs`, `session/` | `SessionManager` (one `impl`), dispatch; `inner.rs` `Inner`, `Session`; `reply.rs` typed replies, secret calls wiped; `vault.rs` create/unlock/recover/lock; `forget.rs` forget this device's copy; `state.rs` status, settings, idle, workspace calls, export, import; `unlocked.rs` the open workspace |
 | `sync.rs`, `sync/` | `RemoteConfig`, status; `calls.rs` connect (`adopt_during`), disconnect; `dropbox.rs` sign-in; `join.rs` header checks, joining rules; `round.rs`; `outcome.rs` pending count, header refresh; `guard.rs` lock hand-off; `sink.rs` answers the engine; `keep.rs` conflict copies (`keep/relation.rs`: a relationship that lost is kept as one flagged `conflict`; `keep_mark.rs`: another mark); `import.rs` `local/conflicts/` to pages, then markers for snapshots, relationships and marks of purged pages (ADR 0016, 0018, 0019); `peek.rs` decrypting; `token.rs` sealed Dropbox token |
 | `store.rs`, `load.rs` | `VaultStore` (encrypting `Store`: stamps lineage, counts pending writes); reading objects, skipping unreadable ones |
 | `settings.rs` | `settings.json` with this build's defaults (Android debug: privacy shield off, as `PrivacyShield.kt`); auto-lock clamped to 1–60 min on read |
@@ -27,6 +27,7 @@ encrypted working copy; `v2/local/` holds `device.json`, `settings.json`, `remot
 | Calls | Notes |
 |---|---|
 | `session.status`, `vault.create/unlock/recover/lock` | create seeds the demo world (debug) or the starter pages |
+| `vault.forget_check`, `vault.forget` | unsynced = files `sync-state.json` lacks + `local/conflicts/` (no remote: all); forget needs "forget", consent when unsynced, then renames `v2/` to `v2.forgetting-*` in one step and deletes that (start sweeps leftovers; new device id), never the place |
 | `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/disconnect/unreadable_versions` (`sync.dropbox_console`: shell) | sync works in any state: a new device joins by connecting to a remote that holds a vault, then unlocks |
 | `settings.get/set`, `export.to_folder` | export (`export.backup` of the call's scope): new, empty or earlier-export folder of the same scope (marker `.writer-aid-export` lists the files; stale ones are removed), never in the app data or sync folder; 0600/0700 |
 | `folder.pick` (shell) | native folder picker, before the session manager, so it works while locked; the UI has no dialog permission |
@@ -46,6 +47,8 @@ stateDiagram-v2
     NoVault --> Locked: a sync round brings a vault
     Locked --> Unlocked: vault.unlock / vault.recover
     Unlocked --> Locked: vault.lock, idle, 60 s in background, exit
+    Locked --> NoVault: vault.forget
+    Unlocked --> NoVault: vault.forget
 ```
 
 ```mermaid
@@ -84,8 +87,8 @@ sequenceDiagram
 - Rounds and connects see the place through `wa_sync::Versioned` (only `v2/`); another
   format's vault there sets `SyncStatus.other_versions`, and a join with only that is refused.
   Files a round could not read or write go to `SyncStatus.failed_files` (vault paths only).
-- Vault files are never deleted (ADR 0012). A remote without `vault.json` stops the round,
-  unless `RemoteConfig::fresh`. Header bytes are checked in `Sink::check`, not before.
+- Vault files are never deleted (ADR 0012), except by `vault.forget`, on this device only.
+  A remote without `vault.json` stops the round, unless `RemoteConfig::fresh`. Header bytes are checked in `Sink::check`, not before.
 - Dropbox without a token reports an error phase at once, so the UI offers to link again. Passphrase and recovery calls wipe the request JSON.
 - When sync brings a new `vault.json`, the open vault re-reads it (`reread_header`) or locks.
 - The session mutex is never held across network I/O. The round lock serializes rounds and

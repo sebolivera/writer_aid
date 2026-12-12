@@ -3,8 +3,8 @@
 use serde_json::Value;
 use wa_api::{
     ApiError, Call, ConnectFolder, DisconnectRemote, DropboxBegin, DropboxFinish, DropboxPending,
-    DropboxStart, ExportToFolder, GetSettings, ImportFromFolder, OpenDropboxConsole, RemoteKind,
-    Request, SessionState, SetSettings, SyncNow, SyncPhase, SyncProblem, SyncStatus,
+    DropboxStart, ExportToFolder, GetSettings, ImportFromFolder, OpenDropboxConsole, OpenLink,
+    RemoteKind, Request, SessionState, SetSettings, SyncNow, SyncPhase, SyncProblem, SyncStatus,
     UnreadableVersions, decode_args, encode_reply, is_app_key,
 };
 use wa_domain::Timestamp;
@@ -91,7 +91,7 @@ pub fn answer(
         ConnectFolder::NAME => connect_folder(demo, request, now),
         DropboxBegin::NAME => dropbox_begin(demo, request),
         DropboxPending::NAME => encode_reply::<DropboxPending>(&demo.pending),
-        OpenDropboxConsole::NAME => Err(ApiError::Unsupported(
+        OpenDropboxConsole::NAME | OpenLink::NAME => Err(ApiError::Unsupported(
             "the browser demo opens no pages".to_owned(),
         )),
         UnreadableVersions::NAME => encode_reply::<UnreadableVersions>(&0),
@@ -109,7 +109,8 @@ pub fn answer(
     Some(reply)
 }
 
-const fn idle(remote: RemoteKind, last_success: Option<Timestamp>) -> SyncStatus {
+/// A quiet sync status for `remote`.
+pub const fn idle(remote: RemoteKind, last_success: Option<Timestamp>) -> SyncStatus {
     SyncStatus {
         remote,
         phase: SyncPhase::Idle,

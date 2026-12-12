@@ -1,12 +1,13 @@
 //! The sync base: what both sides held after the last completed step, per path.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use wa_vault::fsx::{read_optional, write_atomic};
 
 use crate::error::SyncError;
+use crate::local;
 
 const VERSION: u32 = 1;
 
@@ -63,6 +64,20 @@ impl SyncState {
         self.saved.base.keys().map(String::as_str)
     }
 
+    /// How many synced files of the working copy at `root` this base does not hold: new or
+    /// changed since the last sync, or unreadable. Zero means nothing waits to be sent.
+    ///
+    /// # Errors
+    /// [`SyncError::Io`] when the working copy cannot be listed or `vault.json` read.
+    pub fn unsent(&self, root: &Path) -> Result<usize, SyncError> {
+        let scan = local::scan(root)?;
+        let changed = scan.hashes.iter().filter(|(path, hash)| {
+            self.base(path)
+                .is_none_or(|base| base.hash.as_str() != hash.as_str())
+        });
+        Ok(changed.count() + scan.failed.len())
+    }
+
     /// Records that both sides now hold `base` for `path`, and saves.
     pub(crate) fn set_base(&mut self, path: &str, base: Base) -> Result<(), SyncError> {
         self.saved.base.insert(path.to_owned(), base);
@@ -87,7 +102,30 @@ impl SyncState {
 mod tests {
     use super::{Base, SyncState};
     use crate::SyncError;
+    use crate::encode::content_hash;
     use wa_vault::fsx::write_atomic;
+
+    #[test]
+    fn unsent_counts_files_the_base_does_not_hold() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("vault");
+        let page = "pages/0123456789abcdefghjkmnpqrs.wa";
+        write_atomic(&root.join("vault.json"), b"header").unwrap();
+        write_atomic(&root.join(page), b"one").unwrap();
+        write_atomic(&root.join("notes.txt"), b"not synced").unwrap();
+        let mut state = SyncState::load(dir.path().join("state.json")).unwrap();
+        assert_eq!(state.unsent(&root).unwrap(), 2, "never synced");
+        for (path, bytes) in [("vault.json", &b"header"[..]), (page, b"one")] {
+            let base = Base {
+                hash: content_hash(bytes),
+                rev: "r".to_owned(),
+            };
+            state.set_base(path, base).unwrap();
+        }
+        assert_eq!(state.unsent(&root).unwrap(), 0, "all synced");
+        write_atomic(&root.join(page), b"two").unwrap();
+        assert_eq!(state.unsent(&root).unwrap(), 1, "changed since");
+    }
 
     #[test]
     fn saves_every_change_and_loads_it_back() {

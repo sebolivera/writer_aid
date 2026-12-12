@@ -21,7 +21,7 @@ sequenceDiagram
 
 | File | Calls | Handled by |
 |---|---|---|
-| `session.rs` | `session.status`, `vault.create/unlock/recover/lock` | app |
+| `session.rs` | `session.status`, `vault.create/unlock/recover/lock`, `vault.forget_check/forget` (this device only; typed `FORGET_WORD`) | app |
 | `pages.rs` | `binder.tree`, `wiki.list`, `page.get/refresh/create/save_text/save_details`; saves carry `base`, the exact value the writer saw; `page.refresh` is not activity | workspace |
 | `organize.rs` | `page.move/trash/restore/purge`, `pages.titles` | workspace |
 | `find.rs` | `search.titles`, `search.text`, `loose_ends.list` | workspace |
@@ -34,7 +34,7 @@ sequenceDiagram
 | `sync.rs` | `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/dropbox_console/disconnect/unreadable_versions` | app |
 | `settings.rs` | `settings.get/set` | app |
 | `export.rs` | `export.markdown`, `export.backup`, `export.compile` (workspace), `export.to_folder` (app; optional `scope`) | both |
-| `folder.rs` | `folder.pick` (shell: native picker on desktop, reply `None` when cancelled; `Unsupported` on Android) | app |
+| `folder.rs` | `folder.pick` (shell: native picker on desktop, reply `None` when cancelled; `Unsupported` on Android), `link.open` (http, https, mailto only) | app |
 | `story.rs` | `calendar.get/set/use` (`set` carries `base`, the calendar it was edited from), `timeline.list`, `timeline.lens` ([ADR 0017](../../docs/adr/0017-story-dates-and-calendar.md)) | workspace |
 | `continuity.rs` | `continuity.list`: findings (dangling links, undated scenes, named after death or before birth, out of order, odd relationships), each `info` or `check`, never an error; `key` is ids only | workspace |
 | `import.rs` | `import.files` (workspace), `import.from_folder` (app); reply `ImportReport` with skipped files by name | both |

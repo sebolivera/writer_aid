@@ -32,6 +32,7 @@ fallback) and rebuilds the view.
 | `cursor` | UTF-8 byte offset, as a string | 250 ms after the cursor settles |
 | `open-link` | page id | tap or click on a pill |
 | `create-link` | title | writer picked `Create “…”`; `[[Title]]` is already inserted |
+| `open-url` | web or mail address | "Open link" in the link menu (right-click or long press on a link; also Copy link) |
 
 Before switching pages, save `getDoc(h)`, then call `setDoc`: a pending `change` is dropped,
 never sent for the wrong page. Thumb-bar buttons should `preventDefault()` on `pointerdown`
@@ -76,6 +77,8 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
   `lens/en.json`, `lens/fr.json` (`stop`, `filter`; phrases allowed). `auto` guesses from
   function words in the first 20 000 characters.
 - Focus mode treats each line as a paragraph. `TK` and `%%comments%%` match `wa-domain` markers.
+- Markdown is GFM without setext headings (`language.ts`): `---` under a line is a rule.
+  Rules (`---`, `***`, `___`) are drawn as a line (`hr.ts`); the text shows with the cursor on it.
 - Colors come only from `--md-sys-color-*`, fonts from `--wa-font-*` (fallback: CSS system colors).
 
 ## Commands

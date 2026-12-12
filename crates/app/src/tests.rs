@@ -7,6 +7,7 @@ mod editor;
 mod editor_random;
 mod export;
 mod fence;
+mod forget;
 mod golden;
 mod header;
 #[cfg(unix)]

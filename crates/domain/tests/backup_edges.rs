@@ -202,4 +202,28 @@ mod tests {
             "the first file of each cycle becomes a top page"
         );
     }
+
+    #[test]
+    fn horizontal_rules_in_a_body_never_end_the_front_matter() {
+        let mut first = page(1, "Rules", None);
+        first.body = "---\nAfter a rule.\n---\n".to_owned();
+        let mut second = page(2, "More", None);
+        second.body = "Text\n---\n***\n___\n\n---".to_owned();
+        let pages = BTreeMap::from([(first.id, first.clone()), (second.id, second.clone())]);
+        let options = BackupOptions {
+            scope: &ExportScope::Vault,
+            app_version: "9.9.9",
+            now: NOW,
+        };
+        let written: Vec<(String, String)> = export_backup(&pages, &BTreeMap::new(), options)
+            .into_iter()
+            .map(|file| (file.path, file.content))
+            .collect();
+        let read = read_backup(&written, NOW);
+        assert!(read.skipped.is_empty(), "{:?}", read.skipped);
+        let same = BTreeMap::from([(first.id, first.id), (second.id, second.id)]);
+        let (mut back, _) = rebind(read, &same, &BTreeMap::new());
+        back.sort_by_key(|page| page.id);
+        assert_eq!(back, [first, second], "bodies back exactly, rules included");
+    }
 }

@@ -3,6 +3,7 @@
 //! [`SessionManager`] answers the calls the shell handles itself and hands the rest to the
 //! workspace. It never touches Tauri, so tests drive it on temporary folders.
 
+pub(crate) mod forget;
 mod inner;
 mod reply;
 mod state;
@@ -14,10 +15,10 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde_json::Value;
 use wa_api::{
-    ApiError, Call, ConnectFolder, CreateVault, DisconnectRemote, DropboxBegin, DropboxFinish,
-    DropboxPending, ExportToFolder, GetSession, GetSettings, ImportFromFolder, LockVault,
-    RecoverVault, RefreshPage, Request, SessionStatus, SetSettings, SyncNow, SyncStatus,
-    UnlockVault, UnreadableVersions,
+    ApiError, Call, CheckForget, ConnectFolder, CreateVault, DisconnectRemote, DropboxBegin,
+    DropboxFinish, DropboxPending, ExportToFolder, ForgetVault, GetSession, GetSettings,
+    ImportFromFolder, LockVault, RecoverVault, RefreshPage, Request, SessionStatus, SetSettings,
+    SyncNow, SyncStatus, UnlockVault, UnreadableVersions,
 };
 use wa_vault::Vault;
 
@@ -66,6 +67,7 @@ pub(crate) struct SessionManager {
 impl SessionManager {
     /// Starts on the files under `paths`, after putting back anything a crash left aside.
     pub(crate) fn start(paths: Paths, fence: Fence, notify: Notify) -> Result<Self, AppError> {
+        forget::sweep(paths.root());
         let device = DeviceInfo::load_or_create(&paths.device())?;
         let session = if Vault::exists(&paths.vault()) {
             Session::Locked
@@ -118,6 +120,8 @@ impl SessionManager {
                 vault::lock_now(self);
                 Ok(())
             }),
+            CheckForget::NAME => reply(request, |CheckForget| forget::check(self)),
+            ForgetVault::NAME => reply(request, |call: ForgetVault| forget::forget(self, &call)),
             SyncNow::NAME => reply(request, |SyncNow| Ok(sync::sync_now(self))),
             ConnectFolder::NAME => reply(request, |call: ConnectFolder| {
                 sync::connect_folder(self, &call.path)

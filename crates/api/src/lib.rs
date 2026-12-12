@@ -31,7 +31,7 @@ use serde::{Deserialize, Serialize};
 pub use continuity::{Continuity, Finding, FindingKind, Severity, Why};
 pub use export::{CompileManuscript, ExportBackup, ExportMarkdown, ExportToFolder, ExportedFiles};
 pub use find::{LooseEndRow, LooseEnds, SearchText, SearchTitles, TextHit, TitleHit};
-pub use folder::PickFolder;
+pub use folder::{OpenLink, PickFolder};
 pub use history::{FreezeDraft, ListSnapshots, RestoreSnapshot, SnapshotInfo, TakeSnapshot};
 pub use import::{ImportFiles, ImportFromFolder, ImportReport};
 pub use inbox::{Capture, FileCapture, FileMode, ListInbox};
@@ -54,8 +54,8 @@ pub use relations::{
     SaveRelation,
 };
 pub use session::{
-    CreateVault, CreatedVault, GetSession, LockVault, RecoverVault, SessionState, SessionStatus,
-    UnlockVault,
+    CheckForget, CreateVault, CreatedVault, FORGET_WORD, ForgetCheck, ForgetVault, GetSession,
+    LockVault, RecoverVault, SessionState, SessionStatus, UnlockVault,
 };
 pub use settings::{
     EditorFont, EditorPrefs, GetSettings, LensLanguage, SetSettings, Settings, Theme, Typography,

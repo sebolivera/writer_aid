@@ -63,7 +63,7 @@ Passphrase and recovery-word fields use `autocomplete="off"`; keys, codes and pa
 ## Demo, build, screenshots
 
 - `cargo xtask demo` (port 8080) or `cargo xtask shots [--only NAME]` (list in `shots.toml`).
-  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?dropbox=builtin`, `?sprint=running|over`, `?lens` (edit lens on a page), `?details` (a page's details sheet), `?theme=light|dark`; any passphrase unlocks;
+  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?dropbox=builtin`, `?sprint=running|over`, `?lens` (edit lens on a page), `?details` (a page's details sheet), `/settings?forget[=unsynced]` (forget dialog), `?theme=light|dark`; any passphrase unlocks;
   sync is a fake Dropbox "synced 2 minutes ago"; `export.to_folder` and `import.from_folder` are
   Unsupported; `/settings?backup=export|import` opens the backup dialog (`settings/backup.rs`,
   also opened from the binder row menu; hidden on Android).
@@ -85,3 +85,5 @@ Passphrase and recovery-word fields use `autocomplete="off"`; keys, codes and pa
 - `base.css` zeroes margins; `app-shell.css` re-centers modal dialogs. Dialogs, sheets and menus
   register with `app.overlays`, so Escape and the Android back button close them.
 - Never log or toast the writer's text, titles or passphrases.
+- A component's own `on:click` must not unmount it when callers add `on:click` too: a real
+  click runs reactive work between listeners, so theirs never ran (menus close from `.wa-menu`).

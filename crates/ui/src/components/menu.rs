@@ -6,20 +6,17 @@ use leptos::html;
 use leptos::prelude::{
     AddAnyAttr, AriaAttributes, ChildrenFn, ClassAttribute, Effect, ElementChild, Get,
     GetUntracked, GlobalAttributes, IntoView, NodeRef, NodeRefAttribute, OnAttribute, RwSignal,
-    Set, Show, Update, component, document, provide_context, use_context, view,
+    Set, Show, Update, component, document, view,
 };
 use wasm_bindgen::{JsCast as _, JsValue};
-use web_sys::HtmlElement;
+use web_sys::{Element, HtmlElement};
 
 use super::{Icon, IconButton, aria_bool};
 use crate::state::use_app;
 
-/// Lets a [`MenuItem`] close the menu it sits in.
-#[derive(Clone, Copy)]
-struct MenuOpen(RwSignal<bool>);
-
 /// An icon button opening a menu of [`MenuItem`]s. Escape, a tap outside and the Android
-/// back button close it; the arrow keys move between items.
+/// back button close it; the arrow keys move between items. Choosing an item closes it once
+/// the click reaches the menu, after the item's own `on:click` ran.
 #[component]
 pub fn Menu(
     /// What the button is called, such as "More".
@@ -32,7 +29,6 @@ pub fn Menu(
 ) -> impl IntoView {
     let open = RwSignal::new(false);
     let list = NodeRef::<html::Div>::new();
-    provide_context(MenuOpen(open));
     use_app().overlays.track(open);
     Effect::new(move |_| {
         if let Some(menu) = list.get() {
@@ -50,7 +46,13 @@ pub fn Menu(
             />
             <Show when=move || open.get()>
                 <div class="wa-menu-scrim" on:click=move |_| open.set(false)></div>
-                <div class="wa-menu" role="menu" aria-label=label node_ref=list>
+                <div
+                    class="wa-menu"
+                    role="menu"
+                    aria-label=label
+                    node_ref=list
+                    on:click=move |event: MouseEvent| close_on_item(&event, open)
+                >
                     {children()}
                 </div>
             </Show>
@@ -73,12 +75,6 @@ pub fn MenuItem(
     #[prop(optional)]
     danger: bool,
 ) -> impl IntoView {
-    let open = use_context::<MenuOpen>();
-    let close = move |_: MouseEvent| {
-        if let Some(MenuOpen(shown)) = open {
-            shown.set(false);
-        }
-    };
     let class = if danger {
         "wa-menu__item wa-menu__item--danger"
     } else {
@@ -87,11 +83,26 @@ pub fn MenuItem(
     let icon = icon.map(|name| view! { <Icon name=name /> });
     match href {
         Some(href) => Either::Left(view! {
-            <a class=class role="menuitem" href=href on:click=close>{icon}{label}</a>
+            <a class=class role="menuitem" href=href>{icon}{label}</a>
         }),
         None => Either::Right(view! {
-            <button type="button" class=class role="menuitem" on:click=close>{icon}{label}</button>
+            <button type="button" class=class role="menuitem">{icon}{label}</button>
         }),
+    }
+}
+
+/// Closes the menu when a click comes up from one of its items.
+///
+/// Never close it in the item's own handler: a real click runs pending reactive work
+/// between two listeners, so the item was gone before the caller's `on:click` ran.
+fn close_on_item(event: &MouseEvent, open: RwSignal<bool>) {
+    let on_item = event
+        .target()
+        .and_then(|target| target.dyn_into::<Element>().ok())
+        .and_then(|element| element.closest("[role=menuitem]").ok().flatten())
+        .is_some();
+    if on_item {
+        open.set(false);
     }
 }
 

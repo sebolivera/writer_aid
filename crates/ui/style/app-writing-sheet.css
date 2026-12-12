@@ -107,6 +107,11 @@
   overflow: hidden;
 }
 
+/* A pill holds its own link and remove button: the chip's touch target would cover them. */
+.wa-sheet-pill::after {
+  content: none;
+}
+
 .wa-sheet-pill__link {
   display: inline-flex;
   flex: 1 1 auto;

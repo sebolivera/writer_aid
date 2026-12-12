@@ -1,9 +1,10 @@
-//! Demo answers to the vault lifecycle calls: create, unlock, recover, lock, status.
+//! Demo answers to the vault lifecycle calls: create, unlock, recover, lock, forget, status.
 
 use serde_json::Value;
 use wa_api::{
-    ApiError, Call, CreateVault, CreatedVault, GetSession, LockVault, RecoverVault, Request,
-    SessionState, SessionStatus, UnlockVault, decode_args, encode_reply,
+    ApiError, Call, CheckForget, CreateVault, CreatedVault, FORGET_WORD, ForgetCheck, ForgetVault,
+    GetSession, LockVault, RecoverVault, Request, SessionState, SessionStatus, UnlockVault,
+    decode_args, encode_reply,
 };
 
 use super::Demo;
@@ -28,9 +29,37 @@ pub fn answer(demo: &mut Demo, request: &Request) -> Option<Result<Value, ApiErr
             }
             encode_reply::<LockVault>(&())
         },
+        CheckForget::NAME => encode_reply::<CheckForget>(&ForgetCheck {
+            remote: demo.sync.remote,
+            unsynced: if unsynced_preview() {
+                3
+            } else {
+                demo.sync.pending
+            },
+        }),
+        ForgetVault::NAME => forget(demo, request),
         _ => return None,
     };
     Some(reply)
+}
+
+fn forget(demo: &mut Demo, request: &Request) -> Result<Value, ApiError> {
+    let call = decode_args::<ForgetVault>(request)?;
+    if !call.confirm.trim().eq_ignore_ascii_case(FORGET_WORD) {
+        return Err(ApiError::Invalid(
+            "type the word forget to confirm".to_owned(),
+        ));
+    }
+    demo.session = SessionState::NoVault;
+    demo.sync = super::device::idle(wa_api::RemoteKind::None, None);
+    demo.settings = wa_api::Settings::default();
+    encode_reply::<ForgetVault>(&status(demo))
+}
+
+/// `?forget=unsynced`: the demo pretends three changes wait to sync.
+fn unsynced_preview() -> bool {
+    let search = crate::start::search();
+    crate::start::pairs(&search).any(|pair| pair == ("forget", "unsynced"))
 }
 
 fn status(demo: &Demo) -> SessionStatus {

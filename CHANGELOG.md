@@ -37,6 +37,20 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - A newer vault format in the sync place is no longer missed when Dropbox refuses to
   describe its `vault.json` (for example `restricted_content`) or a synced folder cannot be
   looked into: only a genuine "not found" means no other format is there (WB-22).
+- Menu items such as **Snapshot now**, **Freeze draft…**, **Focus mode** and **Move to
+  trash** work again: the menu closed itself before the action ran.
+- The × on tag, alias and sheet-link chips removes them again (saved and synced like any
+  detail): the chip's enlarged touch area sat on top of it.
+- `---`, `***` and `___` alone on a line show as a horizontal rule in the editor (the text
+  stays as written), and `---` under a line no longer turns that line into a heading. The
+  compiled manuscript puts a blank line before such a rule, so other tools agree.
+- Right-click (or long press) on a link in the editor offers **Open link** and **Copy link**
+  instead of the WebView's items, which did nothing. `[[links]]` open their page; web and mail
+  links open in the browser or mail app (never `file:` or `javascript:` ones).
+- A device can now let go of a vault: Settings → This device → **Forget this vault on this
+  device** removes its copy and settings after you type "forget", warns first about changes
+  that have not synced (or that it holds the only copy), and leaves the sync place alone.
+  A restart then shows the welcome screen.
 
 ### Data safety
 

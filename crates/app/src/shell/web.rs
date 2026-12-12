@@ -1,11 +1,11 @@
 //! What the WebView may load (only the app itself), and the pages Rust opens in the
-//! system browser: the Dropbox sign-in and the Dropbox App Console.
+//! system browser: the Dropbox sign-in, the Dropbox App Console and links the writer opens.
 
 use serde_json::Value;
 use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Url, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt as _;
-use wa_api::{ApiError, DropboxStart};
+use wa_api::{ApiError, Call as _, DropboxStart, OpenDropboxConsole, OpenLink, Request};
 
 /// Where the writer makes the Dropbox app. Fixed: the UI cannot choose a page to open.
 const CONSOLE: &str = "https://www.dropbox.com/developers/apps";
@@ -55,12 +55,43 @@ pub(super) fn open_sign_in(app: &AppHandle, reply: &Value) -> Result<(), ApiErro
     open(app, &start.authorize_url)
 }
 
-/// Opens the Dropbox App Console in the browser.
-pub(super) fn open_console(app: &AppHandle) -> Result<(), ApiError> {
-    open(app, CONSOLE)
+/// Answers the calls that open a page: `sync.dropbox_console` and `link.open`.
+pub(super) fn answer(app: &AppHandle, request: &Request) -> Result<Option<Value>, ApiError> {
+    match request.name.as_str() {
+        OpenDropboxConsole::NAME => {
+            open(app, CONSOLE)?;
+            wa_api::encode_reply::<OpenDropboxConsole>(&()).map(Some)
+        },
+        OpenLink::NAME => {
+            let call = wa_api::decode_args::<OpenLink>(request)?;
+            let url = openable(&call.url)
+                .ok_or_else(|| ApiError::Invalid("only web and mail links open".to_owned()))?;
+            open(app, url.as_str())?;
+            wa_api::encode_reply::<OpenLink>(&()).map(Some)
+        },
+        _ => Ok(None),
+    }
 }
 
-/// Opens a Dropbox page in the system browser, never in the app.
+/// `url` if the system may open it: `http`/`https` with a host and no user name, or
+/// `mailto` with only its address (a query could ask the mail app to attach a file).
+/// Never `file:`, `javascript:`, `data:` or the app's own pages.
+fn openable(url: &str) -> Option<Url> {
+    let mut url = Url::parse(url.trim()).ok()?;
+    if url.scheme() == "mailto" {
+        url.set_query(None);
+        url.set_fragment(None);
+        return Some(url);
+    }
+    let web = matches!(url.scheme(), "http" | "https")
+        && url.host_str().is_some_and(|host| !host.is_empty())
+        && url.username().is_empty()
+        && url.password().is_none()
+        && !is_app(&url);
+    web.then_some(url)
+}
+
+/// Opens a page in the system browser, never in the app.
 fn open(app: &AppHandle, url: &str) -> Result<(), ApiError> {
     app.opener().open_url(url, None::<&str>).map_err(|_err| {
         log::warn!("the browser could not be opened");
@@ -73,7 +104,7 @@ fn open(app: &AppHandle, url: &str) -> Result<(), ApiError> {
 mod tests {
     use tauri::Url;
 
-    use super::{CONSOLE, is_app};
+    use super::{CONSOLE, is_app, openable};
 
     #[test]
     fn only_the_app_itself_may_load() {
@@ -105,5 +136,40 @@ mod tests {
         }
         let dev = "http://localhost:1420/";
         assert_eq!(allowed(dev), cfg!(debug_assertions), "debug builds only");
+    }
+
+    #[test]
+    fn links_open_only_on_the_web_or_in_mail() {
+        for url in [
+            "https://example.org/map",
+            " http://a.b/c ",
+            "mailto:me@example.org",
+        ] {
+            assert!(openable(url).is_some(), "{url}");
+        }
+        for url in [
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "data:text/html,x",
+            "tauri://localhost/page",
+            "https://tauri.localhost/page",
+            "https://bank.example@evil.example/",
+            "www.example.org",
+            "about:blank",
+        ] {
+            assert!(openable(url).is_none(), "{url}");
+        }
+    }
+
+    #[test]
+    fn mail_links_never_carry_attachments() {
+        for url in [
+            "mailto:me@example.org?attach=/home/me/.ssh/id_ed25519",
+            "mailto:me@example.org?subject=Hi&ATTACHMENT=file:///etc/passwd",
+            "mailto:me@example.org?Attach=x#frag",
+        ] {
+            let opened = openable(url).unwrap();
+            assert_eq!(opened.as_str(), "mailto:me@example.org", "{url}");
+        }
     }
 }
