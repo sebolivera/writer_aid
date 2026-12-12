@@ -1,17 +1,22 @@
 //! Forgetting the vault on this device: temporary folders only, the sync place untouched.
 
 use tempfile::TempDir;
+#[cfg(unix)]
+use wa_api::LockVault;
 use wa_api::{
-    ApiError, CheckForget, ConnectFolder, ForgetCheck, ForgetVault, GetSettings, LockVault,
-    RemoteKind, SessionState, SetSettings, Theme,
+    ApiError, CheckForget, ConnectFolder, ForgetCheck, ForgetVault, GetSettings, RemoteKind,
+    SessionState, SetSettings, Theme,
 };
+#[cfg(unix)]
 use wa_sync::FORMAT_DIR;
+#[cfg(unix)]
 use wa_vault::fsx::write_atomic;
 use wa_workspace::demo_page_id;
 
 use super::join::write;
 use super::{Device, files_under};
 use crate::fence::Fence;
+#[cfg(unix)]
 use crate::session::forget::ASIDE;
 
 fn connect(device: &Device, remote: &TempDir) {
