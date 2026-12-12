@@ -1,0 +1,106 @@
+/* Writing screens: where a wiki page appears in the manuscript (inside the details'
+   "Mentioned" section). One block per scene; plain mentions carry a Link button.
+   Imported by app-writing.css. */
+
+.wa-appear {
+  display: grid;
+  gap: var(--wa-space-3);
+}
+
+.wa-appear__scene {
+  display: grid;
+  gap: var(--wa-space-1);
+  padding-block: var(--wa-space-2);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.wa-appear__head {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-2);
+  padding-inline: var(--wa-space-3) var(--wa-space-1);
+}
+
+.wa-appear__title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+
+  &:hover .wa-appear__name {
+    text-decoration: underline;
+  }
+}
+
+.wa-appear__name {
+  overflow: hidden;
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wa-appear__count {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-appear__spot {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-1);
+  padding-inline: var(--wa-space-3) var(--wa-space-1);
+}
+
+.wa-appear__text {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+
+  &:hover {
+    color: var(--md-sys-color-on-surface);
+  }
+}
+
+/* A plain mention: dotted underline on the name, the cue that it is not linked yet. */
+.wa-appear__spot--plain mark.wa-hit {
+  background: transparent;
+  text-decoration: underline dotted var(--md-sys-color-tertiary);
+  text-underline-offset: 3px;
+}
+
+.wa-appear__linked {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 2.75rem;
+  color: var(--md-sys-color-primary);
+  --wa-size-icon: 18px;
+}
+
+.wa-appear__link,
+.wa-appear__more {
+  flex: none;
+}
+
+.wa-appear__more {
+  justify-self: start;
+  margin-inline-start: var(--wa-space-1);
+}
+
+.wa-appear__also {
+  margin-top: var(--wa-space-2);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}

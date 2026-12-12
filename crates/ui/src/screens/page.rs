@@ -1,10 +1,10 @@
 //! One page (`/page/:id`): top bar, the sheet of story-bible kinds, the editor, the details
 //! (inspector on expanded windows, a bottom sheet elsewhere) and the thumb bar on phones.
 //!
-//! The demo build also opens `/page/demo:<key>` (see `wa_workspace::demo_page_id`), and
-//! `?at=<byte offset>` puts the cursor there. The page screen keeps
-//! [`crate::state::AppState::current_page`] in step, which points the list pane at the binder
-//! or the wiki.
+//! The demo build also opens `/page/demo:<key>` (see `wa_workspace::demo_page_id`),
+//! `?at=<byte offset>` puts the cursor there and `?details` opens the details sheet. The page
+//! screen keeps [`crate::state::AppState::current_page`] in step, which points the list pane
+//! at the binder or the wiki.
 
 pub mod bar;
 pub mod changes;
@@ -57,7 +57,7 @@ pub fn PageScreen() -> impl IntoView {
     let navigate = use_navigate();
     let go: Go = Rc::new(move |path: &str| navigate(path, NavigateOptions::default()));
     let editor = mount::wire(app, shell, state, node, go);
-    let info = RwSignal::new(asks_details(&use_location().search.get_untracked()));
+    let info = RwSignal::new(asks_details(&crate::start::search()));
     let typing = RwSignal::new(false);
     follow_address(app, state, editor);
     focus_mode(shell);

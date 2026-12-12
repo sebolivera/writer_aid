@@ -76,6 +76,7 @@ fn no_secret_or_plaintext_reaches_the_disk() {
         (ObjectKind::Page, 1),
         (ObjectKind::Snapshot, 2),
         (ObjectKind::Device, 3),
+        (ObjectKind::Relation, 4),
     ] {
         vault
             .write(kind, &PageId::from_bytes([byte; 16]), CANARY)
@@ -99,7 +100,7 @@ fn no_secret_or_plaintext_reaches_the_disk() {
         key_hex.as_bytes(),
     ];
     let files = files_under(dir.path());
-    assert_eq!(files.len(), 5, "header, three objects and the sealed token");
+    assert_eq!(files.len(), 6, "header, four objects and the sealed token");
     for file in files {
         let bytes = fs::read(&file).unwrap();
         for secret in secrets {

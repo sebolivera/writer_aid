@@ -1,0 +1,35 @@
+{
+  "format": 2,
+  "vault_id": "6m9yqrg5kfk1h4xj95364nnh18",
+  "profile": "synthetic",
+  "created_ms": 1796739071712,
+  "key_check": "6f97facfa1e9cc2f1a0474d3178a90c9",
+  "keyslots": [
+    {
+      "type": "passphrase",
+      "kdf": {
+        "algorithm": "argon2id",
+        "version": 19,
+        "memory_kib": 256,
+        "iterations": 1,
+        "lanes": 1,
+        "salt": "188a8799b996ab28c4c569c9dc53a5af"
+      },
+      "nonce": "dcd9d1065958e5864da28beeb58aef01b2e2054d6cbae927",
+      "wrapped_key": "80eb91f276047a93002f2db977b068daa0085a4a9c84d106fc7fcc2aec2daea37d4295aeacc4899f7509854ac1af97ec"
+    },
+    {
+      "type": "passphrase",
+      "kdf": {
+        "algorithm": "argon2id",
+        "version": 19,
+        "memory_kib": 256,
+        "iterations": 1,
+        "lanes": 1,
+        "salt": "bc761efd612ebe28db0e593ba7f1dc72"
+      },
+      "nonce": "72967a1a4ce689fce4ed3e30a5a9649b64b6cc69f08e0c46",
+      "wrapped_key": "ff70667fd85310b77f63aa749e7dbe9347521db28cd8a12d1aad155391067b0421be8fdb3b5f8ddad0d908d8dd9b7463"
+    }
+  ]
+}

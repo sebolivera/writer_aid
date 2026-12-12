@@ -18,6 +18,9 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   sprint. A small pill beside the word count shows the time left and the net words written
   (deletions count, never below zero); tap it to pause or stop. When time is up: "Sprint
   over: N words in M minutes", with **Again**. Nothing is stored; locking ends the sprint.
+- Wiki details list the scenes naming a page (link, title, alias), with **Link** / **Link all**;
+  **Names to look at** (Wiki) lists recurring names without a page: **Create page**, **Ignore** (WB-30).
+- **Relationships** ("Iris, sister of, Maren"): both ways in Details, all in Wiki › Relationships (WB-28).
 - **Story dates on your own calendar** (WB-27): name months, weekdays and years (Timeline › Calendar); give any page a date or range with a time of day in its details; the **Timeline** (binder bar) lists scenes in story order with the days between them, and a dated scene's details show its neighbours and the ages of linked characters ([ADR 0017](docs/adr/0017-story-dates-and-calendar.md)).
 
 ### Changed
@@ -35,6 +38,7 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ### Data safety
 
+- Relationships are new files in `relations/`, never deleted; 0.3.0 skips them unchanged: update every device ([ADR 0018](docs/adr/0018-relationship-records.md)).
 - Update every device: 0.3.0 and older cannot read a snapshot marker. They skip it and
   never write over it, but keep showing that snapshot until updated. Nothing else in
   the vault changes, and fixture `format-2-b` keeps this format open in every release.
@@ -74,77 +78,6 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   exported as `Con_.md` on every system; a name the system still refuses stops the export.
 - `cookie` 0.18.3 (GHSA-8wcq-xq25-7fhm, medium); the affected private-cookie feature is not used.
 
-## 0.2.1 — 2026-12-07
+## Older versions
 
-### Added
-
-- Settings → About → Open-source licenses: the license notices of every library, font and
-  icon the app ships, generated at each build (`cargo xtask licenses`).
-- The desktop packages state their license and copyright.
-
-### Changed
-
-- The README explains how to install from Releases; a guide lists the GitHub settings for the
-  public repository; the weekly dependency task only acts on Renovate's own pull requests.
-
-## 0.2.0 — 2026-12-07
-
-### Added
-
-- Plain-text backup: export the whole vault, a page with everything under it, or chosen
-  pages as Markdown with full metadata, snapshots and a manifest; import a backup back as
-  new pages (desktop). The files are not encrypted; the app warns before both.
-
-### Changed
-
-- The Markdown export's front matter also carries `id`, `parent`, `rank`, `created`,
-  `updated` and `writer-aid` (exact values); bodies get no added final newline.
-
-### Fixed
-
-- "Choose…" next to a folder field did nothing: the app now shows the folder picker itself
-  (sync folder, joining, backup). Android no longer shows the button.
-- Folder paths may start with `~/` (your home folder).
-
-### Data safety
-
-- The export layout is format 1 (`writer-aid-export.json`), with a golden fixture every
-  release must import ([ADR 0015](docs/adr/0015-plaintext-backup-format.md)).
-
-## 0.1.1 — 2026-12-07
-
-The app itself is unchanged from 0.1.0, the version tried on real devices: this is the first
-version published as a release.
-
-### Added
-
-- Release workflow: every version published on GitHub with RPM, DEB, an APK signed with
-  the pinned key, and checksums (attestations once the repository is public);
-  `cargo xtask bump`; a guide to going back to an older version.
-- Renovate with a 14-day wait and a weekly dependency procedure; Dependabot version updates removed.
-
-### Fixed
-
-- CI runs on GitHub: a mistyped action pin, the UI build tool and runner disk space.
-
-## 0.1.0 — 2026-12-06
-
-First version for real writing, on desktop (Linux) and Android.
-
-### Added
-
-- Binder of chapters and scenes, wiki pages, character sheets, notes, templates.
-- CodeMirror editor with loose ends (TK, comments), snapshots, draft freezes, bridge notes.
-- Inbox for quick captures; fuzzy and full-text search; weekly stats.
-- Encrypted vault (XChaCha20-Poly1305, Argon2id) with a 24-word recovery phrase.
-- Sync through Dropbox (App folder) or a local folder, three-way, with conflict copies.
-- Join an existing vault from a second device.
-- Export to an Obsidian-style Markdown folder and a compiled manuscript.
-- Android hardening: no backup, privacy shield, locked-down WebView.
-
-### Data safety
-
-- Vault format 2, kept under `v2/`; older builds never see or touch it.
-- A missing file is never taken as a deletion; a wiped or unplugged sync place pauses sync.
-- Unreadable or refused files are skipped and named, never deleted.
-- Golden fixtures pin every released format; CI checks they are never changed.
+0.1.0 to 0.2.1: [docs/changelog/0.1-0.2.md](docs/changelog/0.1-0.2.md).

@@ -1,0 +1,102 @@
+/* Relationships: the section of a page's details, its dialog, and the vault-wide list at
+   /relationships. Imported by app-writing.css. */
+
+.wa-relations__row {
+  gap: var(--wa-space-1);
+  padding-inline-end: var(--wa-space-2);
+}
+
+.wa-relations__link {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--wa-space-3);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.wa-relations__avatar {
+  width: 32px;
+  height: 32px;
+  font: var(--wa-type-label-large);
+  font-family: var(--wa-font-prose);
+}
+
+@media (hover: hover) {
+  .wa-relations__link:hover .wa-list-item__headline {
+    text-decoration: underline;
+  }
+}
+
+/* The dialog: page, ready-made labels, both directions and note. */
+.wa-relation-form {
+  display: grid;
+  gap: var(--wa-space-3);
+  width: min(32rem, 100%);
+  --wa-field-bg: var(--md-sys-color-surface-container-high);
+}
+
+.wa-relation-form__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wa-space-2);
+}
+
+.wa-relation-form__hint {
+  min-height: 1.25rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-small);
+}
+
+.wa-relation-form__remove {
+  margin-inline-end: auto;
+  color: var(--md-sys-color-error);
+}
+
+.wa-relation-form .wa-picker__list {
+  position: static;
+  margin-top: var(--wa-space-1);
+}
+
+/* The vault-wide list: one group per page, characters first. */
+.wa-relations-list {
+  display: grid;
+  align-content: start;
+  gap: var(--wa-space-4);
+  width: min(100%, 44rem);
+  margin-inline: auto;
+  padding: var(--wa-space-2) var(--wa-space-4) var(--wa-space-6);
+}
+
+.wa-relations-list__count {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-large);
+}
+
+.wa-relations-group {
+  display: grid;
+  gap: var(--wa-space-1);
+}
+
+.wa-relations-group__head {
+  display: flex;
+  align-items: center;
+  gap: var(--wa-space-3);
+  padding-inline: var(--wa-space-2);
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+}
+
+.wa-relations-group__title {
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.wa-relations-group .wa-list-item__supporting {
+  -webkit-line-clamp: 2;
+}
+
+.wa-wiki__relations {
+  margin-block: var(--wa-space-1) var(--wa-space-2);
+}

@@ -9,6 +9,8 @@ pub enum Place {
     Binder,
     /// `/wiki`.
     Wiki,
+    /// `/relationships`, reached from the wiki.
+    Relationships,
     /// `/page/:id`.
     Page,
     /// `/search`.
@@ -30,6 +32,7 @@ impl Place {
             "" => Self::Desk,
             "/binder" => Self::Binder,
             "/wiki" => Self::Wiki,
+            "/relationships" => Self::Relationships,
             "/search" => Self::Search,
             "/inbox" => Self::Inbox,
             "/capture" => Self::Capture,
@@ -107,6 +110,7 @@ mod tests {
             ("/binder", Place::Binder),
             ("/binder/", Place::Binder),
             ("/page/3k9x", Place::Page),
+            ("/relationships", Place::Relationships),
             ("/settings", Place::Settings),
             ("/settings/licenses", Place::Settings),
             ("/pages", Place::Other),
@@ -120,6 +124,10 @@ mod tests {
     fn lists_show_on_phones_only_for_binder_and_wiki() {
         assert!(!Place::Binder.is_detail(), "binder list");
         assert!(Place::Page.is_detail(), "page detail");
+        assert!(
+            Place::Relationships.is_detail(),
+            "the relationships list is a detail"
+        );
         assert!(Place::Desk.has_fab() && !Place::Page.has_fab(), "fab");
     }
 }

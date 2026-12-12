@@ -12,9 +12,11 @@ mod folder;
 mod history;
 mod import;
 mod inbox;
+mod mentions;
 mod organize;
 mod pages;
 mod progress;
+mod relations;
 pub mod saving;
 mod session;
 mod settings;
@@ -30,12 +32,20 @@ pub use folder::PickFolder;
 pub use history::{FreezeDraft, ListSnapshots, RestoreSnapshot, SnapshotInfo, TakeSnapshot};
 pub use import::{ImportFiles, ImportFromFolder, ImportReport};
 pub use inbox::{Capture, FileCapture, FileMode, ListInbox};
+pub use mentions::{
+    Appearance, Appearances, Excerpt, HarvestNames, LinkMentions, Linked, NameCandidate,
+    NameExample, Spot,
+};
 pub use organize::{AllTitles, MovePage, PurgePage, RestorePage, TitleEntry, TrashPage};
 pub use pages::{
     Backlink, Binder, CreatePage, Crumb, EditableMeta, GetPage, KindGroup, PageSummary, PageView,
     RefreshPage, SaveBody, SaveMeta, Saved, TreeNode, Wiki,
 };
 pub use progress::{GetBridge, SetBridge, SetLastOpen, WeekStats, WordTotal};
+pub use relations::{
+    AllRelations, ListRelations, RelationDraft, RelationGroup, RelationRow, RemoveRelation,
+    SaveRelation,
+};
 pub use session::{
     CreateVault, CreatedVault, GetSession, LockVault, RecoverVault, SessionState, SessionStatus,
     UnlockVault,

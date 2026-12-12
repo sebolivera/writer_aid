@@ -87,7 +87,7 @@
       "tags": [],
       "aliases": [],
       "fields": {},
-      "body": "Supper was served on the long table in the Lower Stacks, between shelves of crated glass that hummed faintly when the wind turned.\n\nThere were five chairs and four people. [[#maren|Maren]] carved a loaf with a bone-handled knife. A thin young man named Corvin Ashdown poured the tea, and he spilled a little, and he apologised to the table rather than to anyone. Two older archivists nodded at Iris and went back to a quarrel about whether fog was a weather or a mood.\n\nThe fifth chair had a cup set before it. Nobody looked at it. Iris looked at it so carefully that Corvin cleared his throat.\n\n\"That's the Registrar's,\" he said. \"She is, ah. On leave.\"\n\n\"For how long?\"\n\n\"Since the autumn tide.\" Corvin glanced at Maren, who did not glance back. \"Eat. The bread is good. The bread is the one honest thing in this building.\"\n\nIris ate. The bread was good. She counted the windows over the table, six of them, each a different colour, and wondered why the one on the left, the green one, was already showing a morning she had not yet lived through. She said nothing. She was learning.\n\nShe paid TK coins for the carter's trouble, she thought absently, and then could not remember why she thought it.",
+      "body": "Supper was served on the long table in the Lower Stacks, between shelves of crated glass that hummed faintly when the wind turned.\n\nThere were five chairs and four people. Maren carved a loaf with a bone-handled knife. A thin young man named Corvin Ashdown poured the tea, and he spilled a little, and he apologised to the table rather than to anyone. Two older archivists nodded at Iris and went back to a quarrel about whether fog was a weather or a mood, and whether Odile Marsh had cheated them on herring.\n\nThe fifth chair had a cup set before it. Nobody looked at it. Iris looked at it so carefully that Corvin cleared his throat.\n\n\"That's the Registrar's,\" he said. \"She is, ah. On leave.\"\n\n\"For how long?\"\n\n\"Since the autumn tide.\" Corvin glanced at Maren, who did not glance back. \"Eat. The bread is good. The bread is the one honest thing in this building.\"\n\nIris ate. The bread was good. She counted the windows over the table, six of them, each a different colour, and wondered why the one on the left, the green one, was already showing a morning she had not yet lived through. She said nothing. She was learning.\n\nShe paid TK coins for the carter's trouble, she thought absently, and then could not remember why she thought it.",
       "story_date": {
         "start": {
           "day": 3058,
@@ -117,7 +117,7 @@
       "tags": [],
       "aliases": [],
       "fields": {},
-      "body": "\"The first rule,\" said Maren, \"is that the glass is not a witness. It does not tell the truth. It tells what was in front of it.\"\n\nThey stood in the Cataloguing Room, a long space of north light and tin trays. Iris wore the white gloves she had been issued and held a pane the size of a playing card, which seemed to hold its breath as she did.\n\n\"Second: never ask it a question aloud. Third: always return it to its own tray, in its own slot. Glass that is moved will remember being moved, and it will tell you about it for a week.\" Maren tapped the ledger. \"Fourth: record, never interpret. We write what it shows. We do not write what we think it means.\"\n\n\"And the fifth?\"\n\nMaren was quiet. Somewhere below them the sea leaned on the foundations with a sound like a large animal settling.\n\n\"The fifth is not written down,\" she said. \"You will be told it on the day you need it. That is the only kind of rule that works.\"\n\nIris wrote the first four in her notebook, in a clean hand, and left a gap beneath them the width of a finger.",
+      "body": "\"The first rule,\" said Maren, \"is that the glass is not a witness. It does not tell the truth. It tells what was in front of it.\"\n\nThey stood in the Cataloguing Room, a long space of north light and tin trays. [[#iris|Iris]] wore the white gloves she had been issued and held a pane the size of a playing card, which seemed to hold its breath as she did.\n\n\"Second: never ask it a question aloud. Third: always return it to its own tray, in its own slot. Glass that is moved will remember being moved, and it will tell you about it for a week.\" Maren tapped the ledger. \"Fourth: record, never interpret. We write what it shows. We do not write what we think it means.\"\n\n\"And the fifth?\"\n\nMaren was quiet. Somewhere below them the sea leaned on the foundations with a sound like a large animal settling.\n\n\"The fifth is not written down,\" she said. \"You will be told it on the day you need it. That is the only kind of rule that works.\"\n\nIris wrote the first four in her notebook, in a clean hand, and left a gap beneath them the width of a finger.",
       "story_date": {
         "start": {
           "day": 3059,
@@ -135,7 +135,7 @@
       "tags": [],
       "aliases": [],
       "fields": {},
-      "body": "Pane 4417 was the colour of a pond in October. Iris had been logging it for an hour: *fishing boats at anchor, grey light, a gull on a mooring post.* Dull. Correct. She dipped her pen.\n\nThen the gull took off, and the light behind it was wrong. Too gold. The boats had gone. In their place stood a tall pale lighthouse she had never seen from any window of the archive, and on its gallery, small as a seed, a woman was waving a lantern in a slow, deliberate arc.\n\n*Record, never interpret.* She wrote it down. *Lighthouse. Woman. Lantern.* She wrote the time of the entry, because the rules said to, and her hand shook on the last digit.\n\nCorvin leaned over her shoulder. \"Odd. That's the Tidewrack light. It has been dark for forty years.\"\n\n\"The glass shows it lit.\"\n\n\"The glass shows what was in front of it.\" He said it the way you say a prayer you no longer entirely believe. \"Perhaps someone lit it once.\"\n\n\"Perhaps,\" Iris said. But she turned the pane over and found, scratched into the rim in tiny letters, a date. It was next Tuesday.\n\n%%Is the date scratched by a person, or does the glass write? Leave ambiguous for now.%%",
+      "body": "Pane 4417 was the colour of a pond in October. Iris had been logging it for an hour: *fishing boats at anchor, grey light, a gull on a mooring post.* Dull. Correct. She dipped her pen.\n\nThen the gull took off, and the light behind it was wrong. Too gold. The boats had gone. In their place stood a tall pale lighthouse she had never seen from any window of the archive, nor from the cliffs at Bellhaven, and on its gallery, small as a seed, a woman was waving a lantern in a slow, deliberate arc.\n\n*Record, never interpret.* She wrote it down. *Lighthouse. Woman. Lantern.* She wrote the time of the entry, because the rules said to, and her hand shook on the last digit.\n\nCorvin leaned over her shoulder. \"Odd. That's the Tidewrack light. It has been dark for forty years.\"\n\n\"The glass shows it lit.\"\n\n\"The glass shows what was in front of it.\" He said it the way you say a prayer you no longer entirely believe. \"Perhaps someone lit it once.\"\n\n\"Perhaps,\" Iris said. But she turned the pane over and found, scratched into the rim in tiny letters, a date. It was next Tuesday.\n\n%%Is the date scratched by a person, or does the glass write? Leave ambiguous for now.%%",
       "story_date": {
         "start": {
           "day": 3061,
@@ -182,7 +182,7 @@
       "tags": [],
       "aliases": [],
       "fields": {},
-      "body": "Saltwick harbour on market day was a crowd of oilskins and shouting, and over it all the fog lay like a lid. Iris bought a paper twist of smoked fish and a spool of thread, and she paid TK coins that she was sure she did not owe.\n\n\"You're from the Archive,\" said the fishwife, not unkindly. \"You have the look. Everyone from up there looks like they're listening for something.\"\n\n\"Is that a bad thing?\"\n\n\"Depends what it hears.\" The fishwife wrapped the fish twice. \"My grandfather sold a mirror to that place once. Never saw the sea the same afterward. Said it was like the water had started keeping count.\"\n\nIris laughed, politely, and stopped. In the window of the chandler's shop behind the fishwife, a dull and ordinary window, she saw the harbour drained of its fog, bright and empty, every boat gone, and a single lantern burning far out on the rocks.\n\nShe put the thread in her pocket and walked back along the quay, quickly, without looking at any glass at all.",
+      "body": "Saltwick harbour on market day was a crowd of oilskins and shouting, and over it all the fog lay like a lid. Iris bought a paper twist of smoked fish and a spool of thread, and she paid TK coins that she was sure she did not owe.\n\n\"You're from the Archive,\" said the fishwife, Odile Marsh, not unkindly. \"You have the look. Everyone from up there looks like they're listening for something.\"\n\n\"Is that a bad thing?\"\n\n\"Depends what it hears.\" Odile Marsh wrapped the fish twice. \"My grandfather sold a mirror to that place once. Never saw the sea the same afterward. Said it was like the water had started keeping count.\"\n\nIris laughed, politely, and stopped. In the window of the chandler's shop behind the fishwife, a dull and ordinary window, she saw the harbour drained of its fog, bright and empty, every boat gone, and a single lantern burning far out on the rocks.\n\nShe put the thread in her pocket and walked back along the quay, quickly, without looking at any glass at all.",
       "story_date": {
         "start": {
           "day": 3063,
@@ -200,7 +200,7 @@
       "tags": [],
       "aliases": [],
       "fields": {},
-      "body": "Corvin, drunk on one cup of cider, explains the Tithe: every year the glass is fed a memory by someone who lives within sight of the coast. He has not decided which memory he gave. %%Needs a gut punch ending.%%",
+      "body": "Corvin, drunk on one cup of cider, explains the Tithe: every year the glass is fed a memory by someone who lives within sight of the coast, from Bellhaven to the point. He has not decided which memory he gave. %%Needs a gut punch ending.%%",
       "story_date": {
         "start": {
           "day": 3067
@@ -244,7 +244,7 @@
       "tags": [],
       "aliases": [],
       "fields": {},
-      "body": "They go at dawn, on the Tuesday. The sands are mirrored, and every footprint holds a small slice of sky. Corvin keeps looking behind them.",
+      "body": "They go at dawn, on the Tuesday. The sands are mirrored, and every footprint holds a small slice of sky. Corvin keeps looking behind them, toward Bellhaven.",
       "story_date": {
         "start": {
           "day": 3087,
@@ -262,7 +262,7 @@
       "tags": [],
       "aliases": [],
       "fields": {},
-      "body": "The woman with the lantern turns. She is older than the ledger's handwriting suggested, and she is not surprised. \"You counted to five,\" she says. \"Good. Now stop.\"",
+      "body": "The woman with the lantern turns. She is older than the ledger's handwriting suggested, older even than Odile Marsh, and she is not surprised. \"You counted to five,\" she says. \"Good. Now stop.\"",
       "story_date": {
         "start": {
           "day": 3087,
@@ -757,5 +757,31 @@
     "fog as a form of memory loss?",
     "a glass that remembers rain it hasn't seen yet",
     "Maren hums when she lies. use it."
+  ],
+  "relations": [
+    {
+      "key": "maren_iris",
+      "from": "maren",
+      "to": "iris",
+      "label": "mentor of",
+      "back": "apprentice to",
+      "note": "Maren teaches the rules and hides the reasons."
+    },
+    {
+      "key": "corvin_iris",
+      "from": "corvin",
+      "to": "iris",
+      "label": "friend of",
+      "back": "friend of",
+      "note": ""
+    },
+    {
+      "key": "thessaly_maren",
+      "from": "thessaly",
+      "to": "maren",
+      "label": "former teacher of",
+      "back": "former student of",
+      "note": "They have not spoken since the flood year."
+    }
   ]
 }

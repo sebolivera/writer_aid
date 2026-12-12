@@ -12,6 +12,7 @@ mod cases;
 mod export;
 mod export_meta;
 mod open;
+mod relations;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -30,7 +31,7 @@ use crate::load::Object;
 
 /// Every released fixture, and the SHA-256 of its lines of `MANIFEST.sha256` (each line
 /// with its newline, in order). Changing a fixture and its lines needs a change here too.
-const RELEASED: [(&str, &str); 5] = [
+const RELEASED: [(&str, &str); 6] = [
     (
         "export-1-a",
         "ea55be56baed732301784920c1afaf611d5f0f63f8d34cf7ee163cc7c8406b59",
@@ -46,6 +47,10 @@ const RELEASED: [(&str, &str); 5] = [
     (
         "format-2-c",
         "7914a6bbdb942e99863a69e6826ba3b83b79bd4b18861f3a74f26bec78e53cca",
+    ),
+    (
+        "format-2-d",
+        "9a84ac88951c57979a76eda2eaa4ad2190de32ff7875919a58b0914eaeb94184",
     ),
     (
         "format-2-real",
@@ -171,7 +176,7 @@ fn copy_ids_are_the_same_on_every_device() {
         kind: ObjectKind::Page,
         id: core::array::from_fn(|n| u8::try_from(n).unwrap()),
     };
-    let ids = [0, 1].map(|attempt| object.copy_id(&version, attempt).unwrap().to_string());
+    let ids = [0, 1].map(|attempt| object.copy_id::<()>(&version, attempt).unwrap().to_string());
     let pinned = ["20pckwmngxe8d236fb2qfer5hj", "6mkm6kbnt0pg9sd8kmpsasqcmz"];
     assert_eq!(
         ids, pinned,

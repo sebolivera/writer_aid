@@ -31,13 +31,14 @@ flowchart TD
 | `Workspace::open(loaded, me, device_name, store)` | Unlock: index what the vault held (`Loaded`) |
 | `Workspace::create_new(me, device_name, store, now)` | New vault: starter templates, "My Book" › "Chapter 1" › "Scene 1" |
 | `Workspace::demo(store, now)`, `demo_page_id(key)` | Feature `demo`: `fixtures/demo/demo.json` with stable FNV-1a ids |
-| `Workspace::handle(request, now)` | Answer one call (36 names, see `dispatch.rs`) |
+| `Workspace::handle(request, now)` | Answer one call (43 names, see `dispatch.rs`) |
 | `add_conflict_copy(id, version, now)` | Keeps a version as page `id` after the original, tagged `conflict`; false if `id` was ever used |
 | `is_copy_of`, `take_copies()` | Whether a copy still holds a version; copies made by saves |
 | `bury(id, now)` | Writes the tombstone again for a purged page that came back |
 | `apply_page`, `apply_snapshot`, `apply_device` | Sync already stored a newer file: update memory only (`apply_snapshot` takes a `SnapshotRecord`) |
 | `forget_snapshot(id)` | A snapshot file can no longer be read: drop it from memory, write nothing |
 | `purge_leftover_snapshots(now)` | Markers for snapshots of purged pages that arrived later or a failed write left ([ADR 0016](../../docs/adr/0016-snapshot-tombstones.md)) |
+| `relations()` → `Relations` | `apply`, `forget`, `get`, `add_copy` (flagged `conflict`), `flagged` (open copies), `bury`, `sweep` (markers for relationships of purged pages, never for flagged copies; [ADR 0018](../../docs/adr/0018-relationship-records.md)) |
 | `store()`, `store_mut()` | The store (pending counts live there) |
 | `Store`, `StoreError`, `MemoryStore`, `Loaded` | The storage port and its in-memory version |
 
@@ -50,8 +51,10 @@ flowchart TD
 | `calls/*.rs` | Handlers, one file per `wa-api` family (`pages/wiki.rs` for the wiki; `backup.rs`: `export.backup`, `import.files`) |
 | `ctx.rs` | `Ctx`: store first, then memory |
 | `state.rs`, `state/derived.rs` | Pages, snapshots, devices, index; words, links, titles, kinds |
-| `tree.rs`, `backlinks.rs`, `text.rs` | Ranks and the binder; backlink context; text helpers |
-| `seed.rs`, `demo.rs`, `demo/fixture.rs`, `hooks.rs` | New vault, demo world, conflict copies |
+| `tree.rs`, `backlinks.rs`, `text.rs` | Ranks and the binder; backlink context and `excerpt`; text helpers |
+| `calls/mentions.rs`, `calls/names.rs` | Appearances and linking mentions; the name harvester (manuscript bodies only, names of live pages known) |
+| `seed.rs`, `demo.rs`, `demo/fixture.rs`, `demo/relations.rs`, `hooks.rs` | New vault, demo world (with relationships), conflict copies |
+| `relations.rs`, `calls/relations.rs` | `Relations` for the app around sync; the `relation.*` calls |
 
 ## Rules and semantics
 
@@ -64,6 +67,8 @@ flowchart TD
   with it; purge (trashed pages only) leaves tombstones for it and its trashed descendants,
   and replaces each of their snapshots by a marker (`Store::put_snapshot_tombstone`). A marker
   that fails never fails the purge or blocks other markers: the sweep writes it later.
+  The same goes for its relationships (`Store::put_relation_tombstone`). Relationships with
+  a page in the trash are hidden, not changed; removing one writes its marker.
 - Words today: gains from `page.save_text` on this device, on the day given by the UTC offset
   of the first `stats.week` after unlock (fixed until lock; UTC before it). Other calls never count words.
 - A save to a page that is gone here (purged elsewhere, unreadable, unknown) is stored at once

@@ -8,7 +8,7 @@ mod tests {
     use serde::Serialize;
     use serde::de::DeserializeOwned;
     use serde_json::{Value, json};
-    use wa_domain::{DeviceState, PageRecord, Snapshot, SnapshotRecord};
+    use wa_domain::{DeviceState, PageRecord, RelationRecord, Snapshot, SnapshotRecord};
 
     const ID: &str = "00000000000000000000000001";
 
@@ -37,7 +37,7 @@ mod tests {
             "later": {"deep": [1]}})
     }
 
-    fn records() -> [Value; 6] {
+    fn records() -> [Value; 8] {
         [
             json!({"state": "live", "id": ID, "meta": meta(), "body": "B", "later": {"deep": [1]}}),
             json!({"state": "gone", "id": ID, "deleted": 1, "later": 1}),
@@ -49,6 +49,10 @@ mod tests {
             json!({"id": ID, "page": ID, "label": "L", "taken": 1, "meta": meta(), "body": "B",
                 "later": 1}),
             json!({"state": "gone", "id": ID, "page": ID, "deleted": 1, "later": {"deep": [1]}}),
+            json!({"state": "live", "id": ID, "from": ID, "to": ID, "label": "L", "back": "B",
+                "note": "N", "start": -3, "end": null, "conflict": true, "created": 1,
+                "updated": 2, "later": {"deep": [1]}}),
+            json!({"state": "gone", "id": ID, "deleted": 1, "later": {"deep": [1]}}),
         ]
     }
 
@@ -63,7 +67,8 @@ mod tests {
             0 | 1 => back::<PageRecord>(record),
             2 => back::<Snapshot>(record),
             3 => back::<DeviceState>(record),
-            _ => back::<SnapshotRecord>(record),
+            4 | 5 => back::<SnapshotRecord>(record),
+            _ => back::<RelationRecord>(record),
         }
     }
 
@@ -92,7 +97,7 @@ mod tests {
 
     #[test]
     fn a_snapshot_file_is_live_without_state_and_refuses_unknown_states() {
-        let [.., live, gone] = records();
+        let [_, _, _, _, live, gone, ..] = records();
         let read = |record: &Value| serde_json::from_value::<SnapshotRecord>(record.clone());
         assert!(
             matches!(read(&live), Ok(SnapshotRecord::Live(_))),
@@ -114,6 +119,27 @@ mod tests {
         assert!(
             old.is_err(),
             "older builds cannot read a tombstone as a snapshot"
+        );
+    }
+
+    #[test]
+    fn a_relationship_file_refuses_unknown_states_and_older_shapes() {
+        let [.., live, gone] = records();
+        let read = |record: &Value| serde_json::from_value::<RelationRecord>(record.clone());
+        assert!(matches!(read(&live), Ok(RelationRecord::Live(_))), "live");
+        assert!(matches!(read(&gone), Ok(RelationRecord::Gone(_))), "gone");
+        for state in [json!("archived"), json!(null), json!(1)] {
+            let mut odd = live.clone();
+            odd["state"] = state.clone();
+            assert!(read(&odd).is_err(), "{state}: a newer record");
+        }
+        let mut bare = live;
+        for key in ["note", "start", "end", "conflict"] {
+            bare.as_object_mut().unwrap().remove(key);
+        }
+        assert!(
+            matches!(read(&bare), Ok(RelationRecord::Live(_))),
+            "optional keys"
         );
     }
 }

@@ -5,11 +5,12 @@ use core::fmt;
 use serde_json::Value;
 use wa_api::{ApiError, Request};
 use wa_domain::{
-    DeviceId, DeviceState, Page, PageId, PageRecord, Snapshot, SnapshotId, SnapshotRecord,
-    Timestamp, Tombstone,
+    DeviceId, DeviceState, Page, PageId, PageRecord, Relation, Snapshot, SnapshotId,
+    SnapshotRecord, Timestamp, Tombstone,
 };
 
 use crate::ctx::Ctx;
+use crate::relations::Relations;
 use crate::state::State;
 use crate::store::Store;
 use crate::{dispatch, hooks, seed};
@@ -25,6 +26,8 @@ pub struct Loaded {
     pub snapshots: Vec<Snapshot>,
     /// Every device's state.
     pub devices: Vec<DeviceState>,
+    /// Live relationships; removed ones are left out.
+    pub relations: Vec<Relation>,
 }
 
 /// The decrypted vault in memory: answers calls and writes every change to its [`Store`].
@@ -68,8 +71,8 @@ impl<S: Store> Workspace<S> {
     #[cfg(feature = "demo")]
     pub fn demo(store: S, now: Timestamp) -> Result<Self, ApiError> {
         let demo = crate::demo::build(now)?;
-        let mut workspace = Self::open(Loaded::default(), demo.me, demo.name, store);
-        crate::demo::write(&mut workspace.cx(now), demo.pages, demo.devices)?;
+        let mut workspace = Self::open(Loaded::default(), demo.me, demo.name.clone(), store);
+        crate::demo::write(&mut workspace.cx(now), demo)?;
         Ok(workspace)
     }
 
@@ -151,6 +154,11 @@ impl<S: Store> Workspace<S> {
         self.state.devices.insert(device.device, device);
     }
 
+    /// The relationships, for sync and the app (ADR 0018).
+    pub const fn relations(&mut self) -> Relations<'_, S> {
+        Relations { workspace: self }
+    }
+
     /// The store, for the app to inspect (pending uploads, for example).
     pub const fn store(&self) -> &S {
         &self.store
@@ -161,7 +169,7 @@ impl<S: Store> Workspace<S> {
         &mut self.store
     }
 
-    fn cx(&mut self, now: Timestamp) -> Ctx<'_> {
+    pub(crate) fn cx(&mut self, now: Timestamp) -> Ctx<'_> {
         Ctx {
             state: &mut self.state,
             store: &mut self.store,
@@ -177,6 +185,7 @@ impl fmt::Debug for Loaded {
             .field("tombstones", &self.tombstones.len())
             .field("snapshots", &self.snapshots.len())
             .field("devices", &self.devices.len())
+            .field("relations", &self.relations.len())
             .finish()
     }
 }
@@ -187,6 +196,7 @@ impl<S> fmt::Debug for Workspace<S> {
             .field("pages", &self.state.pages.len())
             .field("snapshots", &self.state.snapshots.len())
             .field("devices", &self.state.devices.len())
+            .field("relations", &self.state.relations.len())
             .finish_non_exhaustive()
     }
 }

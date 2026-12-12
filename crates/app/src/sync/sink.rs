@@ -2,7 +2,7 @@
 
 use std::io;
 
-use wa_domain::{PageRecord, SnapshotRecord, VaultId};
+use wa_domain::{PageRecord, RelationRecord, SnapshotRecord, VaultId};
 use wa_sync::lineage::{Lineage, Relation};
 use wa_sync::{ConflictSink, Content, SyncError};
 use wa_vault::{
@@ -101,13 +101,16 @@ impl ConflictSink for Sink<'_, '_> {
         }
         match self.read(path, version) {
             Some((
-                Version::Page(PageRecord::Gone(_)) | Version::Snapshot(SnapshotRecord::Gone(_)),
+                Version::Page(PageRecord::Gone(_))
+                | Version::Snapshot(SnapshotRecord::Gone(_))
+                | Version::Relation(RelationRecord::Gone(_)),
                 _,
             )) => Content::Gone,
             Some((Version::Damaged, _)) => Content::Unreadable,
             Some((
                 Version::Page(PageRecord::Live(_))
                 | Version::Snapshot(SnapshotRecord::Live(_))
+                | Version::Relation(RelationRecord::Live(_))
                 | Version::Device(_),
                 _,
             )) => Content::Live,
@@ -160,7 +163,7 @@ impl ConflictSink for Sink<'_, '_> {
                 if new {
                     inner.sync.last_write = Some(now);
                 }
-                let (folder, name) = keep::copy_object(copy).parts();
+                let (folder, name) = copy.parts();
                 Ok(Some(format!("{folder}/{name}")))
             },
             Err(AppError::Sync(wait @ SyncError::Conflict(_))) => Err(wait),

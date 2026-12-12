@@ -2,15 +2,18 @@
 
 use serde_json::Value;
 use wa_api::{
-    AllTitles, ApiError, Binder, Call, Capture, CompileManuscript, CreatePage, ExportBackup,
-    ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetCalendar, GetLens, GetPage,
-    GetTimeline, ImportFiles, ListInbox, ListSnapshots, LooseEnds, MovePage, PurgePage,
-    RefreshPage, Request, RestorePage, RestoreSnapshot, SaveBody, SaveMeta, SearchText,
+    AllRelations, AllTitles, ApiError, Appearances, Binder, Call, Capture, CompileManuscript,
+    CreatePage, ExportBackup, ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetCalendar,
+    GetLens, GetPage, GetTimeline, HarvestNames, ImportFiles, LinkMentions, ListInbox,
+    ListRelations, ListSnapshots, LooseEnds, MovePage, PurgePage, RefreshPage, RemoveRelation,
+    Request, RestorePage, RestoreSnapshot, SaveBody, SaveMeta, SaveRelation, SearchText,
     SearchTitles, SetBridge, SetCalendar, SetLastOpen, TakeSnapshot, TrashPage, UseCalendar,
     WeekStats, Wiki, WordTotal, decode_args, encode_reply,
 };
 
-use crate::calls::{backup, find, history, inbox, organize, pages, progress, story};
+use crate::calls::{
+    backup, find, history, inbox, mentions, names, organize, pages, progress, relations, story,
+};
 use crate::ctx::Ctx;
 use crate::tree;
 
@@ -72,6 +75,31 @@ fn story_call(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
         UseCalendar::NAME => run(request, |c: UseCalendar| story::use_version(cx, c.page)),
         GetTimeline::NAME => run(request, |GetTimeline| Ok(story::timeline(cx.state))),
         GetLens::NAME => run(request, |c: GetLens| story::lens(cx.state, c.id)),
+        _ => relation_calls(cx, request),
+    }
+}
+
+/// Answers the relationship calls; anything else goes on to the mention calls.
+fn relation_calls(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
+    match request.name.as_str() {
+        ListRelations::NAME => run(request, |c: ListRelations| {
+            relations::list(cx.state, c.page)
+        }),
+        AllRelations::NAME => run(request, |AllRelations| Ok(relations::all(cx.state))),
+        SaveRelation::NAME => run(request, |c: SaveRelation| relations::save(cx, c)),
+        RemoveRelation::NAME => run(request, |c: RemoveRelation| relations::remove(cx, c.id)),
+        _ => mentions_call(cx, request),
+    }
+}
+
+/// Mentions and the name harvester; any other name is unknown.
+fn mentions_call(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
+    match request.name.as_str() {
+        Appearances::NAME => run(request, |c: Appearances| {
+            mentions::appearances(cx.state, c.id)
+        }),
+        LinkMentions::NAME => run(request, |c: LinkMentions| mentions::link(cx, &c)),
+        HarvestNames::NAME => run(request, |c: HarvestNames| Ok(names::harvest(cx.state, &c))),
         other => Err(ApiError::UnknownCall(other.to_owned())),
     }
 }

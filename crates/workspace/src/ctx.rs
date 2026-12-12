@@ -2,7 +2,8 @@
 
 use wa_api::ApiError;
 use wa_domain::{
-    DeviceState, Extra, Page, PageId, Snapshot, SnapshotTombstone, Timestamp, Tombstone,
+    DeviceState, Extra, Page, PageId, Relation, RelationId, RelationTombstone, Snapshot,
+    SnapshotTombstone, Timestamp, Tombstone,
 };
 
 use crate::state::State;
@@ -45,6 +46,51 @@ impl Ctx<'_> {
         self.state.forget(id);
         self.state.tombstones.insert(id, tombstone);
         let _later = self.purge_snapshots(|page| page == id);
+        let _also_later = self.purge_relations(|page| page == id);
+        Ok(())
+    }
+
+    /// Replaces every relationship with a page `purged` says yes to by its marker, like
+    /// [`Ctx::purge_snapshots`]: a failed write skips only that one, answered at the end.
+    /// A copy flagged `conflict` holds an edit made meanwhile: it is never marked here and
+    /// stays visible until the writer removes it (ADR 0018).
+    pub(crate) fn purge_relations(
+        &mut self,
+        purged: impl Fn(PageId) -> bool,
+    ) -> Result<usize, ApiError> {
+        let doomed: Vec<RelationId> = self
+            .state
+            .relations
+            .values()
+            .filter(|relation| !relation.conflict && (purged(relation.from) || purged(relation.to)))
+            .map(|relation| relation.id)
+            .collect();
+        let (mut written, mut failed) = (0, None);
+        for id in doomed {
+            match self.remove_relation(id) {
+                Ok(()) => written += 1,
+                Err(err) => failed = failed.or(Some(err)),
+            }
+        }
+        failed.map_or(Ok(written), Err)
+    }
+
+    /// Saves a relationship.
+    pub(crate) fn put_relation(&mut self, relation: Relation) -> Result<(), ApiError> {
+        self.store.put_relation(&relation)?;
+        self.state.relations.insert(relation.id, relation);
+        Ok(())
+    }
+
+    /// Replaces a relationship by the marker of its removal.
+    pub(crate) fn remove_relation(&mut self, id: RelationId) -> Result<(), ApiError> {
+        let tombstone = RelationTombstone {
+            id,
+            deleted: self.now,
+            extra: Extra::new(),
+        };
+        self.store.put_relation_tombstone(&tombstone)?;
+        self.state.relations.remove(&id);
         Ok(())
     }
 

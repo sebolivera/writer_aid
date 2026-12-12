@@ -32,7 +32,7 @@ Leptos 0.8 (CSR) compiled to wasm by Trunk. Talks only through `wa-api` calls: t
 
 ## Writing and tool screens
 
-Page, binder, wiki, desk, search, inbox, capture and `/sync`: see [SCREENS.md](SCREENS.md).
+Page, binder, wiki, relationships, desk, search, inbox, capture and `/sync`: see [SCREENS.md](SCREENS.md).
 Styles are linked in `index.html` (no runtime injection); use `--wa-inset-*` for safe areas.
 
 ## Calling the backend
@@ -63,7 +63,7 @@ Passphrase and recovery-word fields use `autocomplete="off"`; keys, codes and pa
 ## Demo, build, screenshots
 
 - `cargo xtask demo` (port 8080) or `cargo xtask shots [--only NAME]` (list in `shots.toml`).
-  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?dropbox=builtin`, `?sprint=running|over`, `?lens` (edit lens on a page), `?theme=light|dark`; any passphrase unlocks;
+  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?dropbox=builtin`, `?sprint=running|over`, `?lens` (edit lens on a page), `?details` (a page's details sheet), `?theme=light|dark`; any passphrase unlocks;
   sync is a fake Dropbox "synced 2 minutes ago"; `export.to_folder` and `import.from_folder` are
   Unsupported; `/settings?backup=export|import` opens the backup dialog (`settings/backup.rs`,
   also opened from the binder row menu; hidden on Android).

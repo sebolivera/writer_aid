@@ -96,8 +96,8 @@ fn story_time(all: &mut Vec<Value>) {
 }
 
 /// Fills a new vault: the pages, a snapshot, a snapshot of the purged page 12 replaced by
-/// its marker (from `format-2-b`), a device, a conflict copy and a page written
-/// by three sessions, so its stamp names three chains.
+/// its marker (from `format-2-b`), a device, relationships (from `format-2-d`), a conflict
+/// copy and a page written by three sessions, so its stamp names three chains.
 pub(super) fn fill(vault: &Arc<Vault>) {
     let mut store = VaultStore::new(Arc::clone(vault), 0);
     for record in pages() {
@@ -116,6 +116,7 @@ pub(super) fn fill(vault: &Arc<Vault>) {
         "last_open": {"page": id(1), "cursor": 3, "at": 8, "later": 8}, "later": 9});
     let device: DeviceState = serde_json::from_value(device).unwrap();
     store.put_device(&device).unwrap();
+    super::relations::fill(vault, &mut store);
     copy_of_first(vault, &mut store);
     chains(vault);
     stamp_with_more(vault);

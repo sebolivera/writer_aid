@@ -89,6 +89,7 @@ The template title is the plural label shown in lists; its body is the skeleton 
 | `note` | Notes | note | `sticky_note_2` | none |
 | `capture` | Inbox | capture | `inbox` | none |
 | `calendar` | none: not a starter kind | note | none | none (`meta.calendar`) |
+Story dates (`meta.story_date`, a day number) read through the story calendar, itself a page of kind `calendar` ([ADR 0017](../adr/0017-story-dates-and-calendar.md)).
 
 ## One writer per file
 
@@ -100,10 +101,11 @@ different reasons ([ADR 0004](../adr/0004-one-file-per-page.md)).
 | One per page, named by its id | `PageRecord`: the page, or its tombstone | Whoever edits that page; a move rewrites only the moved page |
 | One per snapshot | `SnapshotRecord`: the snapshot, or its marker | The device that took it, once. The one exception: once its page is purged, any device may replace it by a marker built on it ([ADR 0016](../adr/0016-snapshot-tombstones.md)) |
 | One per device | `DeviceState`: words per day, bridge note, last position | That device only |
+| One per relationship | `RelationRecord`: two page ids, a label each way ("mentor of" / "student of"), note, reserved start and end story days; or its marker | Whoever edits or removes it, settled like pages: lineage, then a copy flagged `conflict` ([ADR 0018](../adr/0018-relationship-records.md)) |
 | `vault.json` | Vault id, profile, keyslots (no secrets in clear) | Any device changing the passphrase; if two change it at once, sync merges the keyslots and both passphrases work |
 
-Tree order lives on the child (`parent` + `rank`), never in a list on the parent.
-Two devices editing the *same* page is the usual clash; sync keeps a conflict copy.
+Tree order lives on the child (`parent` + `rank`), never in a list on the parent. Two
+devices editing the *same* page is the usual clash; sync keeps a conflict copy.
 
 ## Links
 
@@ -128,22 +130,19 @@ All forms sit on one line; between the brackets there is no `[`, `]` or line bre
 ## Trash and tombstones
 
 - Trash is reversible: `meta.trashed` is set and the page syncs like any edit. Pages under a trashed page count as trashed too.
-- Permanent deletion replaces the page with `PageRecord::Gone(Tombstone)`, so the deletion reaches every device instead of looking like a page not synced yet. Each of its snapshots becomes a marker (`SnapshotRecord::Gone`), also late ones.
-- The app never deletes a vault file; sync restores a missing one ([ADR 0012](../adr/0012-missing-is-not-deleted.md)). A tombstone wins; text it is not built on becomes a copy (purging those: [sync](sync.md)).
-- Each stored record has a `lineage` key naming the versions it is built on ([ADR 0013](../adr/0013-page-lineage.md)). It is not in the types above. A save to a page purged elsewhere goes into a new page tagged `conflict` (`Saved.moved_to`).
+- Permanent deletion replaces the page with `PageRecord::Gone(Tombstone)`, so the
+  deletion reaches every device instead of looking like a page not synced yet. Each of its
+  snapshots and relationships becomes a marker (`SnapshotRecord::Gone`,
+  `RelationRecord::Gone`), also late ones. A trashed page's relationships are only hidden.
+- The app never deletes a vault file; sync restores a missing one ([ADR 0012](../adr/0012-missing-is-not-deleted.md)).
+  A tombstone wins; text it is not built on becomes a copy (purging those: [sync](sync.md)).
+- Each stored record has a `lineage` key naming the versions it is built on
+  ([ADR 0013](../adr/0013-page-lineage.md)). It is not in the types above. A save to a page
+  purged elsewhere goes into a new page tagged `conflict` (`Saved.moved_to`).
 
 ## Derived data never touches disk
 
 Backlinks, word counts, loose ends (TK and `%%comments%%`), the binder tree, search indexes and weekly totals are rebuilt in RAM at unlock from pages and device files: pages store only what the writer typed or chose.
-
-## Story time
-
-A story date is a day number (day 0: first day of the first year) with an optional time, or
-a range: `meta.story_date` on any page. The **story calendar** is one page of kind `calendar`
-(made on first save, hidden from the wiki) whose `meta.calendar` names months, weekdays and
-years; dates only read through it, so editing it never moves a date. Being a page, it gets
-lineage and conflict copies; the one in use is the oldest live non-copy and only the writer switches it
-([ADR 0017](../adr/0017-story-dates-and-calendar.md)).
 
 ## Forward compatibility
 

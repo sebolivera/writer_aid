@@ -229,7 +229,8 @@ pub(crate) fn open_remote_with<H: Http + Send + 'static>(
     }
 }
 
-/// Counts the open conflict copies, forgetting those trashed, purged or untagged.
+/// Counts the open conflict copies, forgetting those trashed, purged or untagged; with
+/// relationships flagged `conflict`.
 fn open_conflicts(unlocked: &mut Unlocked, now: Timestamp) -> u32 {
     let ids: Vec<_> = unlocked.conflicts.iter().copied().collect();
     for id in ids {
@@ -242,5 +243,6 @@ fn open_conflicts(unlocked: &mut Unlocked, now: Timestamp) -> u32 {
             unlocked.conflicts.remove(&id);
         }
     }
-    u32::try_from(unlocked.conflicts.len()).unwrap_or(u32::MAX)
+    let copies = unlocked.conflicts.len() + unlocked.workspace.relations().flagged();
+    u32::try_from(copies).unwrap_or(u32::MAX)
 }

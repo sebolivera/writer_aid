@@ -37,11 +37,13 @@ pub enum ObjectKind {
     Device,
     /// A device-local secret from [`Vault::seal`](crate::Vault::seal), kept outside the folder.
     Secret,
+    /// A relationship between two pages, in `relations/` (ADR 0018).
+    Relation,
 }
 
 impl ObjectKind {
     /// The kinds stored in, and synced with, the vault folder.
-    pub const SYNCED: [Self; 3] = [Self::Page, Self::Snapshot, Self::Device];
+    pub const SYNCED: [Self; 4] = [Self::Page, Self::Snapshot, Self::Device, Self::Relation];
 
     /// The folder holding this kind, or `None` for [`ObjectKind::Secret`].
     pub const fn folder(self) -> Option<&'static str> {
@@ -49,6 +51,7 @@ impl ObjectKind {
             Self::Page => Some("pages"),
             Self::Snapshot => Some("snapshots"),
             Self::Device => Some("devices"),
+            Self::Relation => Some("relations"),
             Self::Secret => None,
         }
     }
@@ -59,6 +62,7 @@ impl ObjectKind {
             Self::Snapshot => 2,
             Self::Device => 3,
             Self::Secret => 4,
+            Self::Relation => 5,
         }
     }
 
@@ -68,6 +72,7 @@ impl ObjectKind {
             2 => Some(Self::Snapshot),
             3 => Some(Self::Device),
             4 => Some(Self::Secret),
+            5 => Some(Self::Relation),
             _ => None,
         }
     }

@@ -2,6 +2,7 @@
 //! as cards in the main pane of `/wiki` ([`WikiScreen`]). One search box filters both.
 
 pub mod cards;
+pub mod names;
 pub mod state;
 pub mod text;
 
@@ -16,7 +17,7 @@ use wa_domain::{Behavior, KindKey, builtin};
 pub use self::cards::WikiScreen;
 use self::state::{new_label, query, set_query, use_create, use_groups};
 use self::text::matches;
-use crate::components::{Button, ButtonStyle, Icon, ListItem, TopBar, aria_bool};
+use crate::components::{Button, ButtonStyle, Icon, IconButton, ListItem, TopBar, aria_bool};
 use crate::layout::{Place, use_shell};
 use crate::screens::page::text::{initials, shown_title};
 use crate::state::{WindowClass, use_app};
@@ -84,11 +85,16 @@ pub fn WikiPane() -> impl IntoView {
     let boxed =
         move || !(shell.place.get() == Place::Wiki && app.window.get() != WindowClass::Compact);
     view! {
-        <TopBar title="Wiki" />
+        <TopBar title="Wiki">
+            <IconButton icon="person" label="Names to look at" href=names::HREF />
+        </TopBar>
         <div class="wa-pane__body wa-wiki">
             <Show when=boxed>
                 <div class="wa-wiki__search"><SearchBox /></div>
             </Show>
+            <div class="wa-list wa-list--inset wa-wiki__relations">
+                <ListItem headline="Relationships" supporting="Who is what to whom" icon="account_tree" href="/relationships" />
+            </div>
             {move || groups.get().map(|groups| {
                 groups.into_iter().map(|group| view! { <GroupList group=group create=create /> }).collect_view()
             })}

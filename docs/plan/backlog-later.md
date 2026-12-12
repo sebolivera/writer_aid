@@ -2,7 +2,6 @@
 
 | Item | Note |
 |---|---|
-| Mentions & appearances, name harvester | Spot unlinked names; stub pages in one tap |
 | Continuity lint | Dangling links, undated scenes, "mentioned after death" |
 | Read & mark | Paginated reading view with a revision queue |
 | Two hats | Draft/Edit toggle |

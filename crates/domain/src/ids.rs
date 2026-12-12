@@ -25,6 +25,9 @@ pub struct DeviceTag;
 /// Tag for [`SnapshotId`].
 #[derive(Debug)]
 pub struct SnapshotTag;
+/// Tag for [`RelationId`].
+#[derive(Debug)]
+pub struct RelationTag;
 
 /// Identifies a page.
 pub type PageId = Id<PageTag>;
@@ -34,6 +37,8 @@ pub type VaultId = Id<VaultTag>;
 pub type DeviceId = Id<DeviceTag>;
 /// Identifies a snapshot of a page.
 pub type SnapshotId = Id<SnapshotTag>;
+/// Identifies a relationship between two pages.
+pub type RelationId = Id<RelationTag>;
 
 /// A random 128-bit identifier, written as 26 lowercase Crockford base32 characters.
 ///
