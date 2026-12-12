@@ -6,6 +6,11 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+## 0.4.1 — 2026-12-12
+
+The first release of 0.4: the `v0.4.0` tag was pushed before the version bump, so it
+has no release. Everything below is new since 0.3.0.
+
 ### Added
 
 - **Edit lens** (page menu or Ctrl+Shift+E; off, never edits): repeated and filter words, sentence-length bars, average and longest; English or French, guessed or set per device.
