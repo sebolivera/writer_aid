@@ -1,0 +1,74 @@
+# Tag and release: when a pull request titled `chore(release): vX.Y.Z` (made by
+# `cargo xtask bump X.Y.Z`) is merged into main, tags the merged commit `vX.Y.Z` and starts
+# `release.yml` on that tag. The release still waits for the `release` environment's
+# reviewer, and runs on the tag, so the signing secrets stay limited to `v*` tags.
+#
+# The `Release tags` ruleset lists GitHub Actions as a bypass actor so this job may create
+# the tag (docs/guides/github-settings.md). A tag made with the workflow token starts no
+# workflow by itself, so the release is started with `workflow_dispatch` on the tag (the
+# one event that token may start).
+name: Tag and release
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag the merged release
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.title, 'chore(release): v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the vX.Y.Z tag (GitHub Actions bypasses the tag ruleset)
+      actions: write # start release.yml on that tag
+    env:
+      TITLE: ${{ github.event.pull_request.title }}
+      MERGED: ${{ github.event.pull_request.merge_commit_sha }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - name: Version from the title, Cargo.toml and tauri.conf.json
+        id: version
+        run: |
+          if [[ ! "$TITLE" =~ ^chore\(release\):\ v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::title is not exactly 'chore(release): vX.Y.Z'"
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          cargo=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          tauri=$(jq -r .version crates/app/tauri.conf.json)
+          if [ "$cargo" != "$version" ] || [ "$tauri" != "$version" ]; then
+            echo "::error::title $version, Cargo.toml $cargo, tauri.conf.json $tauri"
+            exit 1
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - name: Tag the merged commit
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            echo "::error::$TAG already exists; a tag is never moved: release the next version"
+            exit 1
+          fi
+          object=$(gh api "repos/$GH_REPO/git/tags" -f tag="$TAG" \
+            -f message="Writer Aid ${TAG#v}" -f object="$MERGED" -f type=commit --jq .sha)
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$object" --silent
+      - name: Start the release
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh workflow run release.yml --ref "$TAG"

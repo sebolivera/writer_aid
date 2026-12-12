@@ -28,14 +28,14 @@ A new action in a workflow fails until it is added to the list: that is intended
 - Require a pull request before merging, 0 approvals (one maintainer).
 - Require status checks to pass: `Hygiene`, `Dependencies`, `Clippy (native)`,
   `Clippy (wasm)`, `Docs`, `Test`, `Coverage`, `Android debug APK`.
-- Bypass list: *Repository admin*, mode *Always*. Only for the release step
-  `git push --atomic origin main vX.Y.Z` ([releases](releases.md)); everything else goes
-  through pull requests.
+- Bypass list: *Repository admin*, mode *Always*, for emergencies only; everything goes
+  through pull requests, releases included ([releases](releases.md)).
 
 **Tags `v*`**: New tag ruleset, target `refs/tags/v*`, enforcement *Active*.
 
 - Restrict creations, updates and deletions; block force pushes.
-- Bypass list: *Repository admin*. Only you can publish a version.
+- Bypass list: *Repository admin*, and the *GitHub Actions* app (so `tag-release.yml` can tag a
+  merged release PR). A release still waits for your click in the `release` environment.
 
 ## 3. The `release` environment (Settings → Environments → release)
 

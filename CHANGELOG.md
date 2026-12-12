@@ -6,6 +6,11 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Changed
+
+- Releases go through a pull request: `cargo xtask bump` makes a `release/vX.Y.Z` branch, and
+  merging its PR tags the version and starts the release (still after your approval).
+
 ## 0.4.1 — 2026-12-12
 
 The first release of 0.4: the `v0.4.0` tag was pushed before the version bump, so it
