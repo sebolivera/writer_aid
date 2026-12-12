@@ -2,17 +2,19 @@
 
 use serde_json::Value;
 use wa_api::{
-    AllRelations, AllTitles, ApiError, Appearances, Binder, Call, Capture, CompileManuscript,
-    CreatePage, ExportBackup, ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetCalendar,
-    GetLens, GetPage, GetTimeline, HarvestNames, ImportFiles, LinkMentions, ListInbox,
-    ListRelations, ListSnapshots, LooseEnds, MovePage, PurgePage, RefreshPage, RemoveRelation,
-    Request, RestorePage, RestoreSnapshot, SaveBody, SaveMeta, SaveRelation, SearchText,
-    SearchTitles, SetBridge, SetCalendar, SetLastOpen, TakeSnapshot, TrashPage, UseCalendar,
-    WeekStats, Wiki, WordTotal, decode_args, encode_reply,
+    AddMark, AllRelations, AllTitles, ApiError, Appearances, Binder, Call, Capture,
+    CompileManuscript, CreatePage, DeleteMark, EditMark, ExportBackup, ExportMarkdown, FileCapture,
+    FreezeDraft, GetBridge, GetCalendar, GetLens, GetPage, GetTimeline, HarvestNames, ImportFiles,
+    LinkMentions, ListInbox, ListMarks, ListRelations, ListSnapshots, LooseEnds, MovePage,
+    PageMarks, PurgePage, ReadPages, RefreshPage, RemoveRelation, Request, RestorePage,
+    RestoreSnapshot, SaveBody, SaveMeta, SaveRelation, SearchText, SearchTitles, SetBridge,
+    SetCalendar, SetLastOpen, SetMarkDone, TakeSnapshot, TrashPage, UseCalendar, WeekStats, Wiki,
+    WordTotal, decode_args, encode_reply,
 };
 
 use crate::calls::{
-    backup, find, history, inbox, mentions, names, organize, pages, progress, relations, story,
+    backup, find, history, inbox, marks, mentions, names, organize, pages, progress, reading,
+    relations, story,
 };
 use crate::ctx::Ctx;
 use crate::tree;
@@ -92,7 +94,7 @@ fn relation_calls(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError
     }
 }
 
-/// Mentions and the name harvester; any other name is unknown.
+/// Mentions and the name harvester; anything else goes on to the mark calls.
 fn mentions_call(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
     match request.name.as_str() {
         Appearances::NAME => run(request, |c: Appearances| {
@@ -100,6 +102,20 @@ fn mentions_call(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError>
         }),
         LinkMentions::NAME => run(request, |c: LinkMentions| mentions::link(cx, &c)),
         HarvestNames::NAME => run(request, |c: HarvestNames| Ok(names::harvest(cx.state, &c))),
+        _ => mark_calls(cx, request),
+    }
+}
+
+/// Answers the reading and marking calls; any other name is unknown.
+fn mark_calls(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
+    match request.name.as_str() {
+        ReadPages::NAME => run(request, |c: ReadPages| reading::pages(cx.state, c.root)),
+        ListMarks::NAME => run(request, |ListMarks| Ok(reading::queue(cx.state))),
+        PageMarks::NAME => run(request, |c: PageMarks| marks::spans(cx.state, c.id)),
+        AddMark::NAME => run(request, |c: AddMark| marks::add(cx, &c)),
+        EditMark::NAME => run(request, |c: EditMark| marks::edit(cx, &c)),
+        SetMarkDone::NAME => run(request, |c: SetMarkDone| marks::done(cx, &c)),
+        DeleteMark::NAME => run(request, |c: DeleteMark| marks::delete(cx, c.id)),
         other => Err(ApiError::UnknownCall(other.to_owned())),
     }
 }

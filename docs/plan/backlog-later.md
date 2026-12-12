@@ -3,7 +3,6 @@
 | Item | Note |
 |---|---|
 | Continuity lint | Dangling links, undated scenes, "mentioned after death" |
-| Read & mark | Paginated reading view with a revision queue |
 | Two hats | Draft/Edit toggle |
 | Setup/payoff ledger | Chekhov's guns not yet fired |
 | Interview mode | Fill a sheet one question per screen |

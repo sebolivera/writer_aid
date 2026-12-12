@@ -6,6 +6,7 @@ mod guard;
 mod import;
 mod join;
 mod keep;
+mod keep_mark;
 mod outcome;
 mod peek;
 mod round;
@@ -229,8 +230,7 @@ pub(crate) fn open_remote_with<H: Http + Send + 'static>(
     }
 }
 
-/// Counts the open conflict copies, forgetting those trashed, purged or untagged; with
-/// relationships flagged `conflict`.
+/// Counts open conflict copies (pages not trashed, purged or untagged, relationships, marks).
 fn open_conflicts(unlocked: &mut Unlocked, now: Timestamp) -> u32 {
     let ids: Vec<_> = unlocked.conflicts.iter().copied().collect();
     for id in ids {
@@ -243,6 +243,8 @@ fn open_conflicts(unlocked: &mut Unlocked, now: Timestamp) -> u32 {
             unlocked.conflicts.remove(&id);
         }
     }
-    let copies = unlocked.conflicts.len() + unlocked.workspace.relations().flagged();
+    let copies = unlocked.conflicts.len()
+        + unlocked.workspace.relations().flagged()
+        + unlocked.workspace.marks().open_conflicts();
     u32::try_from(copies).unwrap_or(u32::MAX)
 }

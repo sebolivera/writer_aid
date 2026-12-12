@@ -1,0 +1,1490 @@
+{
+  "test_only_passphrases": [
+    "TEST ONLY golden fixture passphrase",
+    "TEST ONLY second golden passphrase"
+  ],
+  "test_only_recovery_words": [
+    "little",
+    "shadow",
+    "cabin",
+    "left",
+    "october",
+    "drill",
+    "claw",
+    "like",
+    "brick",
+    "client",
+    "pepper",
+    "swim",
+    "inch",
+    "post",
+    "author",
+    "aerobic",
+    "kingdom",
+    "analyst",
+    "forest",
+    "engage",
+    "fury",
+    "height",
+    "maid",
+    "night"
+  ],
+  "secret": "TEST ONLY sealed secret",
+  "edit": "00000000000000000000000001",
+  "records": {
+    "devices/0000000000000000000000000e.wa": {
+      "bridge": {
+        "later": 7,
+        "page": "00000000000000000000000001",
+        "text": "Next.",
+        "written": 7
+      },
+      "days": {
+        "20783": 12
+      },
+      "device": "0000000000000000000000000e",
+      "last_open": {
+        "at": 8,
+        "cursor": 3,
+        "later": 8,
+        "page": "00000000000000000000000001"
+      },
+      "later": 9,
+      "lineage": {
+        "dots": [
+          [
+            "6b28732a88b2bc21e7dde66deccaf02b",
+            1
+          ]
+        ],
+        "of": "57b75a718c3174d98ee7b540701c306b83ce1753e056317ad16dcbc1a56608d5"
+      },
+      "name": "Test device"
+    },
+    "marks/0000000000000000000000000k.wa": {
+      "anchor": {
+        "later": 11,
+        "offset": 0,
+        "prefix": "",
+        "quote": "Synthetic text",
+        "suffix": " 1: é"
+      },
+      "created": 9,
+      "done": null,
+      "id": "0000000000000000000000000k",
+      "kind": "fix",
+      "lineage": {
+        "dots": [
+          [
+            "90cd037ff96850620acc8db8926bbab8",
+            1
+          ]
+        ],
+        "of": "fe5a499850a9dc085e73f68f8ca7a79dae59053743b2bb62f1cf3b9991c465d3"
+      },
+      "note": "A synthetic note.",
+      "page": "00000000000000000000000001",
+      "state": "live",
+      "updated": 9
+    },
+    "marks/0000000000000000000000000m.wa": {
+      "anchor": {
+        "later": 11,
+        "offset": 0,
+        "prefix": "",
+        "quote": "Synthetic text",
+        "suffix": " 1: é"
+      },
+      "created": 9,
+      "done": 10,
+      "id": "0000000000000000000000000m",
+      "kind": "good",
+      "later": {
+        "deep": [
+          1
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "d2be9816402749313ba7283040171e95",
+            1
+          ]
+        ],
+        "of": "2e765a5a89f3647fa03d5ff3658bb72bb7662ff5b17c37752a8abfe0b8b14184"
+      },
+      "note": "A synthetic note.",
+      "page": "00000000000000000000000001",
+      "state": "live",
+      "updated": 9
+    },
+    "marks/0000000000000000000000000n.wa": {
+      "deleted": 11,
+      "id": "0000000000000000000000000n",
+      "later": 12,
+      "lineage": {
+        "dots": [
+          [
+            "072e99e53831963d70b62287891afa57",
+            2
+          ]
+        ],
+        "of": "f0fd16d629efe968dc2586a3710be3aa71229faaae39d1ae165de2427fcfc541"
+      },
+      "page": "00000000000000000000000001",
+      "state": "gone"
+    },
+    "marks/0000000000000000000000000p.wa": {
+      "anchor": {
+        "later": 11,
+        "offset": 0,
+        "prefix": "",
+        "quote": "Synthetic text",
+        "suffix": " 1: é"
+      },
+      "conflict": true,
+      "created": 9,
+      "done": null,
+      "id": "0000000000000000000000000p",
+      "kind": "fix",
+      "lineage": {
+        "dots": [
+          [
+            "ad0921cbf0dc040a4d5788b237c52635",
+            1
+          ]
+        ],
+        "of": "13704313a6c496f4a71cfd5424b74234e89cd3b7da252ba84d1c8522cafd8af9"
+      },
+      "note": "A version sync kept.",
+      "page": "00000000000000000000000001",
+      "state": "live",
+      "updated": 9
+    },
+    "pages/00000000000000000000000001.wa": {
+      "body": "Synthetic text 1: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "00000000000000000000000001",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "16d46102dfd4a376b04e8f151798273d",
+            1
+          ]
+        ],
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": 0.5
+            }
+          ]
+        },
+        "of": "6870fb02a8612d9bc43d8088e69f6e059bfad1fd7e22520773f0f38a36dd4f0a"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "scene",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": "idea",
+        "story_date": {
+          "later": {
+            "deep": [
+              11
+            ]
+          },
+          "start": {
+            "day": 4512,
+            "later": 11,
+            "time": "dawn"
+          }
+        },
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/00000000000000000000000002.wa": {
+      "body": "Synthetic text 2: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "00000000000000000000000002",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "56b33c158274969fd0e5b69b4a10c7bd",
+            1
+          ]
+        ],
+        "of": "8d26b4fddf459d43e78ff11465efb0a8ed1a9a40df0b86533157b00c1414d44e"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "scene",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": "draft",
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/00000000000000000000000003.wa": {
+      "body": "Synthetic text 3: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "00000000000000000000000003",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "f6389d35405725f3c010de9e7e1aac5f",
+            1
+          ]
+        ],
+        "of": "d7795c68d7f3bd9e69f7bdf7e6ee527391bda85e4f2d32b83b5dba7651c4ba1b"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "scene",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": "revised",
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/00000000000000000000000004.wa": {
+      "body": "Synthetic text 4: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "00000000000000000000000004",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "e7ca61f928675bdc6558ce39788d3a69",
+            1
+          ]
+        ],
+        "of": "973f0630667d4f39b993eaaebdc023c7d1ba049ce7c0c56f9126e02944151f1a"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "scene",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": "final",
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/00000000000000000000000005.wa": {
+      "body": "Synthetic text 5: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "00000000000000000000000005",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "da9fd893bb61702bab615338faf87792",
+            1
+          ]
+        ],
+        "of": "c89b77eab2a8b74ec3d5d8f47b9deaefd9e368ea9f302a0f40aa73f356b8d7a9"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "scene",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": null,
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/00000000000000000000000006.wa": {
+      "body": "Synthetic text 6: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "00000000000000000000000006",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "9a61b39751f04d31ac5822ad0a192a11",
+            1
+          ]
+        ],
+        "of": "bfe174966d31896f69c8d70740c8778e514cf7f3d872dcb8e19d6479d4222f97"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {
+          "choice": {
+            "type": "choice",
+            "value": "x"
+          },
+          "edge": {
+            "type": "number",
+            "value": -9223372036854775808
+          },
+          "link": {
+            "type": "link",
+            "value": "00000000000000000000000001"
+          },
+          "links": {
+            "type": "links",
+            "value": [
+              "00000000000000000000000001",
+              "00000000000000000000000002"
+            ]
+          },
+          "number": {
+            "type": "number",
+            "value": -5
+          },
+          "text": {
+            "type": "text",
+            "value": "x"
+          }
+        },
+        "kind": "poem",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": "00000000000000000000000001",
+        "rank": "V",
+        "status": null,
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": 3,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/00000000000000000000000007.wa": {
+      "body": "Synthetic text 7: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "00000000000000000000000007",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "51abb7a471eef195122d65af2fd1ab11",
+            1
+          ]
+        ],
+        "of": "92c185268bd4b598a37c14dcd26f7efeb5f2648a07a3840250ea649835cda839"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "template",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": null,
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": {
+          "behavior": "manuscript",
+          "fields": [
+            {
+              "help": "Help",
+              "key": "text",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "type": "text"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "number",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "type": "number"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "choice",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "options": [
+                  "x",
+                  "y"
+                ],
+                "type": "choice"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "link",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "kind": "scene",
+                "type": "link"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "links",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "kind": null,
+                "type": "links"
+              }
+            }
+          ],
+          "icon": "article",
+          "kind": "kind-7",
+          "later": 4
+        },
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/00000000000000000000000008.wa": {
+      "body": "Synthetic text 8: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "00000000000000000000000008",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "1d2d09ca85a9ec0eb5c22487d42fe3ac",
+            1
+          ]
+        ],
+        "of": "7163dccda86646daa7e7679dffcdd445d4ca78a524c0777285b5679a9117e1bf"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "template",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": null,
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": {
+          "behavior": "bible",
+          "fields": [
+            {
+              "help": "Help",
+              "key": "text",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "type": "text"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "number",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "type": "number"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "choice",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "options": [
+                  "x",
+                  "y"
+                ],
+                "type": "choice"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "link",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "kind": "scene",
+                "type": "link"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "links",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "kind": null,
+                "type": "links"
+              }
+            }
+          ],
+          "icon": "article",
+          "kind": "kind-8",
+          "later": 4
+        },
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/00000000000000000000000009.wa": {
+      "body": "Synthetic text 9: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "00000000000000000000000009",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "2d47eebba788c331c22a177889aa0da7",
+            1
+          ]
+        ],
+        "of": "51b57da304b519a8ab5f56d0ff760a4304e16970161cfd47a575a8aa6535f5de"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "template",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": null,
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": {
+          "behavior": "note",
+          "fields": [
+            {
+              "help": "Help",
+              "key": "text",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "type": "text"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "number",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "type": "number"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "choice",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "options": [
+                  "x",
+                  "y"
+                ],
+                "type": "choice"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "link",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "kind": "scene",
+                "type": "link"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "links",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "kind": null,
+                "type": "links"
+              }
+            }
+          ],
+          "icon": "article",
+          "kind": "kind-9",
+          "later": 4
+        },
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/0000000000000000000000000a.wa": {
+      "body": "Synthetic text 10: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "0000000000000000000000000a",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "758480a1239adc5dcaf93a419510015e",
+            1
+          ]
+        ],
+        "of": "bf80e7787efe1b970f63e529775f9fa4559d032912bbc9273bff60c0c7b09543"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "template",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": null,
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": {
+          "behavior": "capture",
+          "fields": [
+            {
+              "help": "Help",
+              "key": "text",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "type": "text"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "number",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "type": "number"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "choice",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "options": [
+                  "x",
+                  "y"
+                ],
+                "type": "choice"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "link",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "kind": "scene",
+                "type": "link"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "links",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "kind": null,
+                "type": "links"
+              }
+            }
+          ],
+          "icon": "article",
+          "kind": "kind-10",
+          "later": 4
+        },
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/0000000000000000000000000b.wa": {
+      "body": "Synthetic text 11: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "0000000000000000000000000b",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "9d6c8c67fe72246cbefae4cd4426c12f",
+            1
+          ]
+        ],
+        "of": "4be1e0c8ea850b74e5716861900c236ed3e719580bfe4a79716d84b37d03ead8"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "template",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": null,
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": {
+          "behavior": "template",
+          "fields": [
+            {
+              "help": "Help",
+              "key": "text",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "type": "text"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "number",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "type": "number"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "choice",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "options": [
+                  "x",
+                  "y"
+                ],
+                "type": "choice"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "link",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "kind": "scene",
+                "type": "link"
+              }
+            },
+            {
+              "help": "Help",
+              "key": "links",
+              "label": "Label",
+              "later": 3,
+              "ty": {
+                "kind": null,
+                "type": "links"
+              }
+            }
+          ],
+          "icon": "article",
+          "kind": "kind-11",
+          "later": 4
+        },
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/0000000000000000000000000c.wa": {
+      "deleted": 5,
+      "id": "0000000000000000000000000c",
+      "later": 5,
+      "lineage": {
+        "dots": [
+          [
+            "aef40f35265d624537f3f290be00d96b",
+            1
+          ]
+        ],
+        "of": "c0eb9b7d6b1de5518dfd43de68d3f9b2b45775a93f6b8bebd1021f45cb791ac6"
+      },
+      "state": "gone"
+    },
+    "pages/0000000000000000000000000f.wa": {
+      "body": "Written in session 2, write 0.",
+      "id": "0000000000000000000000000f",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "3d460ed9a8351bf1bfb8da644812885b",
+            2
+          ],
+          [
+            "5d5e76140bf2cd725c51a631a0598c33",
+            1
+          ],
+          [
+            "0fc77b41ca512ea732986fd7cad95b5d",
+            1
+          ]
+        ],
+        "of": "63ed1033a0775b0484e967d8d65fe355a06437d1039c65cbff3e14a9354a1cb8"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "scene",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": "idea",
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/0000000000000000000000000g.wa": {
+      "body": "A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. A long synthetic paragraph, made up for tests. ",
+      "id": "0000000000000000000000000g",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "60b7efc0d4daa3aecaeda280c989616d",
+            1
+          ]
+        ],
+        "of": "83d1098b1dc5edc160dc045782c8c49bb7ea2fd594ac6b207ce33f76163234a6"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "scene",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": "draft",
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/0000000000000000000000000h.wa": {
+      "body": "Synthetic text 17: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "0000000000000000000000000h",
+      "later": {
+        "big": 1e+300,
+        "max": 18446744073709551615,
+        "min": -9223372036854775808,
+        "negative": -2.25,
+        "ratio": 0.5,
+        "tiny": 5e-324
+      },
+      "lineage": {
+        "dots": [
+          [
+            "fc443a3536e37e64a0f9acd7a57f9968",
+            1
+          ]
+        ],
+        "of": "2948107042c729b7a1df935aa060cb0b47b59fbecd3b9eb1d3b9d17a4c890e78"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "note",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": null,
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/0000000000000000000000000k.wa": {
+      "body": "Synthetic text 19: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "0000000000000000000000000k",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "6041fbe912cdd1a75774414a42285c6b",
+            1
+          ]
+        ],
+        "of": "4bd74a13afc01aab2476f0826dd8ccb3eb310e0e44d556990bb6fdc8ecf128e2"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "calendar": {
+          "first_year": -3,
+          "later": 12,
+          "months": [
+            {
+              "days": 30,
+              "later": 12,
+              "name": "Thaw"
+            },
+            {
+              "days": 1,
+              "name": ""
+            }
+          ],
+          "weekdays": [
+            "Moonday",
+            "Tideday"
+          ],
+          "year_format": "Year # of the Tide"
+        },
+        "created": 1,
+        "fields": {},
+        "kind": "calendar",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": null,
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "Story calendar",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/0000000000000000000000000m.wa": {
+      "body": "Synthetic text 20: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "0000000000000000000000000m",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "9a9cb44b7f2813326002cd02f03e3e95",
+            1
+          ]
+        ],
+        "of": "3ed8bca44b71631cdfa5a1e7da58e58758a78994985245387e68d9a1ab92fcfe"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "character",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": null,
+        "story_date": {
+          "end": {
+            "day": 9000,
+            "time": "23:59"
+          },
+          "start": {
+            "day": -9000
+          }
+        },
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "pages/5gd5an5374f8g8190evz5925t0.wa": {
+      "body": "Synthetic text 1: é — “quotes” [[@00000000000000000000000001]] TK",
+      "id": "5gd5an5374f8g8190evz5925t0",
+      "later": {
+        "deep": [
+          2
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "637e5ff3294d0441f0dbe9dae165b9dc",
+            1
+          ]
+        ],
+        "of": "2d26fa7f9a0674f4f847e365f0d7a5b8988eb6bfa8f7003c1b1de1b16f5135e4"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "scene",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": "idea",
+        "story_date": {
+          "later": {
+            "deep": [
+              11
+            ]
+          },
+          "start": {
+            "day": 4512,
+            "later": 11,
+            "time": "dawn"
+          }
+        },
+        "synopsis": "Made up.",
+        "tags": [
+          "test",
+          "conflict"
+        ],
+        "template": null,
+        "title": "A synthetic page (conflict copy)",
+        "trashed": null,
+        "updated": 2
+      },
+      "state": "live"
+    },
+    "relations/0000000000000000000000000k.wa": {
+      "back": "sister of",
+      "conflict": false,
+      "created": 9,
+      "end": null,
+      "from": "00000000000000000000000001",
+      "id": "0000000000000000000000000k",
+      "label": "sister of",
+      "later": {
+        "deep": [
+          1,
+          {
+            "deeper": 0.5
+          }
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "3e5060e0de96c1aa2a58fe2cf8ca57a4",
+            1
+          ]
+        ],
+        "of": "17b4ab655670c550fdaa8280d84d8f9e019c31024734c8cd235ce22ac44672bf"
+      },
+      "note": "Synthetic: é — “quotes”.",
+      "start": 1200,
+      "state": "live",
+      "to": "00000000000000000000000002",
+      "updated": 10
+    },
+    "relations/0000000000000000000000000m.wa": {
+      "deleted": 11,
+      "id": "0000000000000000000000000m",
+      "later": 12,
+      "lineage": {
+        "dots": [
+          [
+            "4a074b521d14eb80bf9ef773321bf576",
+            2
+          ]
+        ],
+        "of": "7b14947e767e9dc09e3a045db14f3ee9544544923aeebc6cb525775ddbfd20ca"
+      },
+      "state": "gone"
+    },
+    "relations/7d33ggt2qqs8h4dez625fd9my2.wa": {
+      "back": "sister of",
+      "conflict": true,
+      "created": 9,
+      "end": null,
+      "from": "00000000000000000000000001",
+      "id": "7d33ggt2qqs8h4dez625fd9my2",
+      "label": "sister of",
+      "later": {
+        "deep": [
+          1,
+          {
+            "deeper": 0.5
+          }
+        ]
+      },
+      "lineage": {
+        "dots": [
+          [
+            "bcb3c16734e30e49c119e91aca252d04",
+            1
+          ]
+        ],
+        "of": "a116aaf9a5d2f3904724f1409d97152ab442dfd8bd94e7d9ab48122da2f990ce"
+      },
+      "note": "Synthetic: é — “quotes”.",
+      "start": 1200,
+      "state": "live",
+      "to": "00000000000000000000000002",
+      "updated": 10
+    },
+    "snapshots/0000000000000000000000000d.wa": {
+      "body": "An older synthetic text.",
+      "id": "0000000000000000000000000d",
+      "label": "Draft 1",
+      "later": 6,
+      "lineage": {
+        "dots": [
+          [
+            "9098706fb2d3cde10ee48f0fab694e52",
+            1
+          ]
+        ],
+        "of": "6add882a411ca52595fe599cd818874c5e8a9ad89fe9ab3faab7d99c88782382"
+      },
+      "meta": {
+        "aliases": [
+          "Other"
+        ],
+        "created": 1,
+        "fields": {},
+        "kind": "scene",
+        "later": {
+          "deep": [
+            1,
+            {
+              "deeper": true
+            }
+          ]
+        },
+        "parent": null,
+        "rank": "V",
+        "status": "draft",
+        "synopsis": "Made up.",
+        "tags": [
+          "test"
+        ],
+        "template": null,
+        "title": "A synthetic page",
+        "trashed": null,
+        "updated": 2
+      },
+      "page": "00000000000000000000000001",
+      "taken": 6
+    },
+    "snapshots/0000000000000000000000000j.wa": {
+      "deleted": 5,
+      "id": "0000000000000000000000000j",
+      "later": 10,
+      "lineage": {
+        "dots": [
+          [
+            "dc7bc876e28dd0a70c3e59b3da37b58d",
+            2
+          ]
+        ],
+        "of": "fa91b0b3ee81eb139eae68c52a0eb3818b267bd291b4c9fe2b531260b508f9b1"
+      },
+      "page": "0000000000000000000000000c",
+      "state": "gone"
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 use wa_api::ApiError;
 use wa_api::saving::{CONFLICT_TAG, COPY_SUFFIX};
-use wa_domain::{Page, PageId, PageMeta};
+use wa_domain::{Mark, Page, PageId, PageMeta};
 
 use crate::ctx::Ctx;
 use crate::tree;
@@ -43,6 +43,16 @@ pub fn is_copy_of(copy: &Page, version: &Page) -> bool {
         meta.tags.retain(|tag| tag != CONFLICT_TAG);
     }
     held == expected && copy.body == version.body && copy.extra == version.extra
+}
+
+/// Whether the mark `copy` still holds exactly the mark `version`, but for its id.
+pub fn is_mark_copy_of(copy: &Mark, version: &Mark) -> bool {
+    *copy
+        == Mark {
+            id: copy.id,
+            conflict: copy.conflict,
+            ..version.clone()
+        }
 }
 
 fn copy_title(title: &str) -> String {
