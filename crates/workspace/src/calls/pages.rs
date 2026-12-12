@@ -106,7 +106,7 @@ pub(crate) fn save_body(cx: &mut Ctx<'_>, call: SaveBody) -> Result<Saved, ApiEr
 
 /// Changes a page. Unless its writer has `seen` what that replaces, the page is kept as a
 /// copy first, and the new version does not claim to be built on it.
-fn save(
+pub(crate) fn save(
     cx: &mut Ctx<'_>,
     id: PageId,
     seen: bool,

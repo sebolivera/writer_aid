@@ -3,7 +3,7 @@
 Each device keeps an encrypted working copy of the vault. `wa_sync::sync_once` brings it in
 line with one **remote** in a round: a three-way compare of the local file (SHA-256), the
 remote revision and the **base** recorded in `SyncState` when both sides last agreed.
-Every file has one writer except pages, relationships ([ADR 0018](../adr/0018-relationship-records.md)) and snapshot tombstones, so real conflicts are those edited on two devices. Code: [`crates/sync`](../../crates/sync/AGENTS.md). The vault sits in the place's format folder `v2/` (`Versioned`, [ADR 0014](../adr/0014-vault-format-2.md)); nothing outside it is used or changed.
+Every file has one writer except pages, relationships ([ADR 0018](../adr/0018-relationship-records.md)) and snapshot tombstones, so real conflicts are those edited on two devices (the story calendar is a page: [ADR 0017](../adr/0017-story-dates-and-calendar.md)). Code: [`crates/sync`](../../crates/sync/AGENTS.md). The vault sits in the place's format folder `v2/` (`Versioned`, [ADR 0014](../adr/0014-vault-format-2.md)); nothing outside it is used or changed.
 
 **A missing file is never proof of a deletion** ([ADR 0012](../adr/0012-missing-is-not-deleted.md)):
 the app deletes no vault file; a purged page and its snapshots become tombstones, changed files ([ADR 0016](../adr/0016-snapshot-tombstones.md)).

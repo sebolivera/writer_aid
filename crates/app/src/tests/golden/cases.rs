@@ -75,7 +75,24 @@ fn pages() -> Vec<Value> {
     numbers["later"] = json!({"ratio": 0.5, "big": 1e300, "negative": -2.25,
         "max": u64::MAX, "min": i64::MIN, "tiny": 5e-324});
     all.push(numbers);
+    story_time(&mut all);
     all
+}
+
+/// Story time (from `format-2-c`): page 1 is dated, page 20 is a character with a life
+/// span, and page 19 holds the story calendar.
+fn story_time(all: &mut Vec<Value>) {
+    all[0]["meta"]["story_date"] = json!({"start": {"day": 4512, "time": "dawn", "later": 11},
+        "later": {"deep": [11]}});
+    let mut calendar = meta("calendar", None);
+    calendar["title"] = json!("Story calendar");
+    calendar["calendar"] = json!({"months": [{"name": "Thaw", "days": 30, "later": 12},
+        {"name": "", "days": 1}], "weekdays": ["Moonday", "Tideday"], "first_year": -3,
+        "year_format": "Year # of the Tide", "later": 12});
+    let mut character = meta("character", None);
+    character["story_date"] = json!({"start": {"day": -9000},
+        "end": {"day": 9000, "time": "23:59"}});
+    all.extend([page(19, &calendar), page(20, &character)]);
 }
 
 /// Fills a new vault: the pages, a snapshot, a snapshot of the purged page 12 replaced by

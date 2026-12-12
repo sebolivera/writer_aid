@@ -3,15 +3,16 @@
 use serde_json::Value;
 use wa_api::{
     AllRelations, AllTitles, ApiError, Appearances, Binder, Call, Capture, CompileManuscript,
-    CreatePage, ExportBackup, ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetPage,
-    HarvestNames, ImportFiles, LinkMentions, ListInbox, ListRelations, ListSnapshots, LooseEnds,
-    MovePage, PurgePage, RefreshPage, RemoveRelation, Request, RestorePage, RestoreSnapshot,
-    SaveBody, SaveMeta, SaveRelation, SearchText, SearchTitles, SetBridge, SetLastOpen,
-    TakeSnapshot, TrashPage, WeekStats, Wiki, WordTotal, decode_args, encode_reply,
+    CreatePage, ExportBackup, ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetCalendar,
+    GetLens, GetPage, GetTimeline, HarvestNames, ImportFiles, LinkMentions, ListInbox,
+    ListRelations, ListSnapshots, LooseEnds, MovePage, PurgePage, RefreshPage, RemoveRelation,
+    Request, RestorePage, RestoreSnapshot, SaveBody, SaveMeta, SaveRelation, SearchText,
+    SearchTitles, SetBridge, SetCalendar, SetLastOpen, TakeSnapshot, TrashPage, UseCalendar,
+    WeekStats, Wiki, WordTotal, decode_args, encode_reply,
 };
 
 use crate::calls::{
-    backup, find, history, inbox, mentions, names, organize, pages, progress, relations,
+    backup, find, history, inbox, mentions, names, organize, pages, progress, relations, story,
 };
 use crate::ctx::Ctx;
 use crate::tree;
@@ -62,6 +63,18 @@ pub(crate) fn handle(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiEr
             backup::export(cx.state, &c.scope, cx.now)
         }),
         ImportFiles::NAME => run(request, |c: ImportFiles| backup::import(cx, &c)),
+        _ => story_call(cx, request),
+    }
+}
+
+/// Answers the calendar, timeline and lens calls.
+fn story_call(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiError> {
+    match request.name.as_str() {
+        GetCalendar::NAME => run(request, |GetCalendar| Ok(story::get(cx.state))),
+        SetCalendar::NAME => run(request, |c: SetCalendar| story::set(cx, c)),
+        UseCalendar::NAME => run(request, |c: UseCalendar| story::use_version(cx, c.page)),
+        GetTimeline::NAME => run(request, |GetTimeline| Ok(story::timeline(cx.state))),
+        GetLens::NAME => run(request, |c: GetLens| story::lens(cx.state, c.id)),
         _ => relation_calls(cx, request),
     }
 }

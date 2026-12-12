@@ -25,6 +25,8 @@ classDiagram
         +Timestamp created
         +Timestamp updated
         +Option~Timestamp~ trashed
+        +Option~StoryDate~ story_date
+        +Option~StoryCalendar~ calendar : calendar page only
         +extra : unknown keys, as in every type
     }
     class TemplateSpec {
@@ -86,6 +88,8 @@ The template title is the plural label shown in lists; its body is the skeleton 
 | `lore` | Lore | bible | `auto_stories` | category |
 | `note` | Notes | note | `sticky_note_2` | none |
 | `capture` | Inbox | capture | `inbox` | none |
+| `calendar` | none: not a starter kind | note | none | none (`meta.calendar`) |
+Story dates (`meta.story_date`, a day number) read through the story calendar, itself a page of kind `calendar` ([ADR 0017](../adr/0017-story-dates-and-calendar.md)).
 
 ## One writer per file
 
@@ -118,13 +122,9 @@ All forms sit on one line; between the brackets there is no `[`, `]` or line bre
 
 ## Rank rule
 
-- A rank is a base-62 fraction written with `0-9A-Za-z` in ASCII order, so ranks
-  compare as plain byte strings.
-- A rank never ends with `0`: there is always room between two ranks, before the
-  first and after the last.
-- First child `V`; append bumps the first digit that can grow (`V` → `W`, `z` → `zV`);
-  prepend lowers the first digit above `1` (`V` → `U`, `1` → `0V`); between two
-  ranks takes the digit-wise midpoint (`V`, `W` → `VV`).
+- A rank is a base-62 fraction written with `0-9A-Za-z` in ASCII order, so ranks compare as plain byte strings.
+- A rank never ends with `0`: there is always room between two ranks, before the first and after the last.
+- First child `V`; append bumps the first digit that can grow (`V` → `W`, `z` → `zV`); prepend lowers the first digit above `1` (`V` → `U`, `1` → `0V`); between two ranks takes the digit-wise midpoint (`V`, `W` → `VV`).
 - Equal ranks (two devices inserting at once) sort by id.
 
 ## Trash and tombstones
@@ -146,5 +146,4 @@ Backlinks, word counts, loose ends (TK and `%%comments%%`), the binder tree, sea
 
 ## Forward compatibility
 
-Every stored struct keeps unknown keys in `extra` and writes them back; a record this version
-could not write back whole is never changed. Names stay. [Read the guide first](../guides/change-the-vault-format.md).
+Every stored struct keeps unknown keys in `extra` and writes them back; a record this version could not write back whole is never changed. Names stay. [Read the guide first](../guides/change-the-vault-format.md).

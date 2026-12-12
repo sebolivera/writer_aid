@@ -20,6 +20,12 @@ pub(super) fn merge(
         tags: pick(&base.tags, mine.tags, &current.tags, &mut clash),
         aliases: pick(&base.aliases, mine.aliases, &current.aliases, &mut clash),
         fields: current.fields.clone(),
+        story_date: pick(
+            &base.story_date,
+            mine.story_date,
+            &current.story_date,
+            &mut clash,
+        ),
     };
     let keys: BTreeSet<&FieldKey> = base.fields.keys().chain(mine.fields.keys()).collect();
     for key in keys {
@@ -41,6 +47,7 @@ pub(super) fn put(page: &mut Page, details: EditableMeta) {
     page.meta.tags = details.tags;
     page.meta.aliases = details.aliases;
     page.meta.fields = details.fields;
+    page.meta.story_date = details.story_date;
 }
 
 fn pick<T: Clone + PartialEq>(base: &T, mine: T, current: &T, clash: &mut bool) -> T {

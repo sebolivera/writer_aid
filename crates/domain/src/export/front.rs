@@ -116,7 +116,7 @@ fn identity(out: &mut String, page: &Page) {
     let stored = PageData {
         fields: meta.fields.clone(),
         template: meta.template.clone(),
-        meta: meta.extra.clone(),
+        meta: data::later_keys(meta),
         page: page.extra.clone(),
     };
     if !stored.is_empty() {

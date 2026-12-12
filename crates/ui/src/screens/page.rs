@@ -57,9 +57,7 @@ pub fn PageScreen() -> impl IntoView {
     let navigate = use_navigate();
     let go: Go = Rc::new(move |path: &str| navigate(path, NavigateOptions::default()));
     let editor = mount::wire(app, shell, state, node, go);
-    let info = RwSignal::new(
-        crate::start::pairs(&crate::start::search()).any(|(key, _)| key == "details"),
-    );
+    let info = RwSignal::new(asks_details(&crate::start::search()));
     let typing = RwSignal::new(false);
     follow_address(app, state, editor);
     focus_mode(shell);
@@ -194,6 +192,11 @@ pub fn page_id(raw: &str) -> Option<PageId> {
     raw.parse().ok()
 }
 
+/// Whether a query string asks for the details sheet (`?details`), as a link or a shot can.
+pub fn asks_details(search: &str) -> bool {
+    crate::start::pairs(search).any(|(key, _value)| key == "details")
+}
+
 /// The `?at=` byte offset of a query string, if any (digits only; the rest is ignored).
 pub fn cursor_at(search: &str) -> Option<u32> {
     let (_key, value) = crate::start::pairs(search).find(|(key, _value)| *key == "at")?;
@@ -203,7 +206,14 @@ pub fn cursor_at(search: &str) -> Option<u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{cursor_at, is_lens_key};
+    use super::{asks_details, cursor_at, is_lens_key};
+
+    #[test]
+    fn details_can_be_asked_for() {
+        assert!(asks_details("?details"));
+        assert!(asks_details("?details?theme=dark"));
+        assert!(!asks_details("?theme=dark"));
+    }
 
     #[test]
     fn lens_shortcut_is_ctrl_shift_e() {

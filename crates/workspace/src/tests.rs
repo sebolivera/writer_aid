@@ -24,6 +24,8 @@ mod purge_snapshots;
 mod relations;
 mod relations_edges;
 mod stale;
+mod story;
+mod story_versions;
 mod ties;
 
 use serde_json::{Value, json};

@@ -122,6 +122,7 @@ fn every_kind_of_change_is_proven_to_the_other_device() {
         tags: Vec::new(),
         aliases: Vec::new(),
         fields: std::collections::BTreeMap::new(),
+        story_date: Some(wa_domain::StoryDate::on(3)),
     };
     let base = EditableMeta::of(&laptop.ask(&GetPage { id }).unwrap().page.meta);
     laptop.ask(&SaveMeta { id, meta, base }).unwrap();

@@ -4,6 +4,7 @@
 //! "now" in). Other crates encrypt, persist, index and sync these types.
 //! Read `AGENTS.md` next to this crate before changing anything.
 
+mod calendar;
 mod device;
 mod export;
 mod ids;
@@ -20,9 +21,14 @@ mod slug;
 mod snapshot;
 mod starter;
 mod stats;
+mod story_date;
 mod time;
 mod words;
 
+pub use calendar::{
+    CalendarDate, MAX_DAY, MAX_MONTH_DAYS, MAX_MONTHS, MAX_WEEKDAYS, Month, StoryCalendar,
+    from_plain_day, plain_day,
+};
 pub use device::{BridgeNote, DeviceState, LastOpen, WeekSummary, latest_bridge, week_summary};
 pub use export::{
     BackupOptions, EXPORT_FORMAT, ExportFile, ExportManifest, ExportScope, MANIFEST_FILE,
@@ -44,5 +50,6 @@ pub use relation::{RELATION_PAIRS, Relation, RelationRecord, RelationTombstone};
 pub use slug::{FieldKey, KEY_MAX_LEN, KeyError, KindKey};
 pub use snapshot::{Snapshot, SnapshotRecord, SnapshotTombstone};
 pub use starter::starter_templates;
+pub use story_date::{DAY_PARTS, StoryDate, StoryMoment, minutes};
 pub use time::{DayKey, Timestamp};
 pub use words::count_words;

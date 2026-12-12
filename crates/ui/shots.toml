@@ -15,6 +15,8 @@
 # `?details` opens a page's details sheet on phones (the inspector shows them on desktop).
 # `/page/5px391rkpzq34yta4f5e2rtzm6` is `demo_page_id("maren")`.
 
+# `/page/<id>?details` opens the details sheet on phones (date picker and scene lens).
+
 [[shot]]
 name = "home-light-desktop"
 route = "/"
@@ -911,3 +913,63 @@ name = "relations-list-dark-phone"
 route = "/relationships"
 theme = "dark"
 viewport = "phone"
+
+[[shot]]
+name = "timeline-light-desktop"
+route = "/timeline"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "timeline-light-phone"
+route = "/timeline"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "timeline-dark-desktop"
+route = "/timeline"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "timeline-dark-phone"
+route = "/timeline"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "story-date-light-desktop"
+route = "/page/demo:s_supper?details"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "story-date-light-phone"
+route = "/page/demo:s_supper?details"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "story-date-dark-desktop"
+route = "/page/demo:s_supper?details"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "story-date-dark-phone"
+route = "/page/demo:s_supper?details"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "calendar-light-phone"
+route = "/timeline/calendar"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "calendar-dark-desktop"
+route = "/timeline/calendar"
+theme = "dark"
+viewport = "desktop"

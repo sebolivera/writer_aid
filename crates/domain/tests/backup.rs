@@ -40,6 +40,8 @@ mod tests {
             created: NOW,
             updated: Timestamp::from_millis(NOW.millis() + i64::from(number)),
             trashed: None,
+            story_date: None,
+            calendar: None,
             extra: Extra::new(),
         };
         let page = Page {
