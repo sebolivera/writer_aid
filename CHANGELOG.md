@@ -23,6 +23,7 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - **Relationships** ("Iris, sister of, Maren"): both ways in Details, all in Wiki › Relationships (WB-28).
 - **Story dates on your own calendar** (WB-27): name months, weekdays and years (Timeline › Calendar); give any page a date or range with a time of day in its details; the **Timeline** (binder bar) lists scenes in story order with the days between them, and a dated scene's details show its neighbours and the ages of linked characters ([ADR 0017](docs/adr/0017-story-dates-and-calendar.md)).
 - **Read & mark** (WB-29): paginated reading, marks that never change the text, a revision queue ([ADR 0019](docs/adr/0019-reading-marks.md)).
+- **Continuity** (Desk menu, or Timeline in the binder bar; WB-32): links to missing, trashed or conflict-copy pages, undated scenes, characters named after their death or before their birth, scenes dated before the one above (tag a scene `flashback` to allow it), and relationships with themselves or the trash. Each is "info" or "check", opens the right spot, and can be hidden until the vault locks.
 
 ### Changed
 

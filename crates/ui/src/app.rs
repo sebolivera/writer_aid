@@ -11,6 +11,7 @@ use crate::layout::AppShell;
 use crate::screens::NotFound;
 use crate::screens::binder::BinderScreen;
 use crate::screens::capture::CaptureScreen;
+use crate::screens::continuity::{self, ContinuityScreen};
 use crate::screens::desk::Desk;
 use crate::screens::desk::sync::SyncScreen;
 use crate::screens::gallery::Gallery;
@@ -66,6 +67,7 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("settings/licenses") view=LicensesScreen />
                     <Route path=path!("sync") view=SyncScreen />
                     <Route path=path!("timeline") view=TimelineScreen />
+                    <Route path=path!("continuity") view=ContinuityScreen />
                     <Route path=path!("timeline/calendar") view=CalendarScreen />
                     <Route path=path!("gallery") view=Gallery />
                 </ParentRoute>
@@ -89,6 +91,7 @@ fn SessionGuard() -> impl IntoView {
         }
         if !unlocked {
             names::forget();
+            continuity::forget();
         }
         unlocked
     });

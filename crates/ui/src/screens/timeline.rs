@@ -51,6 +51,7 @@ pub fn TimelineScreen() -> impl IntoView {
     };
     view! {
         <TopBar title="Timeline" overline="Story order" back="/binder">
+            <IconButton icon="check" label="Continuity" href="/continuity" />
             <IconButton icon="settings" label="Story calendar" href="/timeline/calendar" />
         </TopBar>
         <PaneBody>

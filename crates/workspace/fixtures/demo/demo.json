@@ -304,7 +304,13 @@
       "tags": [],
       "aliases": [],
       "fields": {},
-      "body": "Back at the archive, Maren says the fifth rule aloud. It must be short, and it must hurt. %%Candidate: \"Break one pane a year, so it never holds you.\"%%"
+      "body": "Back at the archive, Maren says the fifth rule aloud. She reads it from a slip in the Registrar's own hand. It must be short, and it must hurt. %%Candidate: \"Break one pane a year, so it never holds you.\"%%",
+      "story_date": {
+        "start": {
+          "day": 3110,
+          "time": "morning"
+        }
+      }
     },
     {
       "key": "iris",
@@ -497,6 +503,19 @@
       }
     },
     {
+      "key": "pell",
+      "kind": "character",
+      "title": "Pell Marrow",
+      "parent": "book",
+      "status": null,
+      "synopsis": "Corvin's cousin, cut from the second draft.",
+      "tags": [],
+      "aliases": [],
+      "fields": {},
+      "body": "A ferryman's son. Cut: his scenes went to Corvin.",
+      "trashed": true
+    },
+    {
       "key": "archive",
       "kind": "place",
       "title": "Gullmere Archive",
@@ -599,7 +618,7 @@
           "value": "Culture"
         }
       },
-      "body": "## Summary\nEvery autumn tide a coastal resident gives one memory to the glass in exchange for the sea's mercy.\n\n## Rules\nFreely given, never taken. The memory is gone, not copied. Recorded in no ledger, so no one knows who paid.\n\n## Open questions\nWho chooses? Did [[#corvin|Corvin]] truly give a memory, or was it taken?"
+      "body": "## Summary\nEvery autumn tide a coastal resident gives one memory to the glass in exchange for the sea's mercy.\n\n## Rules\nFreely given, never taken. The memory is gone, not copied. Recorded in no ledger, so no one knows who paid. The old tide songs, in [[The Drowned Bell]], may say more.\n\n## Open questions\nWho chooses? Did [[#corvin|Corvin]] truly give a memory, or was it taken?"
     },
     {
       "key": "bellwater",
@@ -782,6 +801,14 @@
       "label": "former teacher of",
       "back": "former student of",
       "note": "They have not spoken since the flood year."
+    },
+    {
+      "key": "corvin_pell",
+      "from": "corvin",
+      "to": "pell",
+      "label": "cousin of",
+      "back": "cousin of",
+      "note": ""
     }
   ]
 }
