@@ -1,0 +1,70 @@
+/* Details: the story date picker ("When in the story", "Life") and the scene lens around
+   a dated page. Imported by app-writing.css. */
+
+.wa-when__line {
+  color: var(--md-sys-color-primary);
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+}
+
+.wa-when__moment {
+  display: grid;
+  gap: var(--wa-space-1);
+}
+
+.wa-when__parts {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) 5.5rem;
+  gap: var(--wa-space-2);
+}
+
+.wa-when__parts > .wa-when__time {
+  grid-column: 1 / -1;
+}
+
+.wa-when__parts:has(.wa-when__unit) {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.wa-when__unit {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+}
+
+.wa-when select.wa-sheet-field__input {
+  appearance: auto;
+  padding-inline: var(--wa-space-2);
+  field-sizing: fixed;
+}
+
+.wa-when__link {
+  justify-self: start;
+  color: var(--md-sys-color-primary);
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.wa-lens__ages {
+  display: grid;
+  gap: var(--wa-space-1);
+}
+
+.wa-lens__ages > li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--wa-space-3);
+  font: var(--wa-type-body-medium);
+}
+
+.wa-lens__who {
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wa-lens__age {
+  flex: none;
+  color: var(--md-sys-color-on-surface-variant);
+}

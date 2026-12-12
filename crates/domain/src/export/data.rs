@@ -35,6 +35,25 @@ impl PageData {
     }
 }
 
+/// Keys of the metadata for the `meta` map: the unknown ones, and those that builds before
+/// 0.4 do not know (story date, calendar), so their import keeps them as unknown keys.
+pub(crate) fn later_keys(meta: &PageMeta) -> Extra {
+    let mut keys = meta.extra.clone();
+    let date = meta.story_date.as_ref().map(serde_json::to_value);
+    let calendar = meta.calendar.as_ref().map(serde_json::to_value);
+    for (key, value) in [(STORY_DATE, date), (CALENDAR, calendar)] {
+        if let Some(Ok(value)) = value {
+            keys.insert(key.to_owned(), value);
+        }
+    }
+    keys
+}
+
+/// Where `later_keys` puts a story date and a calendar.
+pub(crate) const STORY_DATE: &str = "story_date";
+/// See [`STORY_DATE`].
+pub(crate) const CALENDAR: &str = "calendar";
+
 /// A snapshot's metadata as it was, and its unknown keys.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct SnapshotData {

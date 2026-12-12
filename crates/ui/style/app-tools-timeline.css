@@ -1,0 +1,169 @@
+/* Timeline: dated scenes in story order with the gaps between them, the undated ones,
+   and the story calendar editor (/timeline/calendar). */
+
+.wa-timeline,
+.wa-calendar {
+  display: grid;
+  align-content: start;
+  gap: var(--wa-space-4);
+  width: min(100%, 44rem);
+  margin-inline: auto;
+  padding: var(--wa-space-2) var(--wa-space-4) var(--wa-space-7);
+}
+
+ol.wa-timeline__list {
+  display: grid;
+  gap: var(--wa-space-2);
+  padding-inline-start: var(--wa-space-4);
+  border-inline-start: 2px solid var(--md-sys-color-outline-variant);
+}
+
+.wa-timeline__item {
+  position: relative;
+}
+
+/* A dot on the line for each new day; scenes on the same day hang off the one above. */
+.wa-timeline__item::before {
+  position: absolute;
+  inset-block-start: 1.1rem;
+  inset-inline-start: calc(-1 * var(--wa-space-4) - 7px);
+  box-shadow: 0 0 0 3px var(--md-sys-color-surface);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+  content: "";
+}
+
+.wa-timeline__item--same::before {
+  width: 8px;
+  height: 8px;
+  inset-inline-start: calc(-1 * var(--wa-space-4) - 5px);
+  background: var(--md-sys-color-outline);
+}
+
+.wa-timeline__item--same {
+  margin-block-start: calc(-1 * var(--wa-space-1));
+}
+
+.wa-timeline__card {
+  display: grid;
+  gap: 2px;
+  padding: var(--wa-space-3) var(--wa-space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+}
+
+.wa-timeline__card:hover {
+  background: var(--md-sys-color-surface-container);
+}
+
+.wa-timeline__card:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.wa-timeline__when {
+  color: var(--md-sys-color-primary);
+  font: var(--wa-type-label-large);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.wa-timeline__title {
+  font: var(--wa-type-title-medium);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.wa-timeline__synopsis,
+.wa-timeline__note,
+.wa-calendar__note {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-timeline__gap {
+  padding-block: var(--wa-space-1);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-label-medium);
+  font-style: italic;
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+.wa-timeline__undated {
+  display: grid;
+  gap: var(--wa-space-2);
+  padding-block-start: var(--wa-space-3);
+  border-block-start: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.wa-timeline__heading,
+.wa-calendar__heading {
+  color: var(--md-sys-color-primary);
+  font: var(--wa-type-title-small);
+  letter-spacing: var(--md-sys-typescale-title-small-tracking);
+}
+
+.wa-timeline__plain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wa-space-2);
+}
+
+.wa-timeline__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding-inline: var(--wa-space-3);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-label-large);
+  text-decoration: none;
+}
+
+.wa-calendar__fields,
+.wa-calendar__months,
+.wa-calendar__others,
+.wa-calendar__other {
+  display: grid;
+  gap: var(--wa-space-3);
+}
+
+.wa-calendar__rows {
+  display: grid;
+  gap: var(--wa-space-2);
+}
+
+.wa-calendar__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem auto auto;
+  align-items: center;
+  gap: var(--wa-space-2);
+}
+
+.wa-calendar__unit {
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+}
+
+.wa-calendar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wa-space-2);
+}
+
+.wa-calendar__preview {
+  padding: var(--wa-space-3) var(--wa-space-4);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font: var(--wa-type-body-medium);
+}
+
+.wa-calendar__preview--error {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}

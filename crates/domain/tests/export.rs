@@ -45,6 +45,8 @@ mod tests {
             created: NOW,
             updated: NOW,
             trashed: None,
+            story_date: None,
+            calendar: None,
             extra: BTreeMap::new(),
         };
         let page = Page {

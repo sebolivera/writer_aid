@@ -6,8 +6,9 @@ use std::collections::BTreeMap;
 
 use wa_api::{ApiError, PageSummary};
 use wa_domain::{
-    Behavior, DeviceId, DeviceState, Id, IdError, KindKey, Page, PageId, PageMeta, PageRecord,
-    Rank, Relation, RelationId, Snapshot, SnapshotId, TemplateSpec, Timestamp, Tombstone, builtin,
+    Behavior, DeviceId, DeviceState, Id, IdError, KindKey, MarkId, MarkRecord, Page, PageId,
+    PageMeta, PageRecord, Rank, Relation, RelationId, Snapshot, SnapshotId, TemplateSpec,
+    Timestamp, Tombstone, builtin,
 };
 use wa_search::{Index, SearchDoc};
 
@@ -21,6 +22,8 @@ pub(crate) struct State {
     pub(crate) tombstones: BTreeMap<PageId, Tombstone>,
     pub(crate) snapshots: BTreeMap<SnapshotId, Snapshot>,
     pub(crate) devices: BTreeMap<DeviceId, DeviceState>,
+    /// Reading marks, and markers of deleted ones (so a copy never reuses their id).
+    pub(crate) marks: BTreeMap<MarkId, MarkRecord>,
     /// Live relationships; removed ones are not kept.
     pub(crate) relations: BTreeMap<RelationId, Relation>,
     pub(crate) me: DeviceId,
@@ -44,6 +47,7 @@ impl State {
             tombstones: loaded.tombstones.into_iter().map(|t| (t.id, t)).collect(),
             snapshots: loaded.snapshots.into_iter().map(|s| (s.id, s)).collect(),
             devices: loaded.devices.into_iter().map(|d| (d.device, d)).collect(),
+            marks: loaded.marks.into_iter().map(|m| (m.id(), m)).collect(),
             relations: loaded.relations.into_iter().map(|r| (r.id, r)).collect(),
             me,
             device_name,
@@ -195,6 +199,8 @@ pub(crate) fn blank_meta(kind: KindKey, title: String, now: Timestamp) -> PageMe
         created: now,
         updated: now,
         trashed: None,
+        story_date: None,
+        calendar: None,
         extra: BTreeMap::new(),
     }
 }

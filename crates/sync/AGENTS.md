@@ -59,8 +59,9 @@ flowchart LR
 - `FolderRemote` never creates its root. Every name of a path it touches passes
   `fsx::plain_name` (stricter on Windows). Tests that make files unreadable by mode are `cfg(unix)`.
 - **Never overwrite blindly.** Every `put` carries an `Expect`; every `delete` a revision.
-- Only layout paths sync (`vault.json`, `pages|snapshots|devices|relations/<id>.wa`); the rest
-  is ignored. Builds 0.3.0 and older do not know `relations/` and so ignore it (ADR 0018).
+- Only layout paths sync (`vault.json`, `pages|snapshots|devices|relations|marks/<id>.wa`); the
+  rest is ignored. Builds 0.3.0 and older know neither `relations/` nor `marks/` and so ignore
+  them (ADR 0018, 0019).
 - Two headers that both changed are merged by the sink; neither passphrase is dropped.
 - A sink that answers `Conflict` leaves that path for a later round.
 - A file one side cannot read or write (`RemoteEntry::unreadable`, `Io` naming it,

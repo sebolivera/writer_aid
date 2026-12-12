@@ -28,12 +28,14 @@ sequenceDiagram
 | `mentions.rs` | `page.appearances` (manuscript pages naming a page, binder order, at most `SPOTS` spots each, counts complete), `mentions.link` (plain mentions → links through `page.save_text`; `at: None` = all; `NotFound` when that spot moved), `names.harvest` (at most `LIMIT`) | workspace |
 | `inbox.rs` | `inbox.capture/list/file` | workspace |
 | `history.rs` | `snapshot.take/list/restore`, `draft.freeze` | workspace |
+| `marks.rs` | `read.pages`, `mark.add/edit/done/delete/page/list`: byte ranges of the body; marks never change it | workspace |
 | `relations.rs` | `relation.list` (one page, both ways), `relation.all` (grouped by page, characters first), `relation.save` (a change carries `base`; changed since → `Invalid`), `relation.remove` | workspace |
 | `progress.rs` | `stats.week`, `stats.words` (words outside the trash, read-only), `bridge.get/set/last_open` | workspace |
 | `sync.rs` | `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/dropbox_console/disconnect/unreadable_versions` | app |
 | `settings.rs` | `settings.get/set` | app |
 | `export.rs` | `export.markdown`, `export.backup`, `export.compile` (workspace), `export.to_folder` (app; optional `scope`) | both |
 | `folder.rs` | `folder.pick` (shell: native picker on desktop, reply `None` when cancelled; `Unsupported` on Android), `link.open` (http, https, mailto only) | app |
+| `story.rs` | `calendar.get/set/use` (`set` carries `base`, the calendar it was edited from), `timeline.list`, `timeline.lens` ([ADR 0017](../../docs/adr/0017-story-dates-and-calendar.md)) | workspace |
 | `import.rs` | `import.files` (workspace), `import.from_folder` (app); reply `ImportReport` with skipped files by name | both |
 
 `saving.rs` is the save queue, shared by the UI and the app's tests. **A base moves only when

@@ -25,7 +25,7 @@ use self::menu::{RowActions, RowMenu};
 use self::row::BinderRow;
 use self::state::{folded, use_outline};
 use self::tree::{Outline, Row, place};
-use crate::components::{Button, EmptyState, Menu, MenuItem};
+use crate::components::{Button, EmptyState, IconButton, Menu, MenuItem};
 use crate::screens::page::text::{count, shown_title};
 use crate::state::{AppState, use_app};
 
@@ -133,6 +133,7 @@ fn BinderBar(
                 {title}
             </h1>
             <div class="wa-topbar__actions">
+                <IconButton icon="calendar_view_week" label="Timeline" href="/timeline" />
                 <Menu label="New page" icon="add">
                     <MenuItem icon="segment" label="New scene" on:click=move |_| create(app, outline, go, builtin::SCENE) />
                     <MenuItem icon="article" label="New chapter" on:click=move |_| create(app, outline, go, builtin::CHAPTER) />

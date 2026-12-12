@@ -12,6 +12,7 @@ mod folder;
 mod history;
 mod import;
 mod inbox;
+mod marks;
 mod mentions;
 mod organize;
 mod pages;
@@ -20,6 +21,7 @@ mod relations;
 pub mod saving;
 mod session;
 mod settings;
+mod story;
 mod sync;
 
 use serde::de::DeserializeOwned;
@@ -31,6 +33,10 @@ pub use folder::{OpenLink, PickFolder};
 pub use history::{FreezeDraft, ListSnapshots, RestoreSnapshot, SnapshotInfo, TakeSnapshot};
 pub use import::{ImportFiles, ImportFromFolder, ImportReport};
 pub use inbox::{Capture, FileCapture, FileMode, ListInbox};
+pub use marks::{
+    AddMark, DeleteMark, EditMark, ListMarks, MarkRow, MarkSpan, PageMarks, ReadPage, ReadPages,
+    SetMarkDone,
+};
 pub use mentions::{
     Appearance, Appearances, Excerpt, HarvestNames, LinkMentions, Linked, NameCandidate,
     NameExample, Spot,
@@ -51,6 +57,10 @@ pub use session::{
 };
 pub use settings::{
     EditorFont, EditorPrefs, GetSettings, LensLanguage, SetSettings, Settings, Theme, Typography,
+};
+pub use story::{
+    AgeAt, CalendarView, GetCalendar, GetLens, GetTimeline, Lens, Neighbor, OtherCalendar,
+    SetCalendar, Timeline, TimelineEntry, UseCalendar,
 };
 pub use sync::{
     ConnectFolder, DisconnectRemote, DropboxBegin, DropboxFinish, DropboxPending, DropboxStart,

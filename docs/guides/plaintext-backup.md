@@ -60,6 +60,8 @@ Values are JSON, which YAML reads the same way. A snapshot file has `snapshot-of
 id), `label`, `taken`, `id`, and `writer-aid: {"meta": …}` with the page's metadata then; it
 has no `kind`, which is how it is told from a page. A sheet field whose key the export uses
 (`title`, `id`, `snapshot-of`, … or anything starting `field-`) is shown as `field-<key>`.
+A story date and the story calendar travel in that line's `meta`, where 0.3.0 kept unknown
+keys, under `story_date` and `calendar` ([ADR 0017](../adr/0017-story-dates-and-calendar.md)).
 
 **Editing a backup by hand:** edit title, tags, aliases, synopsis, status and body freely
 (a byte order mark, CRLF lines and one-line lists like `tags: [a, "b, c"]` are fine). Sheet

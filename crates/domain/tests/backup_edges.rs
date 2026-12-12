@@ -5,6 +5,7 @@
 mod tests {
     use std::collections::BTreeMap;
 
+    use serde_json::{Value, json};
     use wa_domain::{
         BackupOptions, ExportScope, Extra, FieldKey, FieldValue, KindKey, MANIFEST_FILE, Page,
         PageId, PageMeta, Rank, Timestamp, export_backup, read_backup, rebind,
@@ -52,6 +53,8 @@ mod tests {
             created: NOW,
             updated: NOW,
             trashed: None,
+            story_date: None,
+            calendar: None,
             extra: Extra::new(),
         };
         Page {
@@ -91,12 +94,15 @@ mod tests {
     }
 
     #[test]
-    fn horizontal_rules_in_a_body_never_end_the_front_matter() {
-        let mut first = page(1, "Rules", None);
-        first.body = "---\nAfter a rule.\n---\n".to_owned();
-        let mut second = page(2, "More", None);
-        second.body = "Text\n---\n***\n___\n\n---".to_owned();
-        let pages = BTreeMap::from([(first.id, first.clone()), (second.id, second.clone())]);
+    fn story_dates_and_calendars_come_back_where_older_builds_keep_unknown_keys() {
+        let mut scene = page(1, "Dated", None);
+        let date = json!({"start": {"day": -40, "time": "dawn", "later": 1}, "end": {"day": 2}});
+        scene.meta.story_date = Some(serde_json::from_value(date).unwrap());
+        let mut calendar = page(2, "Story calendar", None);
+        calendar.meta.kind = KindKey::new("calendar").unwrap();
+        let held = json!({"months": [{"name": "Thaw", "days": 30}], "weekdays": ["Moonday"]});
+        calendar.meta.calendar = Some(serde_json::from_value(held).unwrap());
+        let pages = BTreeMap::from([(scene.id, scene), (calendar.id, calendar)]);
         let options = BackupOptions {
             scope: &ExportScope::Vault,
             app_version: "9.9.9",
@@ -106,12 +112,21 @@ mod tests {
             .into_iter()
             .map(|file| (file.path, file.content))
             .collect();
+        let stored: Vec<Value> = written
+            .iter()
+            .flat_map(|(_, text)| text.lines())
+            .filter_map(|line| serde_json::from_str(line.strip_prefix("writer-aid: ")?).ok())
+            .collect();
+        for key in ["story_date", "calendar"] {
+            let kept = stored.iter().any(|one| one["meta"].get(key).is_some());
+            assert!(kept, "{key} among the metadata's unknown keys");
+        }
         let read = read_backup(&written, NOW);
         assert!(read.skipped.is_empty(), "{:?}", read.skipped);
-        let same = BTreeMap::from([(first.id, first.id), (second.id, second.id)]);
-        let (mut back, _) = rebind(read, &same, &BTreeMap::new());
-        back.sort_by_key(|page| page.id);
-        assert_eq!(back, [first, second], "bodies back exactly, rules included");
+        let same: BTreeMap<PageId, PageId> = pages.keys().map(|id| (*id, *id)).collect();
+        let (back, _) = rebind(read, &same, &BTreeMap::new());
+        let back: BTreeMap<PageId, Page> = back.into_iter().map(|p| (p.id, p)).collect();
+        assert_eq!(back, pages, "exact");
     }
 
     #[test]
@@ -186,5 +201,29 @@ mod tests {
             ],
             "the first file of each cycle becomes a top page"
         );
+    }
+
+    #[test]
+    fn horizontal_rules_in_a_body_never_end_the_front_matter() {
+        let mut first = page(1, "Rules", None);
+        first.body = "---\nAfter a rule.\n---\n".to_owned();
+        let mut second = page(2, "More", None);
+        second.body = "Text\n---\n***\n___\n\n---".to_owned();
+        let pages = BTreeMap::from([(first.id, first.clone()), (second.id, second.clone())]);
+        let options = BackupOptions {
+            scope: &ExportScope::Vault,
+            app_version: "9.9.9",
+            now: NOW,
+        };
+        let written: Vec<(String, String)> = export_backup(&pages, &BTreeMap::new(), options)
+            .into_iter()
+            .map(|file| (file.path, file.content))
+            .collect();
+        let read = read_backup(&written, NOW);
+        assert!(read.skipped.is_empty(), "{:?}", read.skipped);
+        let same = BTreeMap::from([(first.id, first.id), (second.id, second.id)]);
+        let (mut back, _) = rebind(read, &same, &BTreeMap::new());
+        back.sort_by_key(|page| page.id);
+        assert_eq!(back, [first, second], "bodies back exactly, rules included");
     }
 }

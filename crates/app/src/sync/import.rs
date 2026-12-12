@@ -7,7 +7,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use wa_domain::{Id, PageRecord, RelationRecord, Timestamp};
+use wa_domain::{Id, MarkRecord, PageRecord, RelationRecord, Timestamp};
 use wa_vault::{ObjectKind, fsx};
 
 use super::keep::{self, Version};
@@ -17,8 +17,8 @@ use crate::paths::Paths;
 use crate::session::{Inner, Unlocked};
 
 /// Imports every version set aside, and counts the ones that could not be read. Then
-/// replaces the snapshots of purged pages by their markers (ADR 0016): after an unlock and
-/// after every round, so snapshots that arrive after a purge go too.
+/// replaces the snapshots and marks of purged pages by their markers (ADR 0016, 0019):
+/// after an unlock and after every round, so those that arrive after a purge go too.
 pub(crate) fn import_kept(inner: &mut Inner, paths: &Paths, now: Timestamp) {
     let Some(open) = inner.session.unlocked_mut() else {
         return;
@@ -42,6 +42,9 @@ pub(crate) fn import_kept(inner: &mut Inner, paths: &Paths, now: Timestamp) {
     open.unreadable = unreadable;
     if let Err(err) = open.workspace.purge_leftover_snapshots(now) {
         log::warn!("snapshots of purged pages wait for the next round: {err}");
+    }
+    if let Err(err) = open.workspace.marks().sweep(now) {
+        log::warn!("marks of purged pages wait for the next round: {err}");
     }
     if let Err(err) = open.workspace.relations().sweep(now) {
         log::warn!("relationships of purged pages wait for the next round: {err}");
@@ -79,7 +82,7 @@ fn object(file: &Path) -> Option<Object> {
 /// Imports one file, then removes it; false if it is unreadable and stays.
 ///
 /// Nothing is decided against a version this app does not understand. A version that the one in the vault is built on adds nothing. A marker buries a live
-/// page or relationship, which is kept as a copy unless the marker is built on it.
+/// page, relationship or mark, which is kept as a copy unless the marker is built on it.
 fn import(
     open: &mut Unlocked,
     paths: &Paths,
@@ -115,19 +118,23 @@ fn import(
     Ok(true)
 }
 
-/// Whether `version` is the marker of a purged page or a removed relationship.
+/// Whether `version` is the marker of a purged page, a removed relationship or a deleted mark.
 const fn is_marker(version: &Version) -> bool {
     matches!(
         version,
-        Version::Page(PageRecord::Gone(_)) | Version::Relation(RelationRecord::Gone(_))
+        Version::Page(PageRecord::Gone(_))
+            | Version::Relation(RelationRecord::Gone(_))
+            | Version::Mark(MarkRecord::Gone(_))
     )
 }
 
-/// Whether `version` is a live page or relationship.
+/// Whether `version` is a live page, relationship or mark.
 const fn is_live(version: &Version) -> bool {
     matches!(
         version,
-        Version::Page(PageRecord::Live(_)) | Version::Relation(RelationRecord::Live(_))
+        Version::Page(PageRecord::Live(_))
+            | Version::Relation(RelationRecord::Live(_))
+            | Version::Mark(MarkRecord::Live(_))
     )
 }
 
@@ -137,6 +144,10 @@ fn bury(open: &mut Unlocked, object: Object, now: Timestamp) -> Result<(), AppEr
         ObjectKind::Relation => open
             .workspace
             .relations()
+            .bury(Id::from_bytes(object.id), now)?,
+        ObjectKind::Mark => open
+            .workspace
+            .marks()
             .bury(Id::from_bytes(object.id), now)?,
         ObjectKind::Page | ObjectKind::Snapshot | ObjectKind::Device | ObjectKind::Secret => {
             open.workspace.bury(Id::from_bytes(object.id), now)?;

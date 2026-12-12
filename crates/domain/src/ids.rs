@@ -25,6 +25,9 @@ pub struct DeviceTag;
 /// Tag for [`SnapshotId`].
 #[derive(Debug)]
 pub struct SnapshotTag;
+/// Tag for [`MarkId`].
+#[derive(Debug)]
+pub struct MarkTag;
 /// Tag for [`RelationId`].
 #[derive(Debug)]
 pub struct RelationTag;
@@ -37,6 +40,8 @@ pub type VaultId = Id<VaultTag>;
 pub type DeviceId = Id<DeviceTag>;
 /// Identifies a snapshot of a page.
 pub type SnapshotId = Id<SnapshotTag>;
+/// Identifies a reading mark on a page.
+pub type MarkId = Id<MarkTag>;
 /// Identifies a relationship between two pages.
 pub type RelationId = Id<RelationTag>;
 

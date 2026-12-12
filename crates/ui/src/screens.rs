@@ -8,10 +8,13 @@ pub mod capture;
 pub mod desk;
 pub mod gallery;
 pub mod inbox;
+pub mod marks;
 pub mod page;
+pub mod read;
 pub mod relations;
 pub mod search;
 pub mod settings;
+pub mod timeline;
 pub mod unlock;
 pub mod wiki;
 

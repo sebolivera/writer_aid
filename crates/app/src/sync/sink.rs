@@ -2,7 +2,7 @@
 
 use std::io;
 
-use wa_domain::{PageRecord, RelationRecord, SnapshotRecord, VaultId};
+use wa_domain::{MarkRecord, PageRecord, RelationRecord, SnapshotRecord, VaultId};
 use wa_sync::lineage::{Lineage, Relation};
 use wa_sync::{ConflictSink, Content, SyncError};
 use wa_vault::{
@@ -103,6 +103,7 @@ impl ConflictSink for Sink<'_, '_> {
             Some((
                 Version::Page(PageRecord::Gone(_))
                 | Version::Snapshot(SnapshotRecord::Gone(_))
+                | Version::Mark(MarkRecord::Gone(_))
                 | Version::Relation(RelationRecord::Gone(_)),
                 _,
             )) => Content::Gone,
@@ -110,6 +111,7 @@ impl ConflictSink for Sink<'_, '_> {
             Some((
                 Version::Page(PageRecord::Live(_))
                 | Version::Snapshot(SnapshotRecord::Live(_))
+                | Version::Mark(MarkRecord::Live(_))
                 | Version::Relation(RelationRecord::Live(_))
                 | Version::Device(_),
                 _,

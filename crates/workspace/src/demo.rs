@@ -1,6 +1,7 @@
 //! The synthetic demo world (feature `demo`): `fixtures/demo/demo.json` with stable ids.
 
 mod fixture;
+mod marks;
 mod relations;
 
 use wa_api::ApiError;
@@ -52,8 +53,9 @@ pub(crate) fn build(now: Timestamp) -> Result<Demo, ApiError> {
     Ok(demo)
 }
 
-/// Writes every demo page, device state and relationship through the store.
+/// Writes every demo page, mark, device state and relationship through the store.
 pub(crate) fn write(cx: &mut Ctx<'_>, demo: Demo) -> Result<(), ApiError> {
+    marks::write(cx, &demo.pages)?;
     for page in demo.pages {
         cx.put_page(page)?;
     }

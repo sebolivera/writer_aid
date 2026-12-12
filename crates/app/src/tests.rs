@@ -1,5 +1,6 @@
 //! Session tests without a Tauri runtime: managers on temporary folders, synthetic vaults only.
 
+mod calendar;
 mod canary;
 mod copies;
 mod editor;
@@ -19,6 +20,7 @@ mod lineage;
 mod lineage_bad;
 mod lock;
 mod login;
+mod marks;
 mod missing;
 mod newer;
 mod own_key;

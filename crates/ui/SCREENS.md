@@ -10,6 +10,8 @@ page shows how the pieces fit.
 | `/page/:id` | `screens/page.rs` | Top bar (`bar`), sheet (`sheet/`), editor, details (`details/`), thumb bar (`thumbs`) |
 | list pane, `/binder` | `screens/binder.rs` | `BinderPane` tree (`tree`, `row`, `menu/`, `actions`); `BinderScreen` outline on wide windows |
 | list pane, `/wiki` | `screens/wiki.rs` | `WikiPane` by kind; `WikiScreen` card grid (`cards`) on wide windows |
+| `/read?from=<id>`, `/read` | `screens/read.rs` | Reading view: `text` (pieces tied to body bytes), `pager` (CSS columns, page per session), `select` (DOM selection → byte range), `dialog`; demo `&mark` opens the dialog |
+| `/marks` | `screens/marks.rs` | Revision queue: filters by kind, chapter, open/done; a row opens `/page/:id?at=` |
 | `/wiki/names` | `screens/wiki/names.rs` | Name harvester (`names.harvest`): rows (`row`) with examples, Create page (kind chips), Ignore |
 
 - `page/session.rs` (`PageState`) holds the loaded page and its edited metadata; `open` flushes
@@ -36,10 +38,13 @@ page shows how the pieces fit.
   is a plain `page.save_text`; then the other linking pages. `?details` opens the sheet on phones.
 - Ignored harvester names live in memory (`names::ignore`); `SessionGuard` forgets them on
   lock. Never in settings: names are writing and `settings.json` is plain text.
-- `page/changes.rs` counters tell the binder, wiki, snapshot and relationship lists to reload.
 - `details/relations/`: the Relationships section (both ways: "Iris — sister of" on Maren's
   page), its dialog (`editor.rs`, the sheet's `Picker` finds the other page) and the pure
   form (`form.rs`: direction kept, ready-made pairs).
+- Details: `details/when.rs` (+ `when/moment.rs`) picks a story date through the calendar
+  (day, month, year selects, or a day number; time of day with suggestions);
+  `details/lens.rs` shows the scenes before and after it and ages of linked characters.
+- `page/changes.rs` counters tell the binder, wiki, snapshot and relationship lists to reload.
 - Styles: `style/app-writing.css` (imports `app-writing-*.css`), linked by `index.html`.
 
 ## Tool screens
@@ -52,6 +57,8 @@ page shows how the pieces fit.
 | `/inbox` | `screens/inbox.rs` | Captures newest first; "File into…" (`inbox/file.rs`) |
 | `/capture` | `screens/capture.rs` | One box; after saving goes back (or to the desk) |
 | `/relationships` | `screens/relations.rs` | Every page with relationships, characters first (from the wiki pane and board, which stay current: `Place::Relationships`); read-only |
+| `/timeline` | `screens/timeline.rs` | Dated pages in story order with gaps, then undated scenes; from the binder bar |
+| `/timeline/calendar` | `screens/timeline/calendar.rs` | Story calendar form (`form`, `months`), other versions sync kept (`others`) |
 
 - `QuickSwitcher` (`search/switcher.rs`) is mounted once in `AppShell`: Ctrl/Cmd+K opens it,
   on `/search` the keys focus the field instead.

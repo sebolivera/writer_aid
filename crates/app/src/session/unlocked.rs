@@ -44,11 +44,12 @@ impl Unlocked {
             log::warn!("{} vault files could not be read", skipped.len());
         }
         log::info!(
-            "vault read: {} pages, {} snapshots, {} devices, {} relationships",
+            "vault read: {} pages, {} snapshots, {} devices, {} relationships, {} marks",
             loaded.pages.len(),
             loaded.snapshots.len(),
             loaded.devices.len(),
-            loaded.relations.len()
+            loaded.relations.len(),
+            loaded.marks.len()
         );
         let conflicts = loaded
             .pages
@@ -98,6 +99,9 @@ impl Unlocked {
             ObjectKind::Device => load::fold_one(&vault, object, |device| {
                 self.workspace.apply_device(device);
             }),
+            ObjectKind::Mark => load::fold_one(&vault, object, |mark| {
+                self.workspace.marks().apply(mark);
+            }),
             ObjectKind::Relation => load::fold_one(&vault, object, |record| {
                 self.workspace.relations().apply(record);
             }),
@@ -117,6 +121,7 @@ impl Unlocked {
                     ObjectKind::Snapshot => {
                         self.workspace.forget_snapshot(Id::from_bytes(object.id));
                     },
+                    ObjectKind::Mark => self.workspace.marks().forget(Id::from_bytes(object.id)),
                     ObjectKind::Relation => {
                         self.workspace.relations().forget(Id::from_bytes(object.id));
                     },

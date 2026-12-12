@@ -119,6 +119,7 @@ pub fn Desk() -> impl IntoView {
     let syncing = RwSignal::new(raw_param(&address, "sync").is_some());
     view! {
         <TopBar title="Desk">
+            <IconButton icon="format_list_bulleted" label="Revision queue" href="/marks" />
             <IconButton icon="inbox" label="Inbox" href="/inbox" class="wa-compact-only" />
             <Menu label="More">
                 <MenuItem icon="bookmark" label="Stop for today" on:click=move |_| stopping.set(true) />

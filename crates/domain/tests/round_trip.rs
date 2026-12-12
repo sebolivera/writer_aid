@@ -8,7 +8,9 @@ mod tests {
     use serde::Serialize;
     use serde::de::DeserializeOwned;
     use serde_json::{Value, json};
-    use wa_domain::{DeviceState, PageRecord, RelationRecord, Snapshot, SnapshotRecord};
+    use wa_domain::{
+        DeviceState, MarkRecord, PageRecord, RelationRecord, Snapshot, SnapshotRecord,
+    };
 
     const ID: &str = "00000000000000000000000001";
 
@@ -30,10 +32,14 @@ mod tests {
         json!({"kind": "template", "title": "T", "parent": ID, "rank": "V", "status": "draft",
             "synopsis": "S", "tags": ["t"], "aliases": ["a"], "fields": fields,
             "template": template, "created": 1, "updated": 2, "trashed": 3,
+            "story_date": {"start": {"day": -3, "time": "dawn", "later": 1},
+                "end": {"day": 4, "later": [1]}, "later": 1},
+            "calendar": {"months": [{"name": "M", "days": 3, "later": 1}], "weekdays": ["W"],
+                "first_year": 5, "year_format": "Y #", "later": {"deep": 1}},
             "later": {"deep": [1]}})
     }
 
-    fn records() -> [Value; 8] {
+    fn records() -> [Value; 10] {
         [
             json!({"state": "live", "id": ID, "meta": meta(), "body": "B", "later": {"deep": [1]}}),
             json!({"state": "gone", "id": ID, "deleted": 1, "later": 1}),
@@ -49,6 +55,11 @@ mod tests {
                 "note": "N", "start": -3, "end": null, "conflict": true, "created": 1,
                 "updated": 2, "later": {"deep": [1]}}),
             json!({"state": "gone", "id": ID, "deleted": 1, "later": {"deep": [1]}}),
+            json!({"state": "live", "id": ID, "page": ID, "kind": "check", "note": "N",
+                "anchor": {"quote": "Q", "prefix": "P", "suffix": "S", "offset": 3,
+                    "later": [1]},
+                "created": 1, "updated": 2, "done": 3, "conflict": true, "later": {"deep": [1]}}),
+            json!({"state": "gone", "id": ID, "page": ID, "deleted": 1, "later": 1}),
         ]
     }
 
@@ -64,7 +75,8 @@ mod tests {
             2 => back::<Snapshot>(record),
             3 => back::<DeviceState>(record),
             4 | 5 => back::<SnapshotRecord>(record),
-            _ => back::<RelationRecord>(record),
+            6 | 7 => back::<RelationRecord>(record),
+            _ => back::<MarkRecord>(record),
         }
     }
 
@@ -120,7 +132,7 @@ mod tests {
 
     #[test]
     fn a_relationship_file_refuses_unknown_states_and_older_shapes() {
-        let [.., live, gone] = records();
+        let [_, _, _, _, _, _, live, gone, _, _] = records();
         let read = |record: &Value| serde_json::from_value::<RelationRecord>(record.clone());
         assert!(matches!(read(&live), Ok(RelationRecord::Live(_))), "live");
         assert!(matches!(read(&gone), Ok(RelationRecord::Gone(_))), "gone");
@@ -137,5 +149,24 @@ mod tests {
             matches!(read(&bare), Ok(RelationRecord::Live(_))),
             "optional keys"
         );
+    }
+
+    #[test]
+    fn a_mark_refuses_kinds_and_states_it_does_not_know() {
+        let mark = records()[8].clone();
+        for (at, to) in [("/kind", json!("polish")), ("/state", json!("archived"))] {
+            let mut odd = mark.clone();
+            *odd.pointer_mut(at).unwrap() = to;
+            assert_eq!(round_trip(8, &odd), None, "{at}: a newer record");
+        }
+        let mut short = mark;
+        let fields = short.as_object_mut().unwrap();
+        fields.remove("note");
+        fields.remove("done");
+        let read = serde_json::from_value::<MarkRecord>(short).unwrap();
+        let MarkRecord::Live(read) = read else {
+            panic!("a live mark");
+        };
+        assert!(read.note.is_empty() && read.done.is_none(), "optional keys");
     }
 }

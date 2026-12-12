@@ -5,11 +5,12 @@ use core::fmt;
 use serde_json::Value;
 use wa_api::{ApiError, Request};
 use wa_domain::{
-    DeviceId, DeviceState, Page, PageId, PageRecord, Relation, Snapshot, SnapshotId,
+    DeviceId, DeviceState, MarkRecord, Page, PageId, PageRecord, Relation, Snapshot, SnapshotId,
     SnapshotRecord, Timestamp, Tombstone,
 };
 
 use crate::ctx::Ctx;
+use crate::marks::Marks;
 use crate::relations::Relations;
 use crate::state::State;
 use crate::store::Store;
@@ -26,6 +27,8 @@ pub struct Loaded {
     pub snapshots: Vec<Snapshot>,
     /// Every device's state.
     pub devices: Vec<DeviceState>,
+    /// Every reading mark, and markers of deleted ones.
+    pub marks: Vec<MarkRecord>,
     /// Live relationships; removed ones are left out.
     pub relations: Vec<Relation>,
 }
@@ -154,6 +157,11 @@ impl<S: Store> Workspace<S> {
         self.state.devices.insert(device.device, device);
     }
 
+    /// The reading marks, for sync and the app (ADR 0019).
+    pub const fn marks(&mut self) -> Marks<'_, S> {
+        Marks { workspace: self }
+    }
+
     /// The relationships, for sync and the app (ADR 0018).
     pub const fn relations(&mut self) -> Relations<'_, S> {
         Relations { workspace: self }
@@ -185,6 +193,7 @@ impl fmt::Debug for Loaded {
             .field("tombstones", &self.tombstones.len())
             .field("snapshots", &self.snapshots.len())
             .field("devices", &self.devices.len())
+            .field("marks", &self.marks.len())
             .field("relations", &self.relations.len())
             .finish()
     }
@@ -196,6 +205,7 @@ impl<S> fmt::Debug for Workspace<S> {
             .field("pages", &self.state.pages.len())
             .field("snapshots", &self.state.snapshots.len())
             .field("devices", &self.state.devices.len())
+            .field("marks", &self.state.marks.len())
             .field("relations", &self.state.relations.len())
             .finish_non_exhaustive()
     }
