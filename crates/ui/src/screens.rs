@@ -5,6 +5,7 @@
 
 pub mod binder;
 pub mod capture;
+pub mod continuity;
 pub mod desk;
 pub mod gallery;
 pub mod inbox;

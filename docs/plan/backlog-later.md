@@ -2,7 +2,6 @@
 
 | Item | Note |
 |---|---|
-| Continuity lint | Dangling links, undated scenes, "mentioned after death" |
 | Two hats | Draft/Edit toggle |
 | Setup/payoff ledger | Chekhov's guns not yet fired |
 | Interview mode | Fill a sheet one question per screen |

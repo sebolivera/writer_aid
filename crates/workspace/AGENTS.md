@@ -31,7 +31,7 @@ flowchart TD
 | `Workspace::open(loaded, me, device_name, store)` | Unlock: index what the vault held (`Loaded`) |
 | `Workspace::create_new(me, device_name, store, now)` | New vault: starter templates, "My Book" › "Chapter 1" › "Scene 1" |
 | `Workspace::demo(store, now)`, `demo_page_id(key)` | Feature `demo`: `fixtures/demo/demo.json` with stable FNV-1a ids |
-| `Workspace::handle(request, now)` | Answer one call (50 names, see `dispatch.rs`) |
+| `Workspace::handle(request, now)` | Answer one call (51 names, see `dispatch.rs`) |
 | `add_conflict_copy(id, version, now)` | Keeps a version as page `id` after the original, tagged `conflict`; false if `id` was ever used |
 | `is_copy_of`, `take_copies()` | Whether a copy still holds a version; copies made by saves |
 | `bury(id, now)` | Writes the tombstone again for a purged page that came back |
@@ -55,6 +55,7 @@ flowchart TD
 | `tree.rs`, `backlinks.rs`, `text.rs` | Ranks and the binder; backlink context and `excerpt`; text helpers |
 | `calls/mentions.rs`, `calls/names.rs` | Appearances and linking mentions; the name harvester (manuscript bodies only, names of live pages known) |
 | `seed.rs`, `demo.rs`, `demo/fixture.rs`, `demo/relations.rs`, `demo/marks.rs`, `hooks.rs` | New vault, demo world (with relationships and marks), conflict copies |
+| `calls/continuity.rs` + `continuity/` | `continuity.list`: `links`, `dates` (undated, out of order), `lives` (after death, before birth), `relations` |
 | `relations.rs`, `calls/relations.rs` | `Relations` for the app around sync; the `relation.*` calls |
 | `marks.rs`, `calls/marks.rs`, `calls/reading.rs` | `Marks` for the app around sync; `mark.*` (never change the text); `read.pages` in binder order, `mark.list` (the queue, detached marks included) |
 
@@ -89,6 +90,12 @@ flowchart TD
   `calendar.set` makes that page on first save and keeps a calendar it was not edited from
   as a copy. Timeline: binder pages with a date by start, untimed first, then binder order;
   undated scenes after. The lens ages only bible pages the page links to.
+- Continuity (`continuity.list`, read-only, in memory): links in live pages but templates and
+  conflict copies; scenes are binder pages of kind `scene`. Undated only once a scene is dated.
+  Out of order compares with the last dated scene not tagged `flashback` (any case); same day
+  only when both have a time. A character's date runs birth → death (`end`); scenes are matched
+  as `page.appearances` does, each scanned once for the characters outside their lives.
+  Relationships: same page, or one end trashed or gone (both gone: none). Keys are ids only.
 - An empty `bridge.set` hides older notes from other devices.
 - `import.files` never changes an existing page: new ids (same order as the old ones), top
   pages last under the parent (manuscript) or at the top level, templates for kinds the vault
@@ -104,5 +111,6 @@ export, import into an empty vault and export again give the same files but the 
 create/move/trash/restore sequences (acyclic, sibling order, binder complete); `demo.rs`
 snapshots the demo binder with insta; `perf.rs` is ignored: run
 `cargo test -p wa-workspace --release --locked -- --ignored --nocapture`
-(1,000 pages: `page.get` about 30 µs, a hub with 999 backlinks about 6 ms).
+(1,000 pages: `page.get` about 30 µs, a hub with 999 backlinks about 6 ms);
+`continuity_perf.rs`: 150,000 words, 750 after-death findings, about 16 ms in release.
 Snapshot changes: `INSTA_UPDATE=always cargo test -p wa-workspace --all-features --locked`, then review the diff.
