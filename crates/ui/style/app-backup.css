@@ -1,5 +1,9 @@
-/* The plain-text backup dialog (crates/ui/src/screens/settings/backup.rs). Linked by
-   index.html. */
+/* The plain-text backup dialog (crates/ui/src/screens/settings/backup.rs) and the warning
+   dialogs that reuse its look (settings/device.rs). Linked by index.html. */
+
+.wa-btn--danger {
+  color: var(--md-sys-color-error);
+}
 
 .wa-backup__warning {
   display: flex;

@@ -109,7 +109,8 @@ pub fn answer(
     Some(reply)
 }
 
-const fn idle(remote: RemoteKind, last_success: Option<Timestamp>) -> SyncStatus {
+/// A quiet sync status for `remote`.
+pub const fn idle(remote: RemoteKind, last_success: Option<Timestamp>) -> SyncStatus {
     SyncStatus {
         remote,
         phase: SyncPhase::Idle,

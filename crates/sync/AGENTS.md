@@ -29,7 +29,7 @@ flowchart LR
 | `engine/steps.rs`, `engine/merge.rs` | Transfers; objects both sides hold |
 | `engine/header.rs`, `engine/shadow.rs` | `vault.json`, first and last; sync-tool conflict files |
 | `layout.rs` | Which paths sync (`DIRS`); mapping `*.sync-conflict-*` / `(conflicted copy)` names back |
-| `local.rs`, `state.rs` | Working-copy access; the persisted three-way base |
+| `local.rs`, `state.rs` | Working-copy access; the persisted three-way base; `SyncState::unsent` (files not sent yet) |
 | `remote.rs`, `error.rs` | `Remote`, `RemoteEntry`, `Expect`; `SyncError` (alias `RemoteError`, names files, never their folders) |
 | `versioned.rs` | `Versioned`, `FORMAT_DIR`: the place seen through this format's folder `v2/`; `other_folder`/`other_header`: the one rule for other formats |
 | `folder.rs`, `memory.rs` | Folder remote (SHA-256 revisions); in-memory remote with `Fault` injection |

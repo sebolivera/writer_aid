@@ -1,9 +1,9 @@
-//! Vault lifecycle: create, unlock, recover, lock. Handled by the app shell.
+//! Vault lifecycle: create, unlock, recover, lock, forget on this device. Handled by the app shell.
 
 use serde::{Deserialize, Serialize};
 
 use crate::Call;
-use crate::sync::SyncStatus;
+use crate::sync::{RemoteKind, SyncStatus};
 
 /// Where the session stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -91,4 +91,43 @@ pub struct LockVault;
 impl Call for LockVault {
     const NAME: &'static str = "vault.lock";
     type Reply = ();
+}
+
+/// Asks what forgetting the vault on this device would leave behind ([`ForgetVault`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CheckForget;
+
+/// What this device holds that its sync place does not.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ForgetCheck {
+    /// Where the vault syncs; `None` means this device holds the only copy.
+    pub remote: RemoteKind,
+    /// Vault files changed here and not sent yet (with versions set aside).
+    pub unsynced: u32,
+}
+
+impl Call for CheckForget {
+    const NAME: &'static str = "vault.forget_check";
+    type Reply = ForgetCheck;
+}
+
+/// The word the writer types to confirm [`ForgetVault`].
+pub const FORGET_WORD: &str = "forget";
+
+/// Removes this device's copy of the vault and its local settings; answers the new session.
+///
+/// Local settings are the sync place, sign-in, preferences and device identity. The sync
+/// place itself is never touched. Refused as `Invalid` unless `confirm` is
+/// [`FORGET_WORD`], or while changes wait to sync and `lose_unsynced` is false.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ForgetVault {
+    /// What the writer typed.
+    pub confirm: String,
+    /// The writer accepted losing changes not synced yet.
+    pub lose_unsynced: bool,
+}
+
+impl Call for ForgetVault {
+    const NAME: &'static str = "vault.forget";
+    type Reply = SessionStatus;
 }

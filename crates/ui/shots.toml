@@ -4,6 +4,7 @@
 # `?join=code` waits for the Dropbox code. `?join=lost` starts unlocked with Dropbox needing a
 # new sign-in, `?join=paused` with sync stopped at an empty location (`?join=gone`: during a join).
 # `/settings?backup=export|import` opens the plain-text backup dialog.
+# `/settings?forget` opens "Forget this vault on this device"; `?forget=unsynced` with 3 changes waiting.
 # `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
 # `?sprint=running` shows a writing sprint 312 words in, `?sprint=over` its closing snackbar.
 # `?lens` opens the page with the edit lens on; `/page/demo:fr_essai` is a short French note.
@@ -194,6 +195,30 @@ name = "backup-import-dark-desktop"
 route = "/settings?backup=import"
 theme = "dark"
 viewport = "desktop"
+
+[[shot]]
+name = "forget-light-desktop"
+route = "/settings?forget=unsynced"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "forget-dark-desktop"
+route = "/settings?forget"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "forget-light-phone"
+route = "/settings?forget"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "forget-dark-phone"
+route = "/settings?forget=unsynced"
+theme = "dark"
+viewport = "phone"
 
 [[shot]]
 name = "unlock-light-desktop"

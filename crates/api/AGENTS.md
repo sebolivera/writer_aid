@@ -21,7 +21,7 @@ sequenceDiagram
 
 | File | Calls | Handled by |
 |---|---|---|
-| `session.rs` | `session.status`, `vault.create/unlock/recover/lock` | app |
+| `session.rs` | `session.status`, `vault.create/unlock/recover/lock`, `vault.forget_check/forget` (this device only; typed `FORGET_WORD`) | app |
 | `pages.rs` | `binder.tree`, `wiki.list`, `page.get/refresh/create/save_text/save_details`; saves carry `base`, the exact value the writer saw; `page.refresh` is not activity | workspace |
 | `organize.rs` | `page.move/trash/restore/purge`, `pages.titles` | workspace |
 | `find.rs` | `search.titles`, `search.text`, `loose_ends.list` | workspace |

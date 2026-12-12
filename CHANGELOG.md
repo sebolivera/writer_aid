@@ -46,6 +46,10 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - Right-click (or long press) on a link in the editor offers **Open link** and **Copy link**
   instead of the WebView's items, which did nothing. `[[links]]` open their page; web and mail
   links open in the browser or mail app (never `file:` or `javascript:` ones).
+- A device can now let go of a vault: Settings → This device → **Forget this vault on this
+  device** removes its copy and settings after you type "forget", warns first about changes
+  that have not synced (or that it holds the only copy), and leaves the sync place alone.
+  A restart then shows the welcome screen.
 
 ### Data safety
 

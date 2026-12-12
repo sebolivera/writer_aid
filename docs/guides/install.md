@@ -121,6 +121,10 @@ under "I already write on another device", choose **Join my existing vault**, ne
   [go back on the desktop](releases.md#go-back-on-the-desktop); on a phone, read
   [go back on the phone](releases.md#go-back-on-the-phone) first, because it means
   uninstalling. Never tick "delete application data" when uninstalling.
+- **Leave a device**: Settings → This device → **Forget this vault on this device**
+  removes this device's copy and settings; the vault stays in Dropbox or your folder.
+  Uninstalling alone keeps the vault on a computer (Linux keeps
+  `~/.local/share/dev.writeraid.app`); a phone deletes it, and nothing is backed up.
 
 ## 9. Help
 
