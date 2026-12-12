@@ -85,3 +85,5 @@ Passphrase and recovery-word fields use `autocomplete="off"`; keys, codes and pa
 - `base.css` zeroes margins; `app-shell.css` re-centers modal dialogs. Dialogs, sheets and menus
   register with `app.overlays`, so Escape and the Android back button close them.
 - Never log or toast the writer's text, titles or passphrases.
+- A component's own `on:click` must not unmount it when callers add `on:click` too: a real
+  click runs reactive work between listeners, so theirs never ran (menus close from `.wa-menu`).

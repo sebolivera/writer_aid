@@ -36,6 +36,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - A newer vault format in the sync place is no longer missed when Dropbox refuses to
   describe its `vault.json` (for example `restricted_content`) or a synced folder cannot be
   looked into: only a genuine "not found" means no other format is there (WB-22).
+- Menu items such as **Snapshot now**, **Freeze draft…**, **Focus mode** and **Move to
+  trash** work again: the menu closed itself before the action ran.
 
 ### Data safety
 
