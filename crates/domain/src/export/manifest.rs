@@ -53,6 +53,9 @@ pub struct ExportManifest {
     /// How many snapshot files it holds.
     #[serde(default)]
     pub snapshots: u32,
+    /// How many reading marks its marks file holds; left out when none (added in 0.5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marks: Option<u32>,
     /// A line for whoever opens the folder.
     #[serde(default)]
     pub note: String,

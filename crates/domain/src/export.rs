@@ -12,26 +12,31 @@
 //! - trashed pages, and pages under a trashed page, are left out.
 //!
 //! [`export_backup`] adds, for the pages its scope covers, each snapshot as
-//! `<page folder>/<page name>.snapshots/NN label.md`, and the manifest [`MANIFEST_FILE`].
+//! `<page folder>/<page name>.snapshots/NN label.md`, and the manifest [`MANIFEST_FILE`];
+//! [`export_backup_marked`] also their reading marks, in [`MARKS_FILE`].
 
 mod compile;
 mod data;
 mod front;
 mod manifest;
+mod marks;
 mod paths;
 mod snapshots;
 mod tree;
 mod yaml;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub use self::compile::compile_manuscript;
 pub(crate) use self::data::{CALENDAR, KEY as DATA_KEY, PageData, STORY_DATE, SnapshotData};
 pub(crate) use self::front::clean as link_text;
 pub(crate) use self::manifest::FORMAT_KEY;
 pub use self::manifest::{EXPORT_FORMAT, ExportManifest, ExportScope, MANIFEST_FILE};
+pub(crate) use self::marks::read as read_marks;
+pub use self::marks::{BackupMark, MARKS_FILE};
 pub(crate) use self::snapshots::OF_KEY as SNAPSHOT_OF_KEY;
 use crate::ids::{PageId, SnapshotId};
+use crate::mark::Mark;
 use crate::page::{Extra, Page};
 use crate::snapshot::Snapshot;
 use crate::time::Timestamp;
@@ -67,7 +72,7 @@ pub struct BackupOptions<'a> {
 /// are kept as written. Values are JSON, which YAML reads the same way.
 pub fn export_markdown(pages: &BTreeMap<PageId, Page>) -> Vec<ExportFile> {
     let none = BTreeMap::new();
-    let mut files = build(pages, &none, &ExportScope::Vault);
+    let (mut files, _exported) = build(pages, &none, &ExportScope::Vault);
     files.sort_by(|left, right| left.path.cmp(&right.path));
     files
 }
@@ -79,7 +84,17 @@ pub fn export_backup(
     snapshots: &BTreeMap<SnapshotId, Snapshot>,
     options: BackupOptions<'_>,
 ) -> Vec<ExportFile> {
-    let mut files = build(pages, snapshots, options.scope);
+    export_backup_marked(pages, snapshots, &[], options)
+}
+
+/// [`export_backup`] with the `marks` (live ones, open or done) of the pages it covers.
+pub fn export_backup_marked(
+    pages: &BTreeMap<PageId, Page>,
+    snapshots: &BTreeMap<SnapshotId, Snapshot>,
+    marks: &[&Mark],
+    options: BackupOptions<'_>,
+) -> Vec<ExportFile> {
+    let (mut files, exported) = build(pages, snapshots, options.scope);
     let snapshot_files = files
         .iter()
         .filter(|file| file.content.contains(SNAPSHOT_MARK))
@@ -92,9 +107,15 @@ pub fn export_backup(
         scope: options.scope.clone(),
         pages: count(files.len() - snapshot_files),
         snapshots: count(snapshot_files),
+        marks: None,
         note: manifest::NOTE.to_owned(),
         extra: Extra::new(),
     };
+    let mut manifest = manifest;
+    if let Some((file, marked)) = marks::render(marks.iter().copied(), &exported) {
+        manifest.marks = Some(count(marked));
+        files.push(file);
+    }
     let text = serde_json::to_string_pretty(&manifest).unwrap_or_default();
     files.push(ExportFile {
         path: MANIFEST_FILE.to_owned(),
@@ -107,12 +128,12 @@ pub fn export_backup(
 /// The line that marks a snapshot file's front matter.
 const SNAPSHOT_MARK: &str = "\nsnapshot-of: ";
 
-/// Page files of `scope`, then snapshot files of those pages.
+/// Page files of `scope`, then snapshot files of those pages; and the pages written.
 fn build(
     pages: &BTreeMap<PageId, Page>,
     snapshots: &BTreeMap<SnapshotId, Snapshot>,
     scope: &ExportScope,
-) -> Vec<ExportFile> {
+) -> (Vec<ExportFile>, BTreeSet<PageId>) {
     let vault = tree::Vault::scoped(pages, scope);
     let places = paths::assign(&vault);
     let links = front::Links::new(pages, &places);
@@ -128,5 +149,5 @@ fn build(
         })
         .collect();
     files.extend(snapshots::render(snapshots, &places, &links));
-    files
+    (files, places.keys().copied().collect())
 }

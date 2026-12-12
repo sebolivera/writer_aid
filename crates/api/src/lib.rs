@@ -64,7 +64,8 @@ pub use session::{
     LockVault, RecoverVault, SessionState, SessionStatus, UnlockVault,
 };
 pub use settings::{
-    EditorFont, EditorPrefs, GetSettings, LensLanguage, SetSettings, Settings, Theme, Typography,
+    EditorFont, EditorPrefs, GetSettings, LayoutPrefs, LensLanguage, MarksInEditor, SetSettings,
+    Settings, Theme, Typography,
 };
 pub use share::{SharedReport, TakeShared};
 pub use story::{

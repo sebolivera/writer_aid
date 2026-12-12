@@ -26,6 +26,10 @@ page shows how the pieces fit.
   (`page.rs`), sent as `lens` in the editor config; its language is
   `EditorPrefs.lens_language` (Settings → Writing). Demo: `?lens`; `/page/demo:fr_essai` is
   a French note.
+- Reading marks in the editor (`page/highlights.rs`): `mark.page` after each load or newer
+  version, once saves settle, sent only if the editor still holds the stored text; the page
+  menu's "Reading marks" toggles `EditorPrefs.marks` (per device). Kind inks and line styles
+  are shared with `/read` (`style/app-read.css`, `editor/src/readmarks.ts`).
 - `?at=<byte offset>` places the cursor (`setCursor`) on open, and again when only `?at`
   changes on the same page.
 - The thumb bar (`.wa-thumbbar.wa-page-thumbs`) shows while the editor has focus on compact
@@ -44,6 +48,8 @@ page shows how the pieces fit.
 - Details: `details/when.rs` (+ `when/moment.rs`) picks a story date through the calendar
   (day, month, year selects, or a day number; time of day with suggestions);
   `details/lens.rs` shows the scenes before and after it and ages of linked characters.
+- Wide windows show the details in the inspector (`InspectorPane`), whose top bar folds it to
+  a strip (`layout/fold.rs`, Ctrl/Cmd+Shift+D); phones keep the bottom sheet.
 - `page/changes.rs` counters tell the binder, wiki, snapshot and relationship lists to reload.
 - Styles: `style/app-writing.css` (imports `app-writing-*.css`), linked by `index.html`.
 

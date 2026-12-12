@@ -1,5 +1,5 @@
 //! The page's overflow menu: read, snapshot now, freeze the draft, writing sprint, focus mode,
-//! typewriter scrolling, edit lens, stop for today, move to trash.
+//! typewriter scrolling, edit lens, reading marks, stop for today, move to trash.
 
 pub mod freeze;
 pub mod stop;
@@ -11,7 +11,7 @@ use leptos::prelude::{
 use leptos::task::spawn_local;
 use leptos_router::NavigateOptions;
 use leptos_router::hooks::use_navigate;
-use wa_api::{RestorePage, TrashPage};
+use wa_api::{MarksInEditor, RestorePage, TrashPage};
 use wa_domain::{Behavior, PageId};
 
 use self::freeze::FreezeDialog;
@@ -75,8 +75,8 @@ pub fn PageMenu(
     }
 }
 
-/// Focus mode (only the text, dimmed around the current paragraph), typewriter scrolling and
-/// the edit lens (Ctrl+Shift+E).
+/// Focus mode (only the text, dimmed around the current paragraph), typewriter scrolling,
+/// the edit lens (Ctrl+Shift+E) and the reading marks on the text.
 #[component]
 fn ModeItems() -> impl IntoView {
     let app = use_app();
@@ -111,7 +111,24 @@ fn ModeItems() -> impl IntoView {
             />
         }
     };
-    view! { {focus} {typewriter} {lens} }
+    let marks = move || {
+        let on = app
+            .settings
+            .with(|s| s.editor.marks == MarksInEditor::Shown);
+        let next = if on {
+            MarksInEditor::Hidden
+        } else {
+            MarksInEditor::Shown
+        };
+        view! {
+            <MenuItem
+                icon=if on { "check" } else { "bookmark" }
+                label="Reading marks"
+                on:click=move |_| app.edit_settings(|settings| settings.editor.marks = next)
+            />
+        }
+    };
+    view! { {focus} {typewriter} {lens} {marks} }
 }
 
 /// Saves, then opens the reading view at this page (and what lies under it).

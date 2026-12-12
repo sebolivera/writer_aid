@@ -12,6 +12,9 @@
     Bodies are written as stored (no newline added). Snapshots go to
     `<page folder>/<page name>.snapshots/NN label.md`. A manifest `writer-aid-export.json`
     holds `"writer-aid-export": 1`, the app version, the date, the scope and the counts.
+  - Reading marks ([ADR 0019](0019-reading-marks.md), added in 0.5): live marks of the
+    exported pages go to `writer-aid-marks.json` beside the manifest, which counts them in
+    `marks`; no marks, no file. Readers before 0.5 pass over it (not Markdown).
   - Scopes: the whole vault, a page with everything under it, or chosen pages. Trashed pages
     are never exported. Body links to pages left out become plain text, as before.
   - Import never changes or deletes anything: every page gets a new id (drawn in the same

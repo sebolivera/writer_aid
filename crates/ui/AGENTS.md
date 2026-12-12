@@ -12,6 +12,7 @@ Leptos 0.8 (CSR) compiled to wasm by Trunk. Talks only through `wa-api` calls: t
 | `state.rs` + `state/` | `AppState` (`use_app()`): session, settings, sync, titles, toasts, `sprint`…; `Linking` (`use_linking()`), `Attempt`, `BackHook`; `app_key` the shared Dropbox app |
 | `shared.rs` | `SharedText` (inside the router): `share.take` at start, on return to the screen and after unlock; snackbar, Inbox refresh, `/capture` for the shortcut; `Held` count for the lock screen |
 | `layout.rs` + `places.rs`, `nav.rs` | Adaptive shell: rail, list pane, `Outlet`, inspector, bottom bar, FAB |
+| `layout/panes.rs`, `fold.rs` | Wide windows: drag handles (`Splitter`) on the list and Details edges, folding Details (`FoldButton`, strip, Ctrl+Shift+D); `Settings.layout` per device |
 | `components/` | One component per file, re-exported by `components.rs`; all shown at `/gallery` |
 | `screens/` | One module per route; writing and tool screens in [SCREENS.md](SCREENS.md) |
 | `theme.rs`, `platform.rs`, `clock.rs`, `start.rs` | `data-theme`, keyboard, `focus` (focus and scrolling), window class, time, `?theme=` |
@@ -25,7 +26,9 @@ Leptos 0.8 (CSR) compiled to wasm by Trunk. Talks only through `wa-api` calls: t
   on `/page/:id`, by the kind of `app.current_page` (the page screen sets it). Phones show the
   pane at `/binder` and `/wiki`; the main views there (`BinderScreen`, `WikiScreen`) are for
   wide windows. `use_shell()` gives `list`, `list_open`, `focus` (editor only), `place`.
-- Inspector (≥ 1024 px): call `use_inspector(|| view! { … }.into_any())` in a screen.
+- Inspector (≥ 1024 px): call `use_inspector(|| view! { … }.into_any())` in a screen; put
+  `layout::fold::FoldButton` in its top bar. `Shell.sizes` holds the live pane widths and the
+  folded state (`style/app-panes.css` caps them at 34vw); phones never see handles or strip.
 - Phones reach Inbox, Settings and Lock from the Desk top bar; keep those actions.
 - Editor: set `app.before_lock` to a save while a page is open (`lock_now` awaits it);
   `app.dark()` for its theme; CSS vars `--wa-editor-font` / `--wa-editor-size` on `<html>`.
@@ -64,7 +67,7 @@ Passphrase and recovery-word fields use `autocomplete="off"`; keys, codes and pa
 ## Demo, build, screenshots
 
 - `cargo xtask demo` (port 8080) or `cargo xtask shots [--only NAME]` (list in `shots.toml`).
-  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?dropbox=builtin`, `?sprint=running|over`, `?fingerprint[=on]` (fingerprint unlock offered, or on), `?shared` (shared text held while locked), `?lens` (edit lens on a page), `?details` (a page's details sheet), `/settings?forget[=unsynced]` (forget dialog), `?theme=light|dark`; any passphrase unlocks;
+  Demo starts unlocked; `?locked`, `?novault`, `?join=form|empty|code|cut|gone|found|lost|paused`, `?others`, `?failed`, `?dropbox=builtin`, `?sprint=running|over`, `?fingerprint[=on]` (fingerprint unlock offered, or on), `?shared` (shared text held while locked), `?lens` (edit lens on a page), `?details` (a page's details sheet), `?folded` (Details folded), `?panes=wide` (wider list and Details), `/settings?forget[=unsynced]` (forget dialog), `?theme=light|dark`; any passphrase unlocks;
   sync is a fake Dropbox "synced 2 minutes ago"; `export.to_folder` and `import.from_folder` are
   Unsupported; `/settings?backup=export|import` opens the backup dialog (`settings/backup.rs`,
   also opened from the binder row menu; hidden on Android).
