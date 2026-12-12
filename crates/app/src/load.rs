@@ -5,7 +5,7 @@
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use wa_domain::{DeviceState, Id, PageRecord, RelationRecord, SnapshotRecord};
+use wa_domain::{DeviceState, Id, MarkRecord, PageRecord, RelationRecord, SnapshotRecord};
 use wa_sync::content_hash;
 use wa_sync::lineage::{KEY, Lineage};
 use wa_vault::{ObjectKind, Vault};
@@ -160,19 +160,7 @@ pub(crate) fn load_all(vault: &Vault) -> Result<All, AppError> {
             fits
         },
     )?;
-    each(
-        vault,
-        ObjectKind::Device,
-        &mut read,
-        |device: DeviceState, id| {
-            let fits = device.device.as_bytes() == id;
-            if fits {
-                loaded.devices.push(device);
-            }
-            fits
-        },
-    )?;
-    relations(vault, &mut read, &mut loaded)?;
+    load_owned(vault, &mut loaded, &mut read)?;
     Ok(All {
         loaded,
         lineages: read.lineages,
@@ -180,20 +168,34 @@ pub(crate) fn load_all(vault: &Vault) -> Result<All, AppError> {
     })
 }
 
-/// Reads every relationship file; markers are left out (ADR 0018).
-fn relations(vault: &Vault, read: &mut Progress, loaded: &mut Loaded) -> Result<(), AppError> {
+/// Reads the device states, the relationships (markers left out, ADR 0018) and the marks.
+fn load_owned(vault: &Vault, loaded: &mut Loaded, read: &mut Progress) -> Result<(), AppError> {
+    each(vault, ObjectKind::Device, read, |it: DeviceState, id| {
+        let fits = it.device.as_bytes() == id;
+        if fits {
+            loaded.devices.push(it);
+        }
+        fits
+    })?;
     each(
         vault,
         ObjectKind::Relation,
         read,
-        |record: RelationRecord, id| {
-            let fits = record.id().as_bytes() == id;
-            if let (true, RelationRecord::Live(relation)) = (fits, record) {
+        |it: RelationRecord, id| {
+            let fits = it.id().as_bytes() == id;
+            if let (true, RelationRecord::Live(relation)) = (fits, it) {
                 loaded.relations.push(*relation);
             }
             fits
         },
-    )
+    )?;
+    each(vault, ObjectKind::Mark, read, |it: MarkRecord, id| {
+        let fits = it.id().as_bytes() == id;
+        if fits {
+            loaded.marks.push(it);
+        }
+        fits
+    })
 }
 
 /// What [`each`] collects beside the records.

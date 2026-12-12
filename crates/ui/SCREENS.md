@@ -10,6 +10,8 @@ page shows how the pieces fit.
 | `/page/:id` | `screens/page.rs` | Top bar (`bar`), sheet (`sheet/`), editor, details (`details/`), thumb bar (`thumbs`) |
 | list pane, `/binder` | `screens/binder.rs` | `BinderPane` tree (`tree`, `row`, `menu/`, `actions`); `BinderScreen` outline on wide windows |
 | list pane, `/wiki` | `screens/wiki.rs` | `WikiPane` by kind; `WikiScreen` card grid (`cards`) on wide windows |
+| `/read?from=<id>`, `/read` | `screens/read.rs` | Reading view: `text` (pieces tied to body bytes), `pager` (CSS columns, page per session), `select` (DOM selection → byte range), `dialog`; demo `&mark` opens the dialog |
+| `/marks` | `screens/marks.rs` | Revision queue: filters by kind, chapter, open/done; a row opens `/page/:id?at=` |
 | `/wiki/names` | `screens/wiki/names.rs` | Name harvester (`names.harvest`): rows (`row`) with examples, Create page (kind chips), Ignore |
 
 - `page/session.rs` (`PageState`) holds the loaded page and its edited metadata; `open` flushes

@@ -1,4 +1,4 @@
-//! The actions of one binder row: new pages, moves, status, plain-text backup, trash.
+//! The actions of one binder row: read from here, new pages, moves, status, plain-text backup, trash.
 //!
 //! The menu sits next to its button and opens upward near the bottom of the window; Escape,
 //! a tap outside and the Android back button close it.
@@ -130,8 +130,18 @@ fn Body(
     let created = creations(app, &row, menu, go);
     let moved = moves(app, &row, menu);
     let saved = backups(&row, menu, backup);
+    let read_id = row.page.id;
+    let read = move |_| {
+        close();
+        go.with_value(|go| go(&format!("/read?from={read_id}")));
+    };
     view! {
         <div class="wa-menu wa-binder-menu" role="menu" aria-label="Page actions" style=style node_ref=node on:keydown=keys>
+            <button type="button" role="menuitem" class="wa-menu__item" on:click=read>
+                <Icon name="visibility" />
+                "Read from here"
+            </button>
+            <hr class="wa-menu__divider" />
             {created}
             <hr class="wa-menu__divider" />
             {moved}

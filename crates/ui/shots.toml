@@ -7,7 +7,8 @@
 # `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
 # `?sprint=running` shows a writing sprint 312 words in, `?sprint=over` its closing snackbar.
 # `?lens` opens the page with the edit lens on; `/page/demo:fr_essai` is a short French note.
-# `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`.
+# `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`, and
+# `04gevj4wy51zrem2mxz5zj5r6v` is chapter 1 (`ch1`). `/read?…&mark` opens the mark dialog.
 
 # `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`; the demo
 # also opens `/page/demo:<key>`. `?details` opens the details sheet on phones.
@@ -781,6 +782,78 @@ name = "sprint-over-dark-desktop"
 route = "/page/1pj6se48sc43j6kvzvt5g08jrt?sprint=over"
 theme = "dark"
 viewport = "desktop"
+
+[[shot]]
+name = "read-light-desktop"
+route = "/read?from=04gevj4wy51zrem2mxz5zj5r6v"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "read-light-phone"
+route = "/read?from=04gevj4wy51zrem2mxz5zj5r6v"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "read-dark-desktop"
+route = "/read?from=04gevj4wy51zrem2mxz5zj5r6v"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "read-dark-phone"
+route = "/read?from=04gevj4wy51zrem2mxz5zj5r6v"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "markdialog-light-desktop"
+route = "/read?from=04gevj4wy51zrem2mxz5zj5r6v&mark"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "markdialog-light-phone"
+route = "/read?from=04gevj4wy51zrem2mxz5zj5r6v&mark"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "markdialog-dark-desktop"
+route = "/read?from=04gevj4wy51zrem2mxz5zj5r6v&mark"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "markdialog-dark-phone"
+route = "/read?from=04gevj4wy51zrem2mxz5zj5r6v&mark"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "marks-light-desktop"
+route = "/marks"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "marks-light-phone"
+route = "/marks"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "marks-dark-desktop"
+route = "/marks"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "marks-dark-phone"
+route = "/marks"
+theme = "dark"
+viewport = "phone"
 
 [[shot]]
 name = "lens-light-phone"

@@ -16,6 +16,8 @@ mod find;
 mod history;
 mod hooks;
 mod inbox;
+mod marks;
+mod marks_purge;
 mod mentions;
 mod mentions_perf;
 mod organize;

@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use wa_domain::{DeviceState, Id, Page, PageRecord, Snapshot, SnapshotTombstone};
+use wa_domain::{DeviceState, Id, MarkRecord, Page, PageRecord, Snapshot, SnapshotTombstone};
 use wa_sync::lineage::Lineage;
 use wa_vault::{ObjectKind, Vault};
 use wa_workspace::Store as _;
@@ -96,8 +96,9 @@ fn story_time(all: &mut Vec<Value>) {
 }
 
 /// Fills a new vault: the pages, a snapshot, a snapshot of the purged page 12 replaced by
-/// its marker (from `format-2-b`), a device, relationships (from `format-2-d`), a conflict
-/// copy and a page written by three sessions, so its stamp names three chains.
+/// its marker (from `format-2-b`), a device, relationships (from `format-2-d`), marks
+/// (from `format-2-e`), a conflict copy and a page written by three sessions, so its stamp
+/// names three chains.
 pub(super) fn fill(vault: &Arc<Vault>) {
     let mut store = VaultStore::new(Arc::clone(vault), 0);
     for record in pages() {
@@ -111,6 +112,7 @@ pub(super) fn fill(vault: &Arc<Vault>) {
     let snapshot: Snapshot = serde_json::from_value(snapshot).unwrap();
     store.put_snapshot(&snapshot).unwrap();
     gone_snapshot(&mut store);
+    marks(&mut store);
     let device = json!({"device": id(14), "name": "Test device", "days": {"20783": 12},
         "bridge": {"text": "Next.", "written": 7, "page": id(1), "later": 7},
         "last_open": {"page": id(1), "cursor": 3, "at": 8, "later": 8}, "later": 9});
@@ -131,6 +133,33 @@ fn gone_snapshot(store: &mut VaultStore) {
     let gone = json!({"id": id(18), "page": id(12), "deleted": 5, "later": 10});
     let gone: SnapshotTombstone = serde_json::from_value(gone).unwrap();
     store.put_snapshot_tombstone(&gone).unwrap();
+}
+
+/// Reading marks (ADR 0019): an open one, a done one with keys this version does not
+/// know, one deleted after it was edited, so its marker is built on it, and a kept version.
+fn marks(store: &mut VaultStore) {
+    let anchor = json!({"quote": "Synthetic text", "prefix": "", "suffix": " 1: é",
+        "offset": 0, "later": 11});
+    let open = json!({"state": "live", "id": id(19), "page": id(1), "kind": "fix",
+        "note": "A synthetic note.", "anchor": anchor, "created": 9, "updated": 9});
+    let mut done = open.clone();
+    done["id"] = json!(id(20));
+    done["kind"] = json!("good");
+    done["done"] = json!(10);
+    done["later"] = json!({"deep": [1]});
+    let mut deleted = open.clone();
+    deleted["id"] = json!(id(21));
+    deleted["kind"] = json!("check");
+    let gone = json!({"state": "gone", "id": id(21), "page": id(1), "deleted": 11,
+        "later": 12});
+    let mut kept = open.clone();
+    kept["id"] = json!(id(22));
+    kept["note"] = json!("A version sync kept.");
+    kept["conflict"] = json!(true);
+    for record in [open, done, deleted, gone, kept] {
+        let record: MarkRecord = serde_json::from_value(record).unwrap();
+        store.put_mark(&record).unwrap();
+    }
 }
 
 /// Gives the stamp of page 1 a key this version does not know; every rewrite keeps it.

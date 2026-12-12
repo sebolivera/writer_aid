@@ -2,8 +2,8 @@
 
 use wa_api::ApiError;
 use wa_domain::{
-    DeviceState, Extra, Page, PageId, Relation, RelationId, RelationTombstone, Snapshot,
-    SnapshotTombstone, Timestamp, Tombstone,
+    DeviceState, Extra, Mark, MarkRecord, MarkTombstone, Page, PageId, Relation, RelationId,
+    RelationTombstone, Snapshot, SnapshotTombstone, Timestamp, Tombstone,
 };
 
 use crate::state::State;
@@ -46,6 +46,8 @@ impl Ctx<'_> {
         self.state.forget(id);
         self.state.tombstones.insert(id, tombstone);
         let _later = self.purge_snapshots(|page| page == id);
+        let now = self.now;
+        let _marks_later = self.purge_marks(|page| (page == id).then_some(now));
         let _also_later = self.purge_relations(|page| page == id);
         Ok(())
     }
@@ -125,6 +127,56 @@ impl Ctx<'_> {
             }
         }
         failed.map_or(Ok(written), |err| Err(err.into()))
+    }
+
+    /// Replaces every live mark on a page `purged_at` names a purge time for by its marker;
+    /// answers how many. Like [`Self::purge_snapshots`], a failed write skips only that mark.
+    /// Versions sync kept (`conflict`) are never swept, and a mark changed after the purge
+    /// becomes one: the writer sees it in the queue (ADR 0019).
+    pub(crate) fn purge_marks(
+        &mut self,
+        purged_at: impl Fn(PageId) -> Option<Timestamp>,
+    ) -> Result<usize, ApiError> {
+        let doomed: Vec<(Mark, Timestamp)> = self
+            .state
+            .marks
+            .values()
+            .filter_map(|record| match record {
+                MarkRecord::Live(mark) if !mark.conflict => {
+                    Some(((**mark).clone(), purged_at(mark.page)?))
+                },
+                MarkRecord::Live(_) | MarkRecord::Gone(_) => None,
+            })
+            .collect();
+        let (mut written, mut failed) = (0, None);
+        for (mark, purged) in doomed {
+            let swept = mark.updated <= purged;
+            let record = if swept {
+                MarkRecord::Gone(Box::new(MarkTombstone {
+                    id: mark.id,
+                    page: mark.page,
+                    deleted: self.now,
+                    extra: Extra::new(),
+                }))
+            } else {
+                MarkRecord::Live(Box::new(Mark {
+                    conflict: true,
+                    ..mark
+                }))
+            };
+            match self.put_mark(record) {
+                Ok(()) => written += usize::from(swept),
+                Err(err) => failed = failed.or(Some(err)),
+            }
+        }
+        failed.map_or(Ok(written), Err)
+    }
+
+    /// Saves a mark or its marker.
+    pub(crate) fn put_mark(&mut self, record: MarkRecord) -> Result<(), ApiError> {
+        self.store.put_mark(&record)?;
+        self.state.marks.insert(record.id(), record);
+        Ok(())
     }
 
     /// Saves a new snapshot.
