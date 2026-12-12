@@ -65,6 +65,22 @@ pub enum Markup {
     Shown,
 }
 
+/// Which bundled dictionaries check spelling. Kept per device, and so per vault: a device
+/// holds one vault, and forgetting it removes its settings.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Spelling {
+    /// No checking by Writer Aid (the system's own checker may still run).
+    Off,
+    /// American and British English.
+    #[default]
+    English,
+    /// French.
+    French,
+    /// English and French: a word is right in either.
+    Both,
+}
+
 /// How the editor looks and behaves.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EditorPrefs {
@@ -85,6 +101,13 @@ pub struct EditorPrefs {
     /// How Markdown markup shows. Missing in files written before 0.5: rendered.
     #[serde(default)]
     pub markup: Markup,
+    /// Spelling dictionaries. Missing in files written before 0.5: English.
+    #[serde(default)]
+    pub spelling: Spelling,
+    /// Words added to the dictionary on this device ("Add to dictionary"). They may be names
+    /// from the book, kept in this device's settings file.
+    #[serde(default)]
+    pub dictionary: Vec<String>,
 }
 
 impl Default for EditorPrefs {
@@ -97,6 +120,8 @@ impl Default for EditorPrefs {
             typography: Typography::English,
             lens_language: LensLanguage::Auto,
             markup: Markup::Rendered,
+            spelling: Spelling::English,
+            dictionary: Vec::new(),
         }
     }
 }
@@ -148,7 +173,7 @@ impl Call for SetSettings {
 
 #[cfg(test)]
 mod tests {
-    use super::{EditorPrefs, LensLanguage, Markup, Settings, Typography};
+    use super::{EditorPrefs, LensLanguage, Markup, Settings, Spelling, Typography};
 
     #[test]
     fn french_typography_round_trips() {
@@ -187,6 +212,12 @@ mod tests {
             Markup::Rendered,
             "rendered Markdown starts on"
         );
+        assert_eq!(
+            loaded.editor.spelling,
+            Spelling::English,
+            "English spelling"
+        );
+        assert!(loaded.editor.dictionary.is_empty(), "no added words");
         assert_eq!(
             loaded.editor.typography,
             Typography::French,

@@ -1,5 +1,6 @@
 import { field, parseObject } from "./json";
 import type { LensLanguage } from "./lens/analyze";
+import type { SpellLanguage } from "./spell/load";
 
 /** Editor appearance and behavior chosen by the app. */
 export interface Config {
@@ -14,6 +15,12 @@ export interface Config {
   lensLanguage: LensLanguage;
   /** Rendered Markdown: markup hidden except on the lines being edited. */
   rendered: boolean;
+  /** Spelling dictionaries: off, English, French or both. */
+  spelling: SpellLanguage;
+  /** Words the writer added to the dictionary on this device. */
+  spellWords: readonly string[];
+  /** Where the bundled dictionaries are served: an absolute path of the app, never a web address. */
+  dictionaries: string;
   placeholder: string;
   editContext: boolean;
 }
@@ -29,6 +36,9 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
   lens: false,
   lensLanguage: "auto",
   rendered: true,
+  spelling: "off",
+  spellWords: [],
+  dictionaries: "/assets/dict/",
   placeholder: "",
   editContext: true,
 };
@@ -49,6 +59,9 @@ export function parseConfig(json: string, base: Readonly<Config>): Config {
     lens: flag(field(raw, "lens"), base.lens),
     lensLanguage: oneOf(field(raw, "lensLanguage"), ["auto", "en", "fr"], base.lensLanguage),
     rendered: flag(field(raw, "rendered"), base.rendered),
+    spelling: oneOf(field(raw, "spelling"), ["off", "en", "fr", "both"], base.spelling),
+    spellWords: words(field(raw, "spellWords"), base.spellWords),
+    dictionaries: localPath(field(raw, "dictionaries"), base.dictionaries),
     placeholder: text(field(raw, "placeholder"), base.placeholder),
     editContext: flag(field(raw, "editContext"), base.editContext),
   };
@@ -64,6 +77,18 @@ function flag(value: unknown, fallback: boolean): boolean {
 
 function text(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
+}
+
+function words(value: unknown, fallback: readonly string[]): readonly string[] {
+  if (!Array.isArray(value)) {
+    return fallback;
+  }
+  return value.filter((word): word is string => typeof word === "string" && word !== "");
+}
+
+/** Only an absolute path on the app's own origin (`/…/`), so dictionaries never come from the web. */
+function localPath(value: unknown, fallback: string): string {
+  return typeof value === "string" && /^\/(?!\/)[^:?#]*\/$/.test(value) ? value : fallback;
 }
 
 function fontSize(value: unknown, fallback: number): number {

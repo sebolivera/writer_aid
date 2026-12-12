@@ -50,6 +50,8 @@ pub enum EditorEvent {
     CreateLink(String),
     /// The writer chose "Open link" on this web or mail address.
     OpenUrl(String),
+    /// The writer chose "Add to dictionary" on this word.
+    AddWord(String),
 }
 
 impl EditorEvent {
@@ -61,6 +63,7 @@ impl EditorEvent {
             "open-link" => Some(Self::OpenLink(data)),
             "create-link" => Some(Self::CreateLink(data)),
             "open-url" => Some(Self::OpenUrl(data)),
+            "add-word" => Some(Self::AddWord(data)),
             _ => None,
         }
     }
@@ -213,6 +216,11 @@ mod tests {
             parse("open-url", "https://example.org"),
             Some(EditorEvent::OpenUrl("https://example.org".to_owned())),
             "web link"
+        );
+        assert_eq!(
+            parse("add-word", "Iris"),
+            Some(EditorEvent::AddWord("Iris".to_owned())),
+            "dictionary"
         );
         assert_eq!(parse("blink", ""), None, "unknown");
     }

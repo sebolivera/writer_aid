@@ -1,4 +1,4 @@
-//! Settings (`/settings`): appearance, writing, security, sync, export, this device, about.
+//! Settings (`/settings`): appearance, writing, spelling, security, sync, export, this device, about.
 //!
 //! Each change shows at once and is saved with `settings.set` (device-only, never synced).
 //! The open-source licenses have their own screen, `/settings/licenses`.
@@ -12,6 +12,7 @@ pub mod folder;
 pub mod licenses;
 pub mod row;
 pub mod security;
+pub mod spelling;
 pub mod sync;
 pub mod writing;
 
@@ -29,6 +30,7 @@ pub fn SettingsScreen() -> impl IntoView {
             <div class="wa-settings">
                 <appearance::Appearance />
                 <writing::Writing />
+                <spelling::SpellingSection />
                 <security::Security />
                 <sync::SyncSection />
                 <export::Export />

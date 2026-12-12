@@ -21,7 +21,9 @@ loads it with a classic `<script>` before the wasm calls it. No logging anywhere
 
 Config: `{theme: "light"|"dark", font: "serif"|"sans"|"mono", fontSize: 10–48 px, focusMode,
 typewriter, typography: "en"|"fr"|"none", lens, lensLanguage: "auto"|"en"|"fr", rendered,
-placeholder, editContext}`; defaults light, serif, 19, off, off, en, off, auto, on, "", true. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
+spelling: "off"|"en"|"fr"|"both", spellWords: [string], dictionaries: "/path/", placeholder,
+editContext}`; defaults light, serif, 19, off, off, en, off, auto, on, off, [], "/assets/dict/",
+"", true. `dictionaries` must be a path on the app's own origin; anything else is ignored. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
 fallback) and rebuilds the view.
 
 ## Events: `onEvent(type, data)`
@@ -33,6 +35,7 @@ fallback) and rebuilds the view.
 | `open-link` | page id | tap or click on a pill |
 | `create-link` | title | writer picked `Create “…”`; `[[Title]]` is already inserted |
 | `open-url` | web or mail address | "Open link" in the link menu (right-click or long press on a link; also Copy link) |
+| `add-word` | the word as written | "Add to dictionary" on a misspelled word; already accepted in this editor |
 
 Before switching pages, save `getDoc(h)`, then call `setDoc`: a pending `change` is dropped,
 never sent for the wrong page. Thumb-bar buttons should `preventDefault()` on `pointerdown`
@@ -84,6 +87,13 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
   every line a selection touches. Never inside `[[links]]` or on rules. Decorations only
   ([ADR 0020](../docs/adr/0020-rendered-markdown.md)): each layer is its own plugin and claims
   its own replaced ranges, so mark layers (lens, spelling, reading marks) stack freely.
+- Spelling (`src/spell/`, [ADR 0021](../docs/adr/0021-offline-spelling.md)): bundled Hunspell
+  dictionaries (`en` = `en_US` + `en_GB`, `fr`) fetched from `dictionaries` on first use and
+  checked by our own Hunspell subset; wavy underline on the viewport ± 2000 characters, 300 ms
+  after typing, not on the word being typed. Skips `[[links]]`, code, URLs, HTML, words with
+  digits, single letters and `TK`. Right-click or long press: up to six suggestions, then
+  "Add to dictionary" (`menu.ts` draws the menu for links and words). While on, the
+  WebView's `spellcheck` is off; with `spelling: "off"` it is on, as before.
 - Colors come only from `--md-sys-color-*`, fonts from `--wa-font-*` (fallback: CSS system colors).
 
 ## Commands

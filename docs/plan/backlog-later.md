@@ -8,7 +8,6 @@
 | Standard manuscript DOCX | For submissions |
 | Watermarked beta-reader copies | Attribute leaks |
 | QR pairing | One-time key for an expiring encrypted blob, never the Dropbox token |
-| Spell checker | Offline only: bundled English and French dictionaries (check their licence against `deny.toml`), never a cloud service; text never leaves the device |
 | Collapsible Details panel | Details takes too much room; fold it to a thin strip, remembered per device |
 | Resizable panes | Drag the edges of the binder, editor and Details panes; sizes remembered per device |
 | Richer formatting | Text size within the text; a right-click menu with formatting shortcuts |
