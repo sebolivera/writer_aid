@@ -51,7 +51,7 @@ Rust everywhere, except one small TypeScript module wrapping the CodeMirror edit
 | Screenshots for review | `cargo xtask shots` |
 | Android debug APK / install | `cargo xtask android build` / `install` |
 | Android APK for real vaults / install | `cargo xtask android release --ks PATH` / `install-release` |
-| Release a version (then push the tag) | `cargo xtask bump X.Y.Z` — [releases](docs/guides/releases.md) |
+| Release a version (then open the PR) | `cargo xtask bump X.Y.Z` — [releases](docs/guides/releases.md) |
 
 ## Definition of done
 

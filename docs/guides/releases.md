@@ -6,8 +6,9 @@ ever cannot open your vault, you reinstall the version before it.
 ```mermaid
 flowchart LR
     C["CHANGELOG: entries under Unreleased"] --> B["cargo xtask bump X.Y.Z"]
-    B --> P["git push --atomic origin main vX.Y.Z"]
-    P --> W["Release workflow"]
+    B --> P["Pull request chore(release): vX.Y.Z"]
+    P --> M["Merge: tag-release.yml tags vX.Y.Z"]
+    M --> W["Release workflow, after your OK"]
     W --> D["Linux, Windows, macOS packages"]
     W --> A["APK, signed with your key"]
     D & A --> R["GitHub release + SHA256SUMS + attestations"]
@@ -39,14 +40,22 @@ paid certificate yet (WX-05), so each system warns once at the first start.
 ## Make a release
 
 1. List what changed under `## Unreleased` in `CHANGELOG.md` (lines starting with `- `).
-2. `cargo xtask bump 0.2.0`: sets the version in `Cargo.toml`, `Cargo.lock` and
-   `tauri.conf.json`, moves the changelog entries under `## 0.2.0 — <today>`, commits and tags.
-3. `git push --atomic origin main v0.2.0` (the one direct push to `main`: the repository
-   admin bypasses the `main` ruleset, see [GitHub settings](github-settings.md)). The workflow checks that the tag, versions and
-   changelog agree, builds, signs, and publishes the release with the changelog section as notes.
+2. From an up-to-date `main`: `cargo xtask bump 0.5.0`. It makes the branch `release/v0.5.0`,
+   sets the version in `Cargo.toml`, `Cargo.lock` and `tauri.conf.json`, moves the changelog
+   entries under `## 0.5.0 — <today>` and commits `chore(release): v0.5.0`.
+3. `git push -u origin release/v0.5.0`, then open the pull request on GitHub. Keep the title
+   exactly `chore(release): v0.5.0`.
+4. Merge it once the checks are green. `tag-release.yml` checks that the title and versions
+   agree, tags the merged commit `v0.5.0` and starts the release workflow.
+5. Actions → **Release** → *Review deployments* → approve. The workflow checks the tag,
+   versions and changelog again, builds, signs, and publishes the release with the changelog
+   section as notes.
 
+Never push a `v*` tag by hand before the release PR is merged: the tag would point at the
+old version and the release would refuse it.
 A failed release: fix the cause, then release the next patch version; a tag is never moved.
-`v0.1.0` (the first trialled build) has no release: `v0.1.1` is the same app.
+`v0.1.0` (the first trialled build) has no release: `v0.1.1` is the same app. `v0.4.0` was
+pushed before its bump and has no release either: `v0.4.1` is the first 0.4.
 
 ## One-time setup (GitHub)
 

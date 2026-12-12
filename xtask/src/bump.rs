@@ -1,5 +1,6 @@
-//! `cargo xtask bump X.Y.Z`: sets the version everywhere, closes the changelog section,
-//! commits and tags. Pushing the tag starts the release workflow.
+//! `cargo xtask bump X.Y.Z`: on a new branch `release/vX.Y.Z`, sets the version everywhere,
+//! closes the changelog section and commits `chore(release): vX.Y.Z`. Merging that PR tags
+//! and releases (`.github/workflows/tag-release.yml`).
 
 use crate::dates::today_string;
 use crate::failure::Failure;
@@ -106,6 +107,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), Failure> {
         GATE,
         cargo(&["update", "--workspace", "--offline"]).current_dir(root()),
     )?;
+    git(&["switch", "--quiet", "--create", &format!("release/v{next}")])?;
     git(&["add", CARGO, "Cargo.lock", TAURI, CHANGELOG])?;
     git(&[
         "commit",
@@ -113,14 +115,10 @@ pub(crate) fn run(args: &[String]) -> Result<(), Failure> {
         "-m",
         &format!("chore(release): v{next}"),
     ])?;
-    git(&[
-        "tag",
-        "-a",
-        &format!("v{next}"),
-        "-m",
-        &format!("Writer Aid {next}"),
-    ])?;
-    say(&format!("✓ v{next} committed and tagged. Publish it with:"));
-    say(&format!("    git push --atomic origin main v{next}"));
+    say(&format!(
+        "✓ v{next} committed on branch release/v{next}. Publish it with:"
+    ));
+    say(&format!("    git push -u origin release/v{next}"));
+    say("then open the pull request and merge it once green: that tags and releases.");
     Ok(())
 }

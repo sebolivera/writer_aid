@@ -5,8 +5,10 @@
 # MSI), macOS universal (DMG, ad-hoc signed only). Windows and macOS are not yet signed with
 # a trusted certificate (WX-05). `package-check.yml` builds the same packages without a tag.
 #
-# Starts only on a tag pushed after `cargo xtask bump X.Y.Z`: the `release` environment
-# admits `v*` tags only, so the signing secrets never reach a branch run.
+# Starts on a `vX.Y.Z` tag: pushed by hand, or by `tag-release.yml` (merging the PR made by
+# `cargo xtask bump X.Y.Z`), which starts it with `workflow_dispatch` on the tag. A run
+# started on a branch fails the tag check, and the `release` environment admits `v*` tags
+# only, so the signing secrets never reach a branch run.
 #
 # Setup, once (Settings → Environments → `release`, deployment tags `v*` only):
 #   ANDROID_KEYSTORE_BASE64    base64 of the keystore the phone app was first installed with
@@ -18,6 +20,7 @@ name: Release
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
 
 permissions: {}
 
@@ -43,7 +46,7 @@ jobs:
     steps:
       - name: Tag shape
         run: |
-          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [ "$GITHUB_REF_TYPE" != tag ] || [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::not a release tag: $RELEASE_TAG"
             exit 1
           fi
