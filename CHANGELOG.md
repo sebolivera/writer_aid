@@ -6,6 +6,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-12
+
 ### Added
 
 - **Edit lens** (page menu or Ctrl+Shift+E; off, never edits): repeated and filter words, sentence-length bars, average and longest; English or French, guessed or set per device.
