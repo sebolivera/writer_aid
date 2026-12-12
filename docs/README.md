@@ -52,6 +52,7 @@ flowchart LR
 | [0015](adr/0015-plaintext-backup-format.md) | The plain-text backup is a stored format |
 | [0016](adr/0016-snapshot-tombstones.md) | Snapshot tombstones: a purge takes the page's snapshots |
 | [0018](adr/0018-relationship-records.md) | Relationships are records of their own |
+| [0020](adr/0020-passphrase-change-and-rekey.md) | Proposed: real passphrase change, lock other devices, re-key |
 
 ## Doc rules
 

@@ -1,0 +1,150 @@
+# ADR 0020: A real passphrase change: retired slots, locking other devices, re-key
+
+- **Status:** proposed (2026-12-12), WB-20. Design only. Owner's choice: A (slot removal)
+  **and** B (full re-key), with "lock other devices".
+## Today (v0.4.1)
+
+- No "change passphrase" screen exists. `change_passphrase` and `recover` write one new
+  slot; the vault key never changes. Sync replaces a header changed on one side; changed on
+  both, `merge_headers` keeps **every** slot. So an old slot survives: (1) on a device until
+  it syncs; (2) when two devices change or recover at once; (3) after a recovery on a device
+  with no sync base for `vault.json` (new, relinked): it counts as edited and is merged;
+  (4) when an old `vault.json` is put back on the remote: it is installed as "theirs".
+- **Always:** the old passphrase plus *any* old `vault.json` (Dropbox history, a backup, an
+  unsynced device) gives the vault key, so every file, past and future. The 24 words *are*
+  the key ([format](../architecture/vault-format.md#keys)): only a new key changes them.
+
+## Decision
+### 1. Format 3, in `v3/` (needed, per [ADR 0014](0014-vault-format-2.md))
+
+`Header` and `Keyslot` use `deny_unknown_fields`, so v0.4.1 calls any new key "damaged".
+A re-key rewrites every byte anyway. So: **format 3** = format 2's crypto with `v3` labels
+and magic `WAV3`, in `v3/` of every place and of the data folder. Each key generation is
+a vault of its own, with a fresh vault id: objects live in `v3/<vault id>/<kind>/<id>.wa`,
+and `v3/vault.json` names the current one. Builds keep reading format 2 (guide, §4).
+The header adds `retired` (ids of removed slots, id = first 16 bytes of SHA-256(nonce ‖
+wrapped key); grows only), `predecessor` (`vault_id`, `key_check` of the replaced key) and
+`previous_keys` (older vault keys wrapped under this one, to read a stale device's writes).
+
+### 2. Slot removal (A) that sync never resurrects
+
+- Change = add a new slot, retire every slot this device sees. Recovery does the same.
+- **Merge is a join:** slots = union − union of `retired`; `retired` = union. It is
+  commutative and idempotent, so two devices changing at once both keep their **new**
+  passphrase and the old one goes. Never "last change wins": it would lock a writer out.
+- The join is never empty (a slot is retired only by a change adding a newer one); an
+  empty result is refused, never written. **Rollback guard:** the engine never installs a
+  header lacking ids it knows; it sends the join back (fixes cases 3 and 4).
+- After a recovery that rebuilt the header, Settings may show "2 passphrases open this
+  vault" with **Keep only mine**.
+
+### 3. Devices and "Lock other devices" (works in format 2: additive keys)
+
+`DeviceState` (`devices/<id>.wa`, one writer per file) gains `build`, `last_sync`,
+`lock_request {epoch, purpose: lock|rekey, at}` and `lock_ack {epoch, by, at}`.
+
+- **Device list** (Settings → Devices): name, last seen, build, state (*this device*,
+  *active*, *locked on request*, *not answered*, *older app*: no `build`).
+- **Signal:** a device writes `lock_request` with epoch = highest seen + 1 in its **own**
+  file, encrypted and authenticated by the vault key. Each device, at its next sync, saves
+  open edits, uploads them, writes `lock_ack` in its own file, uploads it, then locks and
+  wipes keys. It writes nothing more until unlocked; while a `rekey` request is pending,
+  unlocking says "a re-key is running on Desktop".
+- **Honest limit:** cooperative. An offline, stolen, modified or v0.4.1 device never obeys.
+  The lock is for **no lost writes**; the **security** comes from the re-key (the new key
+  only ever travels wrapped under the new passphrase or as the new words).
+
+### 4. Re-key (B)
+
+Announce (`lock_request rekey`) → wait for acks → stage → upload into `v3/<new id>/` →
+switch (`v3/vault.json`) → close the old one → show the new words.
+- **Go without a device** (warned): "Phone has not answered. What it wrote since its last
+  sync comes back as copies once it unlocks with the new passphrase. Nothing is lost."
+- **Stage** (data folder `v3/local/rekey/`, never synced): envelope level, so records of
+  newer versions pass through unread; a damaged one **stops** the re-key. Ids and lineage
+  stamps are kept. Every new envelope is opened and compared before going on.
+- **Resumable:** a journal (`v3/local/rekey.json`, new key sealed under the old one) holds
+  the step and progress. After a crash or a lost connection, unlocking with the **old**
+  passphrase shows "Re-key in progress: 3,412 of 6,100 files: Resume / Cancel". Until the
+  switch nothing is referenced, so cancel only leaves an unused folder.
+- **Switch:** one write of `v3/vault.json` (`Expect::Absent` or the known revision): of two
+  racing re-keys exactly one wins; the loser drops its staging and unlocks with the
+  winner's passphrase. The device switches its data folder in one step; the old one stays.
+- **Close the old one:** `v2/vault.json` becomes a stub `{"format": 3, "moved": "v3",
+  "vault_id", "key_check"}`. v0.4.1 reads format 3 and refuses the round *before any write*
+  with "…holds files of another version of the app. Nothing there was changed… update the
+  app". Within `v3/`, the switched header itself tells stale devices.
+- **Recovery words:** a new key means new words, always. They are shown **after** the
+  switch (from the new vault, so a crash just shows them at the next unlock) and must be
+  confirmed. Old words then open only old copies ("replaced on <date>"). The re-keying
+  device is read-only meanwhile (a progress screen).
+
+### 5. Stale writers: no silent loss, no overwrite
+
+- An old-key file never lands in the new generation: other folder, vault id and key.
+- A stale **new build** sees the stub or a header whose `predecessor` is its own key:
+  it locks, says "re-keyed on Desktop on 12 Dec: unlock with the new passphrase". Once
+  unlocked, it takes its old key from `previous_keys`, opens its unsent files
+  (`SyncState::unsent`) and writes them under the new key: a newer version if lineage
+  proves it is built on the current one ([ADR 0013](0013-page-lineage.md)), else a
+  conflict copy. Then it joins the new generation.
+- **Catch-up:** writes that reached the old folder after the cut (revisions recorded in the
+  journal) are imported the same way by any updated device, each round, until every old
+  device file has a new one or the writer dismisses it.
+- **v0.4.1** stops syncing safely; its edits wait for an update. Nothing is deleted
+  ([ADR 0012](0012-missing-is-not-deleted.md)): old folders stay until removed by hand.
+
+**Honest limits.** Removing a slot or re-keying never revokes what was already copied: an old `vault.json`
+plus the old passphrase (or old words) still opens every file up to the switch, also in
+Dropbox's file history. B protects only what is written **after** the switch. Whoever can
+write to the remote can still add a slot or a lock request (a nuisance, not a read).
+
+**Cost of a re-key** (150k words, estimates): ~300 pages and 3,000–6,000 snapshots, 30–60 MB. Re-encrypting and comparing: seconds.
+Dropbox, one request per file: ~10–40 min up, then every other device downloads it all
+(30–60 MB, also on a phone's data). Folder remote: about a minute. Storage doubles until
+the writer removes old folders.
+
+## Older builds and updating
+
+- v0.4.1 never lists `v3/`, only notes another version (`other_versions`). On `v2/vault.json`
+  it refuses the stub before writing. Lock keys in device files are kept (`extra`).
+- **Devices need not update together**, but all should be on a format-3-aware build
+  **before the first re-key**; the device list warns about older ones. A slot-only change
+  (A) exists in format 3 only, so v0.4.1 never meets a header it cannot read.
+- Golden fixtures, only added: `format-2-f` (device files with lock keys), `format-3-a`
+  (two generations, retired slots, `previous_keys`), `format-2-moved` (stub + `v3/`).
+  Every earlier fixture is re-keyed in a test and compared record by record. The v0.4.1
+  build's real code is run against `format-2-moved` (evidence, as in ADR 0016).
+
+## UI
+
+- **Settings → Security → Change passphrase:** current passphrase, new twice (the existing
+  strength rule), then **Re-key the vault and get new recovery words** (on by default;
+  off = quick change, format 3 only) and **Lock other devices now** (on with re-key).
+- Other devices: an open session works until it locks (or obeys a lock request); the
+  next unlock needs the new passphrase (old one: "changed on Desktop"); after a re-key the
+  unlock screen explains the move and the download.
+
+## Tests to add
+
+- Header join properties (commutative, associative, idempotent, never empty, no retired id
+  returns, rollback refused); recovery retires; format 2 headers round-trip byte for byte;
+  format 3 vectors checked by a second program. Re-key: every object identical, lineage
+  kept, unknown records pass, damaged stops; `kill -9` and `MemoryRemote` faults at every
+  step resume or cancel with the old vault whole; of two racing re-keys exactly one wins.
+- Sync model: re-key and stale-writer events, no text lost, nothing K1 in the new folder.
+  Lock: ack only after uploads, only in its own file, nothing written once locked. App:
+  wrong, mismatched or weak passphrase; old passphrase and old words messages; shots.
+
+## Build order (each PR shippable and reviewed)
+
+1. **Devices and lock** (format 2, additive): device list, `build`/`last_sync`, lock
+   request and ack, fixture `format-2-f`. Useful alone.
+2. **Format 3 reader and stale-writer import:** format 3 in the vault crate (re-key as a
+   library function, tested from every fixture), `v3/` sync, stub, catch-up, fixtures.
+   No UI starts a re-key yet: this release lets every device understand one.
+3. **Passphrase change and re-key flow:** Settings screens, journal and resume, slot join
+   (A), new words, docs (`vault-format`, `sync`, `data-model`, guide table).
+
+**Alternatives:** A alone (the key stays with whoever has an old header); re-key in `v2/`
+(two keys in one folder); new keys in a format 2 header (v0.4.1 says "damaged").
