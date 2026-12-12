@@ -18,6 +18,7 @@ use wa_api::{RemoteKind, SyncNow, SyncPhase, SyncStatus};
 use self::conflicts::ConflictList;
 use self::unreadable::Unreadable;
 use super::super::PaneBody;
+use super::super::marks::conflicts::MarkConflicts;
 use super::super::search::kit::count;
 use super::super::settings::sync::needs_link;
 use super::super::settings::sync::paused::{PausedNotice, is_paused};
@@ -168,7 +169,7 @@ pub fn SyncPanel(
                 </a>
             </div>
             <h3 class="wa-syncpanel__heading">"Conflict copies"</h3>
-            <ConflictList on_open=on_open />
+            <ConflictList on_open=on_open /> <MarkConflicts />
             <Unreadable />
         </div>
     }

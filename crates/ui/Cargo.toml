@@ -29,7 +29,7 @@ web-sys = { workspace = true, features = [
     "HtmlDialogElement", "HtmlSelectElement", "CssStyleDeclaration", "History",
     "Clipboard", "MouseEvent", "NodeList", "Node", "HtmlDivElement",
     "ScrollIntoViewOptions", "ScrollLogicalPosition", "VisibilityState",
-    "Response", "Headers",
+    "Response", "Headers", "Selection", "Range", "TouchEvent", "Touch", "TouchList",
 ] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
