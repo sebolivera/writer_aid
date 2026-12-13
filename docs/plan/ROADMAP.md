@@ -18,6 +18,18 @@ flowchart LR
 | 6 Tour | slide deck with desktop + phone screenshots | done |
 | 7 Real trial | desktop + phone joined through real Dropbox (2026-12-06) | done |
 
+## Effort
+
+Guesses for the open items, as Claude builds them; "+ you" means a step only the writer can
+take (a device, an account, money).
+
+| Size | Roughly | Example |
+|---|---|---|
+| S | One small PR; no change to stored data | WB-23 faster fixture gate |
+| M | One or two PRs; maybe a setting or a device-owned file | WB-07 peek sheet |
+| L | Several PRs; stored data or a new platform piece, with an independent review | WB-02 sealed inbox |
+| XL | A project in parts, like the passphrase change (3 PRs, 5 reviews) | Story maps |
+
 ## Tiers
 
 - [v0.1 — this build](backlog-v0.1.md)

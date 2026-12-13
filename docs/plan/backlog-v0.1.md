@@ -27,14 +27,14 @@ Each item has an acceptance check ("done when"). Tick it in the same change that
 
 ## Follow-ups noted during the build
 
-| ID | Item | Why it waits |
-|---|---|---|
-| WA-F1 | ~~Bump `url` to 2.5.9 (RUSTSEC-2026-0592)~~ | done 2026-12-05 |
-| WA-F2 | Bump `cookie` to 0.18.3 (RUSTSEC-2026-0594) | Fix published 2026-11-23; eligible 2026-12-07 |
-| WA-F3 | ~~Set `cargo::unused_dependencies` back to `deny`~~ | Done 2026-11-29; nothing unused turned up |
-| WA-F4 | Bump cargo-deny to ≥ 0.21 | Adds expiry dates on advisory ignores; eligible 2026-11-30 |
-| WA-F5 | ~~Decide: may security fixes skip the 14-day cooldown?~~ | decided 2026-12-07: high/critical only, dated ([ADR 0007](../adr/0007-dependency-policy.md)) |
-| WA-F6 | `withGlobalTauri` off; the UI imports the IPC instead of `window.__TAURI__` | Security review: deferred, touches the UI build |
-| WA-F7 | Agent fence via a Bash deny rule for the real data folder | Security review: the writer's call |
-| WA-F8 | ~~Vault format 2: bind `profile` to the vault key~~ | done 2026-12-01 (ADR 0014) |
-| WA-F9 | ~~Body saves without a base are gone; `SaveBody` always carries the exact body shown~~ | done 2026-12-01 |
+| ID | Item | Why it waits | Effort |
+|---|---|---|---|
+| WA-F1 | ~~Bump `url` to 2.5.9 (RUSTSEC-2026-0592)~~ | done 2026-12-05 |  |
+| WA-F2 | ~~Bump `cookie` to 0.18.3 (RUSTSEC-2026-0594)~~ | done 2026-12-08 (#21) |  |
+| WA-F3 | ~~Set `cargo::unused_dependencies` back to `deny`~~ | Done 2026-11-29; nothing unused turned up |  |
+| WA-F4 | Bump cargo-deny to ≥ 0.21 | Adds expiry dates on advisory ignores; eligible 2026-11-30 | S |
+| WA-F5 | ~~Decide: may security fixes skip the 14-day cooldown?~~ | decided 2026-12-07: high/critical only, dated ([ADR 0007](../adr/0007-dependency-policy.md)) |  |
+| WA-F6 | `withGlobalTauri` off; the UI imports the IPC instead of `window.__TAURI__` | Security review: deferred, touches the UI build | M |
+| WA-F7 | Agent fence via a Bash deny rule for the real data folder | Security review: the writer's call | S + you |
+| WA-F8 | ~~Vault format 2: bind `profile` to the vault key~~ | done 2026-12-01 (ADR 0014) |  |
+| WA-F9 | ~~Body saves without a base are gone; `SaveBody` always carries the exact body shown~~ | done 2026-12-01 |  |
