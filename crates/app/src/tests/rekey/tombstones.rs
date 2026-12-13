@@ -109,3 +109,24 @@ fn a_locked_device_takes_a_new_passphrase_from_the_place() {
     );
     relock(&phone, OTHER).unwrap();
 }
+
+#[test]
+fn a_forged_tombstone_met_while_locked_is_dropped_at_the_next_round() {
+    let cloud = Cloud::default();
+    let (laptop, phone) = rekeyed(&cloud);
+    phone.ask(&LockVault).unwrap();
+    let path = format!("{FORMAT3_DIR}/{HEADER_FILE}");
+    let mut header: serde_json::Value = serde_json::from_slice(&cloud.raw()[&path]).unwrap();
+    let forged =
+        serde_json::json!([{ "id": slot_id(&header["keyslots"][0]), "tag": "00".repeat(16) }]);
+    header["retired"] = forged;
+    cloud.store_raw(&path, &serde_json::to_vec(&header).unwrap());
+    sync(&phone, &cloud);
+    super::super::join::unlock(&phone, NEW).unwrap();
+    sync(&phone, &cloud);
+    let here = std::fs::read(phone.vault_dir().join(HEADER_FILE)).unwrap();
+    let here: serde_json::Value = serde_json::from_slice(&here).unwrap();
+    assert!(here.get("retired").is_none(), "dropped here: {here}");
+    sync(&laptop, &cloud);
+    relock(&laptop, NEW).unwrap();
+}

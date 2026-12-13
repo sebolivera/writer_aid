@@ -42,21 +42,35 @@ pub(super) fn publish(
         journal.switching = true;
         super::journal::save(&manager.paths, journal)?;
     }
-    if !put_once(remote, &format!("{FORMAT3_DIR}/{HEADER_FILE}"), &header)? {
-        return Err(AppError::invalid(LOST));
+    let path = format!("{FORMAT3_DIR}/{HEADER_FILE}");
+    match remote.put(&path, &header, &Expect::Absent) {
+        Ok(_rev) => Ok(()),
+        Err(SyncError::Conflict(_)) if names_stage(&remote.get(&path)?.0, &header) => Ok(()),
+        Err(SyncError::Conflict(_)) => Err(AppError::invalid(LOST)),
+        Err(err) => Err(err.into()),
     }
-    Ok(())
 }
 
-/// Whether the place names the staged vault: the switch happened. Any other answer there
-/// (nothing, another re-key's header) means it did not.
+/// Whether the header `there` names the staged vault (`staged`, its header bytes): same
+/// vault id and key, whatever slots it holds since.
+fn names_stage(there: &[u8], staged: &[u8]) -> bool {
+    let parse = |bytes| Header::parse_in(bytes, Format::V3).ok();
+    parse(there)
+        .zip(parse(staged))
+        .is_some_and(|(there, staged)| {
+            there.vault_id() == staged.vault_id() && there.key_check() == staged.key_check()
+        })
+}
+
+/// Whether the place names the staged vault, even with slots changed since: the switch
+/// happened. Any other answer there (nothing, another re-key's header) means it did not.
 ///
 /// # Errors
 /// The remote's errors: then nobody can tell, and the re-key must not be cancelled.
 pub(super) fn switched(remote: &mut dyn Remote, stage: &Path) -> Result<bool, AppError> {
     let header = std::fs::read(stage.join(HEADER_FILE))?;
     match remote.get(&format!("{FORMAT3_DIR}/{HEADER_FILE}")) {
-        Ok((there, _rev)) => Ok(there == header),
+        Ok((there, _rev)) => Ok(names_stage(&there, &header)),
         Err(SyncError::NotFound(_)) => Ok(false),
         Err(err) => Err(err.into()),
     }

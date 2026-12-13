@@ -147,3 +147,26 @@ fn a_crash_after_the_switch_resumes_after_unlock() {
         "stub written"
     );
 }
+
+#[test]
+fn a_switch_is_known_by_its_vault_even_once_the_header_changed() {
+    let cloud = Cloud::default();
+    let (laptop, _phone) = pair(&cloud);
+    switched_then_cut(&cloud, &laptop);
+    cloud.heal();
+    let path = "v3/vault.json";
+    let header: serde_json::Value = serde_json::from_slice(&cloud.raw()[path]).unwrap();
+    cloud.store_raw(path, &serde_json::to_vec_pretty(&header).unwrap());
+    assert!(laptop.ask(&CancelRekey).is_err(), "still switched");
+    let done = laptop
+        .ask(&ResumeRekey {
+            new: NEW.to_owned(),
+        })
+        .unwrap();
+    assert_eq!(done.step, RekeyStep::Words, "finished, not lost");
+    confirm(&laptop);
+    assert!(
+        Moved::parse(&cloud.files()["vault.json"]).is_some(),
+        "stub written"
+    );
+}
