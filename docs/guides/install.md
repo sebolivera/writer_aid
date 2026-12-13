@@ -1,7 +1,7 @@
 # Install Writer Aid: a step-by-step guide for friends
 
 No technical knowledge needed. To see the app first, open the [tour](../tour/index.html).
-Everything is on the [Releases page](https://github.com/sebolivera/writer_aid/releases):
+Everything is on the [Releases page](https://github.com/trucs-et-machins/Writer-Aid/releases):
 open the newest release, then **Assets**, and pick your file (`X.Y.Z` is the version).
 
 ## 1. Download the right file
@@ -128,7 +128,7 @@ under "I already write on another device", choose **Join my existing vault**, ne
 
 ## 9. Help
 
-Ask on [GitHub issues](https://github.com/sebolivera/writer_aid/issues), or report a
-bug with the [bug form](https://github.com/sebolivera/writer_aid/issues/new?template=bug.yml).
+Ask on [GitHub issues](https://github.com/trucs-et-machins/Writer-Aid/issues), or report a
+bug with the [bug form](https://github.com/trucs-et-machins/Writer-Aid/issues/new?template=bug.yml).
 **Never paste writing, titles, your passphrase or the 24 words** in an issue: issues
 are public.
