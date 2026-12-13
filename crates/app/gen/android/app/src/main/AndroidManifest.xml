@@ -31,7 +31,7 @@
                 <!-- AndroidTV support -->
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-            <!-- Share sheet: text and links from other apps land in the Inbox (ADR 0022). -->
+            <!-- Share sheet: text and links from other apps land in the Inbox (ADR 0024). -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -1,4 +1,4 @@
-# ADR 0022: Shared text waits in memory, never on disk
+# ADR 0024: Shared text waits in memory, never on disk
 
 - **Status:** accepted (2026-12-12), for backlog item WB-03.
 - **Context:** Quotes and links found in other apps should reach the Inbox from Android's

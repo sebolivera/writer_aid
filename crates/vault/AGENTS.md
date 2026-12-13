@@ -11,7 +11,7 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 | `vault.rs` | `Vault`: the one public entry point (single `impl`, thin methods) |
 | `vault/peek.rs` | `open_object`: decrypt bytes as a given object, no file touched |
 | `vault/recover.rs` | header to keep or rebuild when unlocking with the phrase |
-| `vault/device.rs` | device slots ([ADR 0021](../../docs/adr/0021-fingerprint-unlock.md)): `device_slot`, `header_stamp`, `unlock_with_device`; the vault key sealed under a `DeviceSecret`, bound to the header stamp (`Header::stamp`: key check + keyslots) |
+| `vault/device.rs` | device slots ([ADR 0023](../../docs/adr/0023-fingerprint-unlock.md)): `device_slot`, `header_stamp`, `unlock_with_device`; the vault key sealed under a `DeviceSecret`, bound to the header stamp (`Header::stamp`: key check + keyslots) |
 | `envelope.rs` | `ObjectKind`, envelope v2 seal/open, address checks |
 | `padding.rs` | Padmé sizes, `MAX_PAYLOAD` |
 | `header.rs` | `Header` (`vault.json`), `Profile`; unlock against `key_check` |

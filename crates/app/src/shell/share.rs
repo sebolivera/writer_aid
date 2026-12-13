@@ -1,4 +1,4 @@
-//! `share.take`: text other apps shared, through `SharePlugin.kt` (Android, ADR 0022).
+//! `share.take`: text other apps shared, through `SharePlugin.kt` (Android, ADR 0024).
 //!
 //! Only Rust calls the plugin; no capability lets the WebView reach it. Desktop builds have
 //! no share sheet: `share.take` reports nothing.

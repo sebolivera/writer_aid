@@ -1,4 +1,4 @@
-//! Text shared from other apps (Android), without Tauri (ADR 0022): filed in the Inbox as
+//! Text shared from other apps (Android), without Tauri (ADR 0024): filed in the Inbox as
 //! captures while unlocked, held in RAM while locked and filed right after the unlock.
 //!
 //! Held text is never written anywhere: closing the app before unlocking loses it.

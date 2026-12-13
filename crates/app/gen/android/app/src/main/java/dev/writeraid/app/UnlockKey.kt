@@ -14,7 +14,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * The Android Keystore key behind fingerprint unlock (ADR 0021).
+ * The Android Keystore key behind fingerprint unlock (ADR 0023).
  *
  * An AES-256-GCM key that never leaves the Keystore (StrongBox when the phone has one). Every
  * use needs a fresh strong biometric, and enrolling a new fingerprint invalidates it for good.

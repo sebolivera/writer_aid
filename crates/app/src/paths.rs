@@ -80,7 +80,7 @@ impl Paths {
         self.local().join("secrets").join("dropbox.bin")
     }
 
-    /// The fingerprint unlock slot (ADR 0021); Android only, never synced.
+    /// The fingerprint unlock slot (ADR 0023); Android only, never synced.
     pub(crate) fn biometric(&self) -> PathBuf {
         self.local().join("biometric.json")
     }

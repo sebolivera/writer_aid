@@ -1,4 +1,4 @@
-//! Fingerprint unlock without Tauri (ADR 0021): the slot file `local/biometric.json` and
+//! Fingerprint unlock without Tauri (ADR 0023): the slot file `local/biometric.json` and
 //! the flows around the hardware key store, which the shell passes in as closures.
 //!
 //! The file holds the vault key sealed under a device secret, and that secret wrapped by

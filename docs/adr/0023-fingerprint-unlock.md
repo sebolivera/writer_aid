@@ -1,4 +1,4 @@
-# ADR 0021: Fingerprint unlock through the Android Keystore
+# ADR 0023: Fingerprint unlock through the Android Keystore
 
 - **Status:** accepted (2026-12-12), for backlog item WB-01. Number 0020 is kept for the re-key.
 - **Context:** Typing a long passphrase on a phone many times a day pushes toward long

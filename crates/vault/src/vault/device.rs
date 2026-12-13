@@ -1,5 +1,5 @@
 //! Device slots: the vault key sealed under a random secret that this device's hardware
-//! keeps (on Android, a Keystore key behind the fingerprint). See ADR 0021.
+//! keeps (on Android, a Keystore key behind the fingerprint). See ADR 0023.
 //!
 //! The sealed key is bound to the header's stamp (vault id, profile, key check, keyslots),
 //! so a new passphrase, a recovery or a new vault key leaves every device slot useless.

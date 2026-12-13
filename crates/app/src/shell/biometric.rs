@@ -1,4 +1,4 @@
-//! The `biometric.*` calls: the session's slot file meets the Keystore plugin (ADR 0021).
+//! The `biometric.*` calls: the session's slot file meets the Keystore plugin (ADR 0023).
 
 use serde_json::Value;
 use tauri::AppHandle;

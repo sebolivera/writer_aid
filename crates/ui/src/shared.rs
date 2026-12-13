@@ -1,4 +1,4 @@
-//! Text shared from other apps and the "New capture" shortcut (Android, ADR 0022).
+//! Text shared from other apps and the "New capture" shortcut (Android, ADR 0024).
 //!
 //! Asks the app with `share.take` at start, each time the page becomes visible again and
 //! after each unlock: filed captures get a snackbar, held text a note on the lock screen,

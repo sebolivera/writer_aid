@@ -1,4 +1,4 @@
-//! The Android Keystore behind fingerprint unlock, through `KeystorePlugin.kt` (ADR 0021).
+//! The Android Keystore behind fingerprint unlock, through `KeystorePlugin.kt` (ADR 0023).
 //!
 //! Only Rust calls the plugin; no capability lets the WebView reach it. Desktop builds have
 //! no key store: nothing is available and every prompt is
