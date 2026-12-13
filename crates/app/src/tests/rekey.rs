@@ -1,6 +1,8 @@
 //! Following a re-key (ADR 0020) through whole apps sharing one remote: the stale device
-//! locks, opens only with the new passphrase, moves into `v3/` and gets back what it never
-//! sent as copies; an unfinished re-key changes nothing for anyone.
+//! stops syncing and says why, follows with the new passphrase into `v3/` and gets back
+//! what it never sent as copies; an unfinished re-key changes nothing for anyone.
+
+mod safety;
 
 use std::fs;
 
@@ -20,12 +22,27 @@ use crate::tests::PASSPHRASE;
 /// The passphrase the re-key sets.
 pub(super) const NEW: &str = "synthetic passphrase after the re-key";
 
-const UNSENT: &str = "A synthetic line the phone wrote and never sent.";
+pub(super) const UNSENT: &str = "A synthetic line the phone wrote and never sent.";
 
-/// Re-keys `device`'s open vault into the place as the re-keying device will: every
-/// object under `v3/<new id>/`, `v3/vault.json`, then the stub in `v2/`. With `switch`
-/// false it stops before `v3/vault.json`, as an interrupted re-key does.
-pub(super) fn rekey_place(cloud: &Cloud, device: &Device, switch: bool) {
+/// What switches a place to a re-key copied there: `v3/vault.json`, then the `v2/` stub.
+pub(super) struct Switch {
+    /// The new header.
+    pub(super) header: Vec<u8>,
+    /// The stub for `v2/vault.json`.
+    pub(super) stub: Vec<u8>,
+}
+
+impl Switch {
+    /// Both writes, as a re-key that finished.
+    pub(super) fn publish(&self, cloud: &Cloud) {
+        cloud.store_raw(&format!("{FORMAT3_DIR}/{HEADER_FILE}"), &self.header);
+        cloud.store("vault.json", &self.stub);
+    }
+}
+
+/// Re-keys `device`'s open vault into the place as the re-keying device will, every object
+/// under `v3/<new id>/`, and stops there, as an interrupted re-key does.
+pub(super) fn rekey_place(cloud: &Cloud, device: &Device) -> Switch {
     let staging = tempfile::tempdir().unwrap();
     let root = staging.path().join("v3");
     let mut inner = device.manager.lock();
@@ -48,10 +65,9 @@ pub(super) fn rekey_place(cloud: &Cloud, device: &Device, switch: bool) {
             cloud.store_raw(&format!("{place}/{path}"), &fs::read(&entry).unwrap());
         }
     }
-    if switch {
-        let header = fs::read(root.join(HEADER_FILE)).unwrap();
-        cloud.store_raw(&format!("{FORMAT3_DIR}/{HEADER_FILE}"), &header);
-        cloud.store("vault.json", &moved_stub(old).unwrap());
+    Switch {
+        header: fs::read(root.join(HEADER_FILE)).unwrap(),
+        stub: moved_stub(old).unwrap(),
     }
 }
 
@@ -68,8 +84,14 @@ fn walk(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
     files
 }
 
+/// Locks `device` and unlocks it with `passphrase`.
+pub(super) fn relock(device: &Device, passphrase: &str) -> Result<(), wa_api::ApiError> {
+    device.ask(&wa_api::LockVault)?;
+    unlock(device, passphrase)
+}
+
 /// Sends a sync and puts the remote back, which a lock dropped.
-fn sync(device: &Device, cloud: &Cloud) -> wa_api::SyncStatus {
+pub(super) fn sync(device: &Device, cloud: &Cloud) -> wa_api::SyncStatus {
     device.manager.lock().live = Some(Box::new(cloud.clone()));
     device.ask(&SyncNow).unwrap()
 }
@@ -82,7 +104,7 @@ fn a_stale_device_follows_with_the_new_passphrase_and_keeps_what_it_never_sent()
     cloud.cut_after(0);
     save(&phone, PAGE, UNSENT);
     cloud.heal();
-    rekey_place(&cloud, &laptop, true);
+    rekey_place(&cloud, &laptop).publish(&cloud);
     let before = cloud.raw();
     let status = phone.ask(&SyncNow).unwrap();
     assert!(matches!(status.phase, SyncPhase::Error(_)), "{status:?}");
@@ -91,12 +113,16 @@ fn a_stale_device_follows_with_the_new_passphrase_and_keeps_what_it_never_sent()
         before,
         "the stale device changed nothing there"
     );
-    assert_eq!(phone.state(), SessionState::Locked, "it locked");
+    assert_eq!(phone.state(), SessionState::Unlocked, "it stays open");
     let session = phone.ask(&GetSession).unwrap();
     assert!(session.rekeyed.is_some(), "and says why");
-    let old = unlock(&phone, PASSPHRASE).unwrap_err().to_string();
-    assert!(old.contains("re-keyed"), "{old}");
-    unlock(&phone, NEW).unwrap();
+    relock(&phone, PASSPHRASE).unwrap();
+    assert_eq!(
+        phone.manager.paths.active(),
+        Format::V2,
+        "the old one opens the copy here"
+    );
+    relock(&phone, NEW).unwrap();
     assert_eq!(phone.manager.paths.active(), Format::V3, "moved");
     for _ in 0..3 {
         sync(&phone, &cloud);
@@ -110,7 +136,7 @@ fn a_stale_device_follows_with_the_new_passphrase_and_keeps_what_it_never_sent()
     let v2 = phone.manager.paths.of(Format::V2).vault();
     assert!(Vault::read_header(&v2).is_ok(), "the old copy stays");
     sync(&laptop, &cloud);
-    unlock(&laptop, NEW).unwrap();
+    relock(&laptop, NEW).unwrap();
     for device in [&laptop, &phone, &laptop] {
         sync(device, &cloud);
     }
@@ -129,7 +155,7 @@ fn a_crash_while_following_is_taken_up_again() {
     cloud.cut_after(0);
     save(&phone, PAGE, UNSENT);
     cloud.heal();
-    rekey_place(&cloud, &laptop, true);
+    rekey_place(&cloud, &laptop).publish(&cloud);
     phone.ask(&SyncNow).unwrap();
     let local = phone.manager.paths.of(Format::V3).local();
     fs::create_dir_all(&local).unwrap();
@@ -155,7 +181,7 @@ fn an_unfinished_rekey_changes_nothing_for_anyone() {
     let cloud = Cloud::default();
     let (laptop, phone) = pair(&cloud);
     settle(&[&laptop, &phone]);
-    rekey_place(&cloud, &laptop, false);
+    rekey_place(&cloud, &laptop);
     save(&phone, PAGE, "Written while another device re-keys.");
     settle(&[&laptop, &phone]);
     for device in [&laptop, &phone] {
@@ -176,7 +202,7 @@ fn a_new_device_joins_a_rekeyed_vault() {
     let (laptop, phone) = pair(&cloud);
     save(&laptop, PAGE, "Synced before the re-key.");
     settle(&[&laptop, &phone]);
-    rekey_place(&cloud, &laptop, true);
+    rekey_place(&cloud, &laptop).publish(&cloud);
     let tablet = Device::new(Fence::Dev);
     cloud.link(&tablet).unwrap();
     assert_eq!(tablet.manager.paths.active(), Format::V3, "joined format 3");

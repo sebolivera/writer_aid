@@ -6,7 +6,7 @@ use wa_api::{ApiError, SyncPhase, SyncProblem};
 use wa_sync::{SyncError, SyncReport};
 use wa_vault::{Vault, VaultError};
 
-use super::{import_kept, rekeyed};
+use super::import_kept;
 use crate::error::{AppError, sync_reason};
 use crate::session::{Inner, Session, SessionManager, import_stale, lock_inner, notice};
 
@@ -39,11 +39,7 @@ pub(super) fn conclude(
             inner.sync.phase = failed_phase(err);
             inner.sync.problem = problem_of(err);
             log::warn!("sync failed: {err}");
-            let moved = matches!(err, AppError::Vault(VaultError::Moved));
-            if moved && rekeyed::staged(&manager.paths).is_some() && lock_inner(inner) {
-                log::info!("locked: the vault was re-keyed on another device");
-                changed = true;
-            }
+            changed |= matches!(err, AppError::Vault(VaultError::Moved));
         },
     }
     import_kept(inner, &manager.paths, manager.clock.now());

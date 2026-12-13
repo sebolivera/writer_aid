@@ -32,7 +32,7 @@ pub enum VaultError {
     #[error("this vault needs a newer version of the app. It was not opened or changed")]
     NewerFormat,
     /// `vault.json` is the stub of a vault that was re-keyed into `v3/` (ADR 0020).
-    #[error("this vault was re-keyed and moved to a new folder: unlock it with the new passphrase")]
+    #[error("this vault was re-keyed on another device: lock, then unlock with the new passphrase")]
     Moved,
     /// A write to an older key generation, opened only to read a stale device's files.
     #[error("this is an older key generation of the vault: it is only read, never written")]

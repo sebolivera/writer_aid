@@ -88,6 +88,39 @@ pub(crate) fn notice(
     Ok(true)
 }
 
+/// Whether a format 2 round must not run: the place holds a re-key that follows the vault
+/// here, with or without the stub in `v2/`. Checked when one is staged, or when the place
+/// shows other formats (`others`); a staged one no longer there is dropped.
+///
+/// The claim is only the plain header's: the new passphrase proves it at unlock. A forged
+/// one stops sync, which anyone who can write to the place can do anyway, and never the
+/// unlock of the copy here.
+///
+/// # Errors
+/// The remote's or the disk's.
+pub(crate) fn blocked(
+    paths: &Paths,
+    remote: &mut dyn Remote,
+    fence: Fence,
+    others: bool,
+) -> Result<bool, AppError> {
+    if paths.active() != Format::V2 || !Vault::exists(&paths.vault()) {
+        return Ok(false);
+    }
+    let was = staged(paths).is_some();
+    if !was && !others {
+        return Ok(false);
+    }
+    if notice(paths, remote, fence)? {
+        return Ok(true);
+    }
+    if was {
+        fsx::remove_optional(&paths.of(Format::V3).vault().join(HEADER_FILE))?;
+        log::info!("the re-key staged here is no longer on the place: dropped");
+    }
+    Ok(false)
+}
+
 /// On a device holding no vault, nothing of its own: takes the re-keyed vault of a place
 /// as the one to join, and moves the device into `v3/`. True if it did.
 ///

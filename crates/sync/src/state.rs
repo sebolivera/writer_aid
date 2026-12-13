@@ -78,22 +78,6 @@ impl SyncState {
         Ok(changed.count() + scan.failed.len())
     }
 
-    /// The synced files of the working copy at `root` this base does not hold, sorted:
-    /// what a device wrote and never sent.
-    ///
-    /// # Errors
-    /// [`SyncError::Io`] when the working copy cannot be listed.
-    pub fn unsent_paths(&self, root: &Path) -> Result<Vec<String>, SyncError> {
-        let scan = local::scan(root)?;
-        let changed = scan.hashes.iter().filter(|(path, hash)| {
-            self.base(path)
-                .is_none_or(|base| base.hash.as_str() != hash.as_str())
-        });
-        let mut paths: Vec<String> = changed.map(|(path, _)| path.clone()).collect();
-        paths.sort();
-        Ok(paths)
-    }
-
     /// Records that both sides now hold `base` for `path`, and saves.
     pub(crate) fn set_base(&mut self, path: &str, base: Base) -> Result<(), SyncError> {
         self.saved.base.insert(path.to_owned(), base);

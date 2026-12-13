@@ -9,8 +9,7 @@ use std::path::Path;
 
 use secrecy::SecretString;
 use wa_domain::{Id, VaultId};
-use wa_sync::SyncState;
-use wa_vault::{Format, ObjectKind, Vault, VaultError, fsx, open_object, open_previous};
+use wa_vault::{Format, ObjectKind, Vault, fsx, open_object, open_previous};
 
 use super::Inner;
 use crate::error::AppError;
@@ -23,11 +22,12 @@ use crate::sync::rekeyed;
 const STALE: &str = "stale.json";
 
 /// Unlocks the re-keyed vault this device staged, and moves the device into it. `None`
-/// if nothing is staged: the usual unlock goes on.
+/// unless `passphrase` opens the staged header and it proves to follow the vault here
+/// (it holds this vault's key): then the usual unlock goes on, so the old passphrase
+/// always opens the copy here.
 ///
 /// # Errors
-/// [`VaultError::Moved`] for the old passphrase, [`VaultError::BadSecret`] for a wrong one,
-/// and any error reading the vaults or writing `v3/local/`, which leaves format 2 in use.
+/// Any error reading the vaults or writing `v3/local/`, which leaves format 2 in use.
 pub(crate) fn unlock(
     paths: &Paths,
     fence: Fence,
@@ -37,22 +37,15 @@ pub(crate) fn unlock(
         return Ok(None);
     }
     let (old_paths, new_paths) = (paths.of(Format::V2), paths.of(Format::V3));
-    let new = match Vault::unlock(&new_paths.vault(), passphrase) {
-        Ok(vault) => vault,
-        Err(VaultError::BadSecret) => {
-            let old = Vault::unlock(&old_paths.vault(), passphrase);
-            return Err(if old.is_ok() {
-                VaultError::Moved
-            } else {
-                VaultError::BadSecret
-            }
-            .into());
-        },
-        Err(err) => return Err(err.into()),
+    let Ok(new) = Vault::unlock(&new_paths.vault(), passphrase) else {
+        return Ok(None);
     };
     fence.check(new.profile())?;
     let before = Vault::read_header(&old_paths.vault())?;
-    let old = open_previous(&new, &old_paths.vault(), before.vault_id())?;
+    let Ok(old) = open_previous(&new, &old_paths.vault(), before.vault_id()) else {
+        log::warn!("the staged re-key does not hold this vault's key: not followed");
+        return Ok(None);
+    };
     carry_secret(&old, &new, &old_paths, &new_paths)?;
     let stale = serde_json::to_vec(&before.vault_id()).map_err(|_err| AppError::Malformed)?;
     fsx::write_atomic(&new_paths.local().join(STALE), &stale)?;
@@ -74,8 +67,10 @@ fn carry_secret(old: &Vault, new: &Vault, from: &Paths, to: &Paths) -> Result<()
     Ok(())
 }
 
-/// After a round that brought everything: sets aside, as copies to import, what this
-/// device wrote under the old key and never sent. Done once; what fails is retried.
+/// After a round that brought everything: sets aside, to import, every version the old
+/// copy here holds, its own conflicts too. Import keeps only what the new vault lacks: what
+/// this device never sent, and what reached `v2/` after the re-key copied it (catch-up).
+/// Done once; on any error all of it is retried.
 pub(crate) fn import_stale(inner: &mut Inner, paths: &Paths) {
     let file = paths.local().join(STALE);
     if paths.active() != Format::V3 || !file.is_file() {
@@ -100,25 +95,35 @@ fn carry_stale(vault: &Vault, paths: &Paths, file: &Path) -> Result<usize, AppEr
     let id: VaultId = serde_json::from_slice(&bytes).map_err(|_err| AppError::Malformed)?;
     let old_paths = paths.of(Format::V2);
     let old = open_previous(vault, &old_paths.vault(), id)?;
-    let state = SyncState::load(old_paths.sync_state())?;
     let mut count = 0_usize;
-    for path in state.unsent_paths(&old_paths.vault())? {
-        let source = old_paths.vault().join(&path);
-        count += usize::from(carry(&old, vault, Object::parse(&path), &source, paths)?);
+    for folder in ObjectKind::SYNCED
+        .into_iter()
+        .filter_map(ObjectKind::folder)
+    {
+        for entry in listed(&old_paths.vault().join(folder))? {
+            let name = entry
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or_default();
+            let object = Object::parse(&format!("{folder}/{name}"));
+            count += usize::from(carry(&old, vault, object, (&entry, "stale"), paths)?);
+        }
     }
-    for kept in listed(&old_paths.kept())? {
-        let object = kept_object(&kept);
-        count += usize::from(carry(&old, vault, object, &kept, paths)?);
+    for (n, kept) in listed(&old_paths.kept())?.iter().enumerate() {
+        let tag = format!("stale-kept{n}");
+        count += usize::from(carry(&old, vault, kept_object(kept), (kept, &tag), paths)?);
     }
     Ok(count)
 }
 
-/// Seals one old version again under the new key, into `local/conflicts/`.
+/// Seals one old version again under the new key, into `local/conflicts/` as
+/// `<folder>-<id>-<tag>.wa`. Carrying it again writes the same file, and importing a
+/// version already held adds nothing, so a crash before `stale.json` is removed is safe.
 fn carry(
     old: &Vault,
     new: &Vault,
     object: Option<Object>,
-    source: &Path,
+    (source, tag): (&Path, &str),
     paths: &Paths,
 ) -> Result<bool, AppError> {
     let Some(object) = object.filter(|object| object.kind != ObjectKind::Device) else {
@@ -134,7 +139,7 @@ fn carry(
     };
     let resealed = wa_vault::seal_object(new, object.kind, &id, &plain)?;
     let (folder, _name) = object.parts();
-    let target = paths.kept().join(format!("{folder}-{id}-stale.wa"));
+    let target = paths.kept().join(format!("{folder}-{id}-{tag}.wa"));
     fsx::write_atomic(&target, &resealed)?;
     Ok(true)
 }

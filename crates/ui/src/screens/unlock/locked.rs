@@ -111,8 +111,8 @@ fn RekeyedNote() -> impl IntoView {
         Some(view! {
             <p class="wa-unlock__text" role="status">
                 {format!(
-                    "This vault was re-keyed on another device {ago}. Unlock with the new \
-                     passphrase. What this device wrote and never sent comes back as copies."
+                    "This vault was re-keyed on another device {ago}. The new passphrase follows it; \
+                     the old one still opens this copy. What this device never sent comes along as copies."
                 )}
             </p>
         })
