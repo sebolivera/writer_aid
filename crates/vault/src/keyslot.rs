@@ -4,6 +4,7 @@ use chacha20poly1305::Tag;
 use chacha20poly1305::aead::AeadInOut as _;
 use secrecy::{ExposeSecret as _, SecretString};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
 use wa_domain::VaultId;
 use zeroize::Zeroizing;
 
@@ -135,6 +136,17 @@ impl Keyslot {
     }
 
     /// Whether the slot names a known KDF with costs in range.
+    /// Its id in `retired`: the first 16 bytes of SHA-256(nonce ‖ wrapped key).
+    pub(crate) fn id(&self) -> [u8; 16] {
+        let mut hash = Sha256::new();
+        hash.update(self.nonce.0);
+        hash.update(self.wrapped_key.0);
+        let digest: [u8; 32] = hash.finalize().into();
+        let mut id = [0_u8; 16];
+        id.copy_from_slice(&digest[..16]);
+        id
+    }
+
     pub(crate) const fn is_valid(&self) -> bool {
         self.kdf.version == ARGON2_VERSION && self.kdf.params().is_sane()
     }

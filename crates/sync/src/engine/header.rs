@@ -91,7 +91,9 @@ fn send(round: &mut Round<'_>, bytes: &[u8], expect: &Expect) -> Result<(), Sync
     Ok(())
 }
 
-/// Both sides have a header: a one-sided change travels, two changes are combined.
+/// Both sides have a header: a one-sided change travels, two changes are combined. A
+/// format 3 header that would bring back a retired passphrase is never installed: the
+/// join goes back instead (the rollback guard, ADR 0020).
 fn both(round: &mut Round<'_>, ours: &[u8], theirs: &[u8], rev: String) -> Result<(), SyncError> {
     let base = round.state.base(HEADER);
     let same_rev = base.is_some_and(|base| base.rev == rev);
@@ -103,8 +105,17 @@ fn both(round: &mut Round<'_>, ours: &[u8], theirs: &[u8], rev: String) -> Resul
             agree(round, HEADER, theirs, rev)
         };
     }
-    if round.sink.inspect(HEADER, ours) == Content::Unreadable || (!edited && !same_rev) {
+    if round.sink.inspect(HEADER, ours) == Content::Unreadable {
         return install(round, theirs, rev);
+    }
+    if !edited && !same_rev {
+        return match wa_vault::rolled_back(ours, theirs) {
+            Some(joined) => {
+                write(round, &joined)?;
+                send(round, &joined, &Expect::Rev(rev))
+            },
+            None => install(round, theirs, rev),
+        };
     }
     if edited && same_rev {
         return send(round, ours, &Expect::Rev(rev));

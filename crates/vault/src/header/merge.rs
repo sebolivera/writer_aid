@@ -22,7 +22,8 @@ pub fn same_vault(ours: &Header, theirs: &Header) -> bool {
         && ours.profile == theirs.profile
 }
 
-/// Combines two headers of one vault so that no passphrase stops working.
+/// Combines two headers of one vault so that no passphrase stops working; in format 3,
+/// none that a change retired either (the join, [ADR 0020](../../../../docs/adr/0020-passphrase-change-and-rekey.md)).
 ///
 /// # Errors
 /// [`VaultError::BadHeader`] unless both are headers of the [`same_vault`], or if the
@@ -31,6 +32,16 @@ pub fn merge_headers(ours: &[u8], theirs: &[u8]) -> Result<HeaderMerge, VaultErr
     let (ours, theirs) = (Header::parse(ours)?, Header::parse(theirs)?);
     if !same_vault(&ours, &theirs) {
         return Err(VaultError::BadHeader);
+    }
+    if ours.format() == crate::Format::V3 {
+        let joined = super::join::join(&ours, &theirs)?;
+        return Ok(if super::join::same_slots(&joined, &ours) {
+            HeaderMerge::Ours
+        } else if super::join::same_slots(&joined, &theirs) {
+            HeaderMerge::Theirs
+        } else {
+            HeaderMerge::Both(joined.to_json()?)
+        });
     }
     let covers =
         |all: &Header, some: &Header| some.keyslots.iter().all(|slot| all.keyslots.contains(slot));
