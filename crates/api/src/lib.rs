@@ -54,7 +54,9 @@ pub use mentions::{
     Appearance, Appearances, Excerpt, HarvestNames, LinkMentions, Linked, NameCandidate,
     NameExample, Spot,
 };
-pub use organize::{AllTitles, MovePage, PurgePage, RestorePage, TitleEntry, TrashPage};
+pub use organize::{
+    AllTitles, MovePage, PagePeek, PeekPage, PurgePage, RestorePage, TitleEntry, TrashPage,
+};
 pub use pages::{
     Backlink, Binder, CreatePage, Crumb, EditableMeta, GetPage, KindGroup, PageSummary, PageView,
     RefreshPage, SaveBody, SaveMeta, Saved, TreeNode, Wiki,

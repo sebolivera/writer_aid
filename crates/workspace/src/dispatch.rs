@@ -6,16 +6,16 @@ use wa_api::{
     ClearDictionary, CompileManuscript, Continuity, CreatePage, DeleteMark, EditMark, ExportBackup,
     ExportMarkdown, FileCapture, FreezeDraft, GetBridge, GetCalendar, GetDictionary, GetLens,
     GetPage, GetTimeline, HarvestNames, ImportFiles, LinkMentions, ListDevices, ListInbox,
-    ListMarks, ListRelations, ListSnapshots, LockOthers, LooseEnds, MovePage, PageMarks, PurgePage,
-    ReadPages, RefreshPage, RemoveRelation, Request, RestorePage, RestoreSnapshot, SaveBody,
-    SaveMeta, SaveRelation, SearchText, SearchTitles, SetBridge, SetCalendar, SetLastOpen,
-    SetMarkDone, TakeSnapshot, TrashPage, UseCalendar, WeekStats, Wiki, WordTotal, decode_args,
-    encode_reply,
+    ListMarks, ListRelations, ListSnapshots, LockOthers, LooseEnds, MovePage, PageMarks, PeekPage,
+    PurgePage, ReadPages, RefreshPage, RemoveRelation, Request, RestorePage, RestoreSnapshot,
+    SaveBody, SaveMeta, SaveRelation, SearchText, SearchTitles, SetBridge, SetCalendar,
+    SetLastOpen, SetMarkDone, TakeSnapshot, TrashPage, UseCalendar, WeekStats, Wiki, WordTotal,
+    decode_args, encode_reply,
 };
 
 use crate::calls::{
     backup, continuity, dictionary, find, history, inbox, marks, mentions, names, organize, pages,
-    progress, reading, relations, story,
+    peek, progress, reading, relations, story,
 };
 use crate::ctx::Ctx;
 use crate::devices;
@@ -36,6 +36,7 @@ pub(crate) fn handle(cx: &mut Ctx<'_>, request: &Request) -> Result<Value, ApiEr
         RestorePage::NAME => run(request, |c: RestorePage| organize::restore(cx, c.id)),
         PurgePage::NAME => run(request, |c: PurgePage| organize::purge(cx, c.id)),
         AllTitles::NAME => run(request, |AllTitles| Ok(organize::titles(cx.state))),
+        PeekPage::NAME => run(request, |c: PeekPage| peek::peek(cx.state, c.id)),
         SearchTitles::NAME => run(request, |c: SearchTitles| Ok(find::titles(cx.state, &c))),
         SearchText::NAME => run(request, |c: SearchText| Ok(find::text(cx.state, &c))),
         LooseEnds::NAME => run(request, |LooseEnds| Ok(find::loose_ends(cx.state))),

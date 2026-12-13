@@ -23,6 +23,7 @@ mod mentions;
 mod mentions_perf;
 mod organize;
 mod pages;
+mod peek;
 mod perf;
 mod progress;
 mod props;

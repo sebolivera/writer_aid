@@ -78,3 +78,32 @@ impl Call for AllTitles {
     const NAME: &'static str = "pages.titles";
     type Reply = Vec<TitleEntry>;
 }
+
+/// What a link's peek card shows about the page it points to. Plain text, never stored.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PagePeek {
+    /// The page.
+    pub id: PageId,
+    /// Its title.
+    pub title: String,
+    /// Its kind.
+    pub kind: KindKey,
+    /// Whether it is in the trash.
+    pub trashed: bool,
+    /// Its synopsis, else a `summary` or `description` text field; empty when it has none.
+    pub summary: String,
+    /// The start of its text, links shown as words, about two lines; empty when `summary` is set.
+    pub excerpt: String,
+}
+
+/// Asks what a link's peek card shows. Read-only; `NotFound` when no such page exists.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PeekPage {
+    /// The page.
+    pub id: PageId,
+}
+
+impl Call for PeekPage {
+    const NAME: &'static str = "page.peek";
+    type Reply = PagePeek;
+}
