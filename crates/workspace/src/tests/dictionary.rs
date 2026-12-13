@@ -1,12 +1,9 @@
 //! `dictionary.get/add/clear`: added words on a hidden, encrypted page shared by devices.
 
-use std::collections::BTreeSet;
-
 use serde_json::{Value, json};
 use wa_domain::builtin;
 
-use super::{call, fresh, ok, reopened};
-use crate::calls::dictionary::{body, parse};
+use super::{at, call, call_at, fresh, ok, reopened};
 
 fn add(ws: &mut super::Ws, word: &str) -> Value {
     ok(ws, "dictionary.add", json!({"word": word}))
@@ -96,10 +93,78 @@ fn copies_from_two_devices_merge_as_a_union() {
     assert_eq!(add(&mut ws, "Corvin"), json!(["Corvin", "Iris", "Maren"]));
 }
 
+/// A plain-text backup of a vault whose dictionary holds `words`, each added at `when`.
+fn backup_with(words: &[(&str, i64)]) -> Value {
+    let mut other = fresh();
+    for (word, when) in words {
+        call_at(
+            &mut other,
+            "dictionary.add",
+            json!({"word": word}),
+            at(*when),
+        )
+        .unwrap();
+    }
+    ok(
+        &mut other,
+        "export.backup",
+        json!({"scope": {"type": "vault"}}),
+    )["files"]
+        .clone()
+}
+
+fn import(ws: &mut super::Ws, files: &Value) {
+    ok(ws, "import.files", json!({"files": files, "parent": null}));
+}
+
+fn live_dictionaries(ws: &super::Ws) -> usize {
+    let kind = builtin::DICTIONARY;
+    let live = |page: &&wa_domain::Page| page.meta.trashed.is_none();
+    ws.state
+        .pages
+        .values()
+        .filter(live)
+        .filter(|page| page.meta.kind.as_str() == kind)
+        .count()
+}
+
 #[test]
-fn the_body_round_trips_and_ignores_its_header() {
-    let words: BTreeSet<String> = ["a’b", "Zoë"].iter().map(|w| (*w).to_owned()).collect();
-    assert_eq!(parse(&body(&words)), words);
-    assert!(parse("just a header").is_empty());
-    assert!(parse(&body(&BTreeSet::new())).is_empty());
+fn a_stale_copy_after_a_clear_keeps_only_its_new_words_and_clear_tidies_copies() {
+    let mut ws = fresh();
+    call_at(&mut ws, "dictionary.add", json!({"word": "Old"}), at(0)).unwrap();
+    call_at(&mut ws, "dictionary.clear", json!(null), at(1_000)).unwrap();
+    import(&mut ws, &backup_with(&[("Old", 0), ("New", 2_000)]));
+    assert_eq!(live_dictionaries(&ws), 2, "the stale copy");
+    assert_eq!(ok(&mut ws, "dictionary.get", json!(null)), json!(["New"]));
+    call_at(&mut ws, "dictionary.clear", json!(null), at(3_000)).unwrap();
+    assert_eq!(
+        live_dictionaries(&ws),
+        1,
+        "copies trashed, none left hidden"
+    );
+    import(&mut ws, &backup_with(&[("New", 2_000), ("Newer", 4_000)]));
+    assert_eq!(
+        ok(&mut ws, "dictionary.get", json!(null)),
+        json!(["Newer"]),
+        "two clears"
+    );
+}
+
+#[test]
+fn an_old_backup_imported_after_a_clear_brings_nothing_back() {
+    let old = backup_with(&[("Iris", 0), ("Maren", 10)]);
+    let mut ws = fresh();
+    call_at(&mut ws, "dictionary.add", json!({"word": "Iris"}), at(0)).unwrap();
+    call_at(&mut ws, "dictionary.clear", json!(null), at(1_000)).unwrap();
+    import(&mut ws, &old);
+    assert_eq!(ok(&mut ws, "dictionary.get", json!(null)), json!([]));
+    assert_eq!(
+        add(&mut ws, "Corvin"),
+        json!(["Corvin"]),
+        "added after the clear"
+    );
+    assert_eq!(
+        ok(&mut reopened(&ws), "dictionary.get", json!(null)),
+        json!(["Corvin"])
+    );
 }

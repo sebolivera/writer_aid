@@ -18,11 +18,13 @@
     default English), in device settings, which sit in the vault's local folder: per vault
     and device. It holds no writing. The native checker is off while ours runs.
   - **Added words are writing** (often names from the book), so they live in the vault: one
-    hidden page of kind `dictionary`, made on first add, words one per line after a header.
-    Encrypted and synced like any page, with lineage. The word list is the **union** of every
-    live dictionary page, so a conflict copy from two devices merges and no word is lost;
-    Clear empties every copy. Hidden: not indexed, no titles, words or links derived, not in
-    the wiki or loose ends (`wa_domain::is_hidden_kind`). The plain-text backup keeps it.
+    hidden page of kind `dictionary`, made on first add: after a header, one line per word
+    with the time it was added, and the time of the last Clear. Encrypted, synced, lineage.
+    The list is the **union** of the live dictionary pages (conflict copies merge), less words
+    added before the newest Clear on any page, trashed ones too: a stale device's copy keeps
+    only what it added after the Clear, and an old backup brings nothing back (a clock behind
+    the Clear is moved past it). Clear trashes the other copies, so none is left hidden.
+    Hidden: not indexed, nothing derived, not in the wiki or loose ends (`is_hidden_kind`).
     An earlier draft kept them in `settings.json`, in plaintext: removed before release.
   - **Older builds:** no new key, folder or format; a kind is free text. 0.4.1 has 0.3.0's
     unknown-kind path, proven safe in [ADR 0017](0017-story-dates-and-calendar.md): it keeps
@@ -32,9 +34,7 @@
   Grammalecte "classique" 7.7 (MPL-2.0). `deny.toml` (crates) allows MPL-2.0; SCOWL's notice
   is permissive; LGPL-2.1 is fine for data read at run time: the files are their own source,
   replaceable, licence beside them. English accepts US and GB spellings alike.
-- **Consequences:** +2.4 MB; French parses in about half a second, once. No grammar. A
-  device on 0.4.1 shows the dictionary page in its wiki; trashing it there drops the words
-  until restored.
-- **Alternatives:** native spellcheck (above); `nspell`/`spellbook` (new dependencies); a
-  cloud service (text leaves the device); an encrypted per-device file (not shared, and a
-  second encrypted file layout for one word list).
+- **Consequences:** +2.4 MB; French parses in ~0.5 s, once. No grammar. 0.4.1 lists the
+  dictionary page in its wiki; trashing it there drops the words until restored.
+- **Alternatives:** native spellcheck (above); `nspell`/`spellbook` (new dependencies); cloud
+  (text leaves the device); an encrypted per-device file (not shared; a second file layout).
