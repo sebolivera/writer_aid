@@ -49,9 +49,9 @@ impl From<AppError> for ApiError {
                 | VaultError::UnknownWord(_)
                 | VaultError::PhraseChecksum),
             ) => Self::Invalid(typo.to_string()),
-            AppError::Vault(format @ (VaultError::OldFormat | VaultError::NewerFormat)) => {
-                Self::Unsupported(format.to_string())
-            },
+            AppError::Vault(
+                format @ (VaultError::OldFormat | VaultError::NewerFormat | VaultError::Moved),
+            ) => Self::Unsupported(format.to_string()),
             AppError::Vault(other) => Self::Storage(other.to_string()),
             AppError::Sync(sync) => Self::Sync(sync_reason(&sync).to_owned()),
             AppError::Io(io) => Self::Storage(io.to_string()),

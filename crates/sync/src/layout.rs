@@ -25,6 +25,11 @@ fn is_synced_in(path: &str, dirs: &[&str]) -> bool {
     })
 }
 
+/// Whether `name` may be a key generation's folder in `v3/`: a vault id.
+pub(crate) fn is_generation(name: &str) -> bool {
+    is_id(name)
+}
+
 fn is_id(text: &str) -> bool {
     text.len() == ID_LEN && text.chars().all(|ch| ID_ALPHABET.contains(ch))
 }

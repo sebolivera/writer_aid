@@ -215,8 +215,8 @@ fn only_this_formats_folder_is_listed_and_other_headers_are_only_looked_for() {
     for (path, there) in [
         ("/vault.json", true),
         ("/pages/x.wa", false),
-        ("/V3/vault.json", true),
-        ("/V3/pages/y.wa", false),
+        ("/V4/vault.json", true),
+        ("/V4/pages/y.wa", false),
         ("/v2x/vault.json", false),
         ("/v02/vault.json", false),
         ("/v4/notes/vault.json", false),
@@ -231,12 +231,16 @@ fn only_this_formats_folder_is_listed_and_other_headers_are_only_looked_for() {
         assert_eq!(ours.list().unwrap(), [], "{path}: nothing of ours");
         assert_eq!(ours.others(), there, "{path}");
         let server = fake.server();
-        let lists = [("/v2".to_owned(), true), (String::new(), false)];
+        let lists = [
+            ("/v2".to_owned(), true),
+            ("/v3".to_owned(), true),
+            (String::new(), false),
+        ];
         assert_eq!(
             server.lists, lists,
-            "{path}: our folder, and the root's names"
+            "{path}: our folders, and the root's names"
         );
-        let headers = ["/v3/vault.json", "/v4/vault.json"];
+        let headers = ["/v4/vault.json", "/v5/vault.json"];
         let probed = server
             .probes
             .iter()

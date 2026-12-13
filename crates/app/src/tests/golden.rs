@@ -2,8 +2,8 @@
 //!
 //! Fixtures are only ever added, never changed or removed: see
 //! `docs/guides/change-the-vault-format.md`. Their passphrases and words are test-only.
-//! Each vault fixture (`format-*`) holds a sync place's format folder (`v2/`), its sealed
-//! secret and what it must decode to; each export fixture (`export-*`) a plain-text backup
+//! Each vault fixture (`format-*`) holds a sync place (`v2/`, or `v3/` after a re-key), its
+//! sealed secret and what it must decode to; each export fixture (`export-*`) a plain-text backup
 //! every release must import (`export.rs`). The hash of its manifest lines is pinned in
 //! [`RELEASED`].
 
@@ -12,6 +12,7 @@ mod cases;
 mod export;
 mod export_meta;
 mod open;
+mod rekey;
 mod relations;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,15 +24,16 @@ use serde_json::{Value, json};
 use wa_domain::PageId;
 use wa_sync::content_hash;
 use wa_sync::lineage::Lineage;
-use wa_vault::{ObjectKind, Profile, Vault, fsx};
+use wa_vault::{Format, HEADER_FILE, ObjectKind, Profile, Vault, fsx};
 
 use super::{Device, files_under};
 use crate::fence::Fence;
 use crate::load::Object;
+use crate::sync::rekeyed::generation;
 
 /// Every released fixture, and the SHA-256 of its lines of `MANIFEST.sha256` (each line
 /// with its newline, in order). Changing a fixture and its lines needs a change here too.
-const RELEASED: [(&str, &str); 9] = [
+const RELEASED: [(&str, &str); 11] = [
     (
         "export-1-a",
         "ea55be56baed732301784920c1afaf611d5f0f63f8d34cf7ee163cc7c8406b59",
@@ -65,8 +67,16 @@ const RELEASED: [(&str, &str); 9] = [
         "a0372474f28fa28afe29c453de2bac2198342777c8a6485de99f5879720a0759",
     ),
     (
+        "format-2-moved",
+        "ff9aac3b903f662b5b9836cd8d435d61cac0c4fe9b94b31ea8a1c47f4d448b15",
+    ),
+    (
         "format-2-real",
         "bd867db0a63958fa6adc16a0a501b86a143da026f5ddadd52888fb90ebef62cd",
+    ),
+    (
+        "format-3-a",
+        "5b6c925af9f8587e69d0314e693461a2aa4faab749c8a60bf0504fb50a706c5f",
     ),
 ];
 
@@ -124,14 +134,48 @@ fn fixtures() -> BTreeSet<String> {
         .collect()
 }
 
-/// The format folder of fixture `name`.
-fn folder(name: &str) -> PathBuf {
-    root().join(name).join(wa_sync::FORMAT_DIR)
+/// Files by path, with their bytes.
+type Files = Vec<(PathBuf, Vec<u8>)>;
+
+/// The vault of fixture `name` as a device holds it: its format, and each file by its
+/// path in the vault folder. A re-keyed place keeps its objects in `v3/<vault id>/`.
+fn local(name: &str) -> (Format, Files) {
+    let v3 = root().join(name).join(wa_sync::FORMAT3_DIR);
+    let Ok(header) = Vault::read_header(&v3) else {
+        let v2 = root().join(name).join(wa_sync::FORMAT_DIR);
+        let files = files_under(&v2).into_iter();
+        return (
+            Format::V2,
+            files
+                .map(|(path, bytes)| (inside(&path, &v2), bytes))
+                .collect(),
+        );
+    };
+    let objects = v3.join(generation(header.vault_id()));
+    let mut files: Vec<_> = files_under(&objects)
+        .into_iter()
+        .map(|(path, bytes)| (inside(&path, &objects), bytes))
+        .collect();
+    files.push((HEADER_FILE.into(), fs::read(v3.join(HEADER_FILE)).unwrap()));
+    (Format::V3, files)
+}
+
+fn inside(path: &Path, dir: &Path) -> PathBuf {
+    path.strip_prefix(dir).unwrap().to_path_buf()
+}
+
+/// Writes the vault of fixture `name` into the folder `dir`.
+fn write_local(name: &str, dir: &Path) {
+    for (path, bytes) in local(name).1 {
+        fsx::write_atomic(&dir.join(path), &bytes).unwrap();
+    }
 }
 
 /// The fence that opens fixture `name`: a release build for a real vault.
 fn fence_for(name: &str) -> Fence {
-    match Vault::read_header(&folder(name)).unwrap().profile() {
+    let scratch = tempfile::tempdir().unwrap();
+    write_local(name, scratch.path());
+    match Vault::read_header(scratch.path()).unwrap().profile() {
         Profile::Real => Fence::Release,
         Profile::Synthetic => Fence::Dev,
     }
@@ -145,9 +189,10 @@ fn expected(name: &str) -> Expected {
 /// A device behind `fence` that holds a copy of fixture `name` as its working copy.
 fn copied(name: &str, fence: Fence) -> Device {
     let device = Device::new(fence);
-    for (path, bytes) in files_under(&folder(name)) {
-        let inside = path.strip_prefix(folder(name)).unwrap();
-        fsx::write_atomic(&device.vault_dir().join(inside), &bytes).unwrap();
+    let format = local(name).0;
+    write_local(name, &device.manager.paths.of(format).vault());
+    if format == Format::V3 {
+        fsx::write_atomic(&device.manager.paths.active_marker(), b"").unwrap();
     }
     device.restart(fence)
 }

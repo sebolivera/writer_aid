@@ -87,6 +87,12 @@ sequenceDiagram
   `lock_asked_by`; `vault.lock` syncs, and the round that leaves nothing pending writes the answer
   (`owed`, kept across locks), then it locks, also offline. Without the UI, the timer's
   `check_idle` obeys after `GRACE_MS` (30 s); `foregrounded` never syncs on the main thread.
+- **A re-key elsewhere** (ADR 0020, `sync/rekeyed.rs`, `session/follow.rs`): `paths.active()` is
+  format 3 once `v3/local/active` exists (written last); `device`, `settings`, `remote` stay in
+  `v2/local`. A `v3/vault.json` claiming this vault (stub or not) is staged in `v3/vault/`; v2
+  rounds stop (`rekeyed::blocked`), never the unlock: the old passphrase opens `v2/`. The new one
+  follows once `open_previous` proves the chain: token re-sealed, then `active`; `v2/` is never
+  changed. After a full round every old version is imported (`stale.json`). Empty devices join `v3/`.
 - `vault.create` takes `creating`, then `rounds`, so it never overlaps a join; it is refused
   with a remote set or objects without `vault.json`. Joining rules: [sync](../../docs/architecture/sync.md).
 - `VaultStore` stamps each write with the version in memory as its parent, except stale saves

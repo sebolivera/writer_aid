@@ -32,4 +32,4 @@ pub use http::{Http, HttpResponse, UreqHttp};
 pub use memory::{Fault, MemoryRemote};
 pub use remote::{Expect, Remote, RemoteEntry};
 pub use state::SyncState;
-pub use versioned::{FORMAT_DIR, Versioned, placed};
+pub use versioned::{FORMAT_DIR, FORMAT3_DIR, Scope, Versioned, placed};

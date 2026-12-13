@@ -14,9 +14,10 @@ pub enum HeaderMerge {
     Both(Vec<u8>),
 }
 
-/// Whether both headers name the same vault, vault key and profile.
+/// Whether both headers name the same vault, format, vault key and profile.
 pub fn same_vault(ours: &Header, theirs: &Header) -> bool {
-    ours.vault_id == theirs.vault_id
+    ours.format == theirs.format
+        && ours.vault_id == theirs.vault_id
         && ours.key_check == theirs.key_check
         && ours.profile == theirs.profile
 }

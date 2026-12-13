@@ -1,6 +1,7 @@
 //! Vault lifecycle: create, unlock, recover, lock, forget on this device. Handled by the app shell.
 
 use serde::{Deserialize, Serialize};
+use wa_domain::Timestamp;
 
 use crate::Call;
 use crate::sync::{RemoteKind, SyncStatus};
@@ -36,6 +37,10 @@ pub struct SessionStatus {
     /// sends [`LockVault`], which answers and syncs before locking (ADR 0020).
     #[serde(default)]
     pub lock_asked_by: Option<String>,
+    /// When another device re-keyed the vault, while this one has not followed yet: the
+    /// next unlock needs the new passphrase (ADR 0020).
+    #[serde(default)]
+    pub rekeyed: Option<Timestamp>,
 }
 
 impl Call for GetSession {

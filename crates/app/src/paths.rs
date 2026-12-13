@@ -2,15 +2,23 @@
 
 use std::path::{Path, PathBuf};
 
+use wa_sync::{FORMAT_DIR, FORMAT3_DIR};
+use wa_vault::Format;
+
+/// Written in `v3/local/` once this device followed a re-key: from then on `v3/` is used.
+const ACTIVE: &str = "active";
+
 /// The folders and files under the app's data folder (`dev/` inside it for debug builds).
 ///
-/// Everything of this vault format lives in its own folder `v2/` (ADR 0014), so a build of
-/// another format never sees it: `v2/vault/` is the encrypted working copy that sync
-/// mirrors; `v2/local/` never leaves the device.
+/// Everything of a vault format lives in its own folder, `v2/` or `v3/` once this device
+/// followed a re-key (ADR 0014, 0020), so a build of another format never sees it:
+/// `<format>/vault/` is the encrypted working copy that sync mirrors; `<format>/local/`
+/// never leaves the device. This device's id, settings and remote stay in `v2/local/`.
 #[derive(Clone, Debug)]
 pub(crate) struct Paths {
     root: PathBuf,
     app: PathBuf,
+    forced: Option<Format>,
 }
 
 impl Paths {
@@ -22,7 +30,36 @@ impl Paths {
 
     /// The layout below `root`, a folder inside the app's data folder `app` (debug builds).
     pub(crate) const fn within(app: PathBuf, root: PathBuf) -> Self {
-        Self { root, app }
+        Self {
+            root,
+            app,
+            forced: None,
+        }
+    }
+
+    /// The same layout, for the folder of `format` whichever is in use.
+    pub(crate) fn of(&self, format: Format) -> Self {
+        Self {
+            forced: Some(format),
+            ..self.clone()
+        }
+    }
+
+    /// The format in use: 3 once this device followed a re-key.
+    pub(crate) fn active(&self) -> Format {
+        self.forced.unwrap_or_else(|| {
+            let marker = self.root.join(FORMAT3_DIR).join("local").join(ACTIVE);
+            if marker.is_file() {
+                Format::V3
+            } else {
+                Format::V2
+            }
+        })
+    }
+
+    /// The file whose presence makes format 3 the one in use.
+    pub(crate) fn active_marker(&self) -> PathBuf {
+        self.of(Format::V3).local().join(ACTIVE)
     }
 
     /// The data folder itself.
@@ -35,9 +72,18 @@ impl Paths {
         &self.app
     }
 
-    /// Everything of this vault format.
+    /// What stays with the device whichever format is in use: `v2/local/`.
+    fn shared(&self) -> PathBuf {
+        self.root.join(FORMAT_DIR).join("local")
+    }
+
+    /// Everything of the vault format in use.
     pub(crate) fn format(&self) -> PathBuf {
-        self.root.join(wa_sync::FORMAT_DIR)
+        let dir = match self.active() {
+            Format::V2 => FORMAT_DIR,
+            Format::V3 => FORMAT3_DIR,
+        };
+        self.root.join(dir)
     }
 
     /// The encrypted working copy.
@@ -52,17 +98,17 @@ impl Paths {
 
     /// This device's id and name.
     pub(crate) fn device(&self) -> PathBuf {
-        self.local().join("device.json")
+        self.shared().join("device.json")
     }
 
     /// This device's [`wa_api::Settings`].
     pub(crate) fn settings(&self) -> PathBuf {
-        self.local().join("settings.json")
+        self.shared().join("settings.json")
     }
 
     /// The remote's kind, folder and Dropbox app key.
     pub(crate) fn remote(&self) -> PathBuf {
-        self.local().join("remote.json")
+        self.shared().join("remote.json")
     }
 
     /// The sync base for the current remote.

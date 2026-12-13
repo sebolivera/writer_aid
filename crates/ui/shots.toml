@@ -1264,3 +1264,15 @@ name = "rendered-dark-phone"
 route = "/page/demo:s_pane"
 theme = "dark"
 viewport = "phone"
+
+[[shot]]
+name = "unlock-rekeyed-light-phone"
+route = "/unlock?locked&rekeyed"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "unlock-rekeyed-dark-desktop"
+route = "/unlock?locked&rekeyed"
+theme = "dark"
+viewport = "desktop"

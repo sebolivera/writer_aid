@@ -8,6 +8,9 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ### Added
 
+- **Ready for a re-key** (ADR 0020, part 2; no button yet): when another device re-keys the vault,
+  this one stops syncing and says so; the old passphrase still opens it. The new one follows,
+  and what it never sent comes back as conflict copies. 0.4.1 and older stop and change nothing.
 - **Fingerprint unlock** on Android (Settings → Security, off by default; WB-01): turning it on
   asks for the passphrase, then a finger. The passphrase always works too. It turns itself off
   after a new passphrase, a recovery or a newly enrolled fingerprint; once on, **Lock sooner**

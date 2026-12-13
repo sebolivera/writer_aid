@@ -48,9 +48,15 @@ pub(crate) fn unlock(manager: &SessionManager, call: UnlockVault) -> Result<(), 
     if manager.lock().session.unlocked_mut().is_some() {
         return Ok(());
     }
+    let passphrase = SecretString::from(call.passphrase);
+    if let Some(vault) = super::follow::unlock(&manager.paths, manager.fence, &passphrase)? {
+        return open(manager, Arc::new(vault), 0);
+    }
     let dir = manager.paths.vault();
-    manager.fence.check(Vault::read_header(&dir)?.profile())?;
-    let vault = Vault::unlock(&dir, &SecretString::from(call.passphrase))?;
+    manager
+        .fence
+        .check(sync::rekeyed::local_header(&manager.paths)?.profile())?;
+    let vault = Vault::unlock(&dir, &passphrase)?;
     open(manager, Arc::new(vault), 0)
 }
 
@@ -71,7 +77,7 @@ pub(crate) fn recover(manager: &SessionManager, call: RecoverVault) -> Result<()
     let dir = manager.paths.vault();
     let kdf = manager.fence.kdf()?;
     let inner = manager.lock();
-    match Vault::read_header(&dir) {
+    match sync::rekeyed::local_header(&manager.paths) {
         Ok(header) => manager.fence.check(header.profile())?,
         Err(VaultError::NotFound | VaultError::BadHeader) if manager.fence == Fence::Dev => {
             return Err(AppError::unsupported(

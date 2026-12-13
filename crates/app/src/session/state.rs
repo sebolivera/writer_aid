@@ -44,6 +44,7 @@ pub(crate) fn status_of(manager: &SessionManager, inner: &mut Inner) -> SessionS
         device_name: inner.device.name.clone(),
         sync: sync::sync_status_of(manager, inner),
         lock_asked_by: inner.obey.as_ref().map(|obey| obey.by.clone()),
+        rekeyed: sync::rekeyed::staged(&manager.paths).map(|header| header.created()),
     }
 }
 

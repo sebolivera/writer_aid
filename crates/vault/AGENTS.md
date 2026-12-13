@@ -12,7 +12,10 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 | `vault/peek.rs` | `open_object`: decrypt bytes as a given object, no file touched |
 | `vault/recover.rs` | header to keep or rebuild when unlocking with the phrase |
 | `vault/device.rs` | device slots ([ADR 0023](../../docs/adr/0023-fingerprint-unlock.md)): `device_slot`, `header_stamp`, `unlock_with_device`; the vault key sealed under a `DeviceSecret`, bound to the header stamp (`Header::stamp`: key check + keyslots) |
-| `envelope.rs` | `ObjectKind`, envelope v2 seal/open, address checks |
+| `format.rs` | `Format` (2, or 3 for a re-keyed vault): labels, magic; one folder layout ([ADR 0020](../../docs/adr/0020-passphrase-change-and-rekey.md)) |
+| `vault/rekey.rs` | `rekey` (new key and id, every object copied and compared, one `vault.json` write), `open_previous` (an older generation, read-only), `moved_stub` |
+| `header/v3.rs` | format 3 `predecessor`, `previous_keys` (older keys wrapped under the current one), the `Moved` stub |
+| `envelope.rs` | `ObjectKind`, envelope seal/open (magic from the key's format), address checks |
 | `padding.rs` | Padmé sizes, `MAX_PAYLOAD` |
 | `header.rs` | `Header` (`vault.json`), `Profile`; unlock against `key_check` |
 | `header/merge.rs` | `merge_headers` (keeps every passphrase), `same_vault` |
@@ -33,7 +36,9 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 `read_header` (profile before unlock), `unlock`, `recover`, `change_passphrase`,
 `reread_header` (after sync replaced `vault.json`), `profile`, `vault_id`, `dir`, `write/read::<K>(kind, &Id<K>, …)` (there is no delete, see ADR 0012),
 `list(kind) -> Vec<[u8; 16]>`, free fn `open_object(&Vault, kind, &Id<K>, sealed)`, `seal/open` for device-local secrets,
-free fns `device_slot(&Vault)`, `header_stamp(dir)`, `unlock_with_device(dir, &DeviceSecret, sealed)` (fingerprint unlock).
+free fns `device_slot(&Vault)`, `header_stamp(dir)`, `unlock_with_device(dir, &DeviceSecret, sealed)` (fingerprint unlock),
+`rekey(&old, new_dir, pass, kdf)`, `open_previous(&current, dir, old_id)`, `moved_stub(&old)`, `seal_object`,
+`Header::parse_in(bytes, format)`, `Header::follows`; `read_header` and `unlock` read both formats: callers check `format()`.
 Decrypted bytes come back as `Zeroizing<Vec<u8>>`. Dropping a `Vault` is locking it.
 
 ## Rules
@@ -43,8 +48,9 @@ Decrypted bytes come back as `Zeroizing<Vec<u8>>`. Dropping a `Vault` is locking
 - Every write goes through `fsx::write_atomic`; every read is size-bounded. `create` writes
   `vault.json` with `write_new`, so of two racing creates exactly one wins.
 - The profile is part of every subkey, so one changed by hand fits neither passphrase nor words.
-- Another format, older or newer, is refused before anything is written (`OldFormat`,
-  `NewerFormat`, `is_other_format`).
+- Formats 2 and 3 are read; others are refused before anything is written (`OldFormat`,
+  `NewerFormat`, `is_other_format`); the stub of a moved vault is `Moved`, never a header.
+  `create` still makes format 2; only `rekey` writes format 3, and never into a `v2/` folder.
 - Tampering of any kind is `VaultError::Damaged` or `BadSecret`, never a panic.
 - The floor (64 MiB, t = 3) is never lowered; `fast_insecure` is synthetic-only.
 - **Any change to what is stored:** first read [ADR 0014](../../docs/adr/0014-vault-format-2.md)

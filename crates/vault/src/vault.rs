@@ -1,12 +1,13 @@
 //! The unlocked vault: the only way to read or write objects.
 
+mod debug;
 pub(crate) mod device;
 pub(crate) mod peek;
 mod recover;
+pub(crate) mod rekey;
 #[cfg(test)]
 mod tests;
 
-use core::fmt;
 use std::path::{Path, PathBuf};
 
 use secrecy::SecretString;
@@ -15,6 +16,7 @@ use zeroize::Zeroizing;
 
 use crate::envelope::{self, Address, MAX_ENVELOPE, ObjectKind};
 use crate::error::VaultError;
+use crate::format::Format;
 use crate::fsx;
 use crate::header::{Header, MAX_HEADER_LEN, Profile};
 use crate::kdf::KdfParams;
@@ -30,6 +32,8 @@ pub struct Vault {
     header: Header,
     master: MasterKey,
     objects: ObjectKey,
+    /// An older key generation, opened only to read a stale device's writes.
+    retired: bool,
 }
 
 impl Vault {
@@ -145,9 +149,14 @@ impl Vault {
         self.header.vault_id()
     }
 
-    /// The vault folder.
+    /// The vault folder, holding `vault.json`.
     pub fn dir(&self) -> &Path {
         &self.dir
+    }
+
+    /// Format 2, or 3 for a re-keyed vault.
+    pub fn format(&self) -> Format {
+        self.header.format()
     }
 
     /// Encrypts `data` into the object file of `id`, replacing it atomically.
@@ -156,6 +165,9 @@ impl Vault {
     /// [`VaultError::NotStored`] for [`ObjectKind::Secret`], [`VaultError::TooLarge`]
     /// above [`MAX_PAYLOAD`](crate::MAX_PAYLOAD) bytes; I/O errors.
     pub fn write<K>(&self, kind: ObjectKind, id: &Id<K>, data: &[u8]) -> Result<(), VaultError> {
+        if self.retired {
+            return Err(VaultError::Retired);
+        }
         let path = layout::object_path(&self.dir, kind, id.as_bytes())?;
         let sealed = envelope::seal(&self.objects, &self.address(kind, id.as_bytes()), data)?;
         fsx::write_atomic(&path, &sealed)?;
@@ -218,30 +230,18 @@ impl Vault {
     }
 
     fn assemble(dir: &Path, header: Header, master: MasterKey) -> Result<Self, VaultError> {
-        let objects = master.object_key(&header.vault_id(), header.profile())?;
+        let format = header.format();
+        let objects = master.object_key_in(format, &header.vault_id(), header.profile())?;
         Ok(Self {
             dir: dir.to_path_buf(),
             header,
             master,
             objects,
+            retired: false,
         })
     }
 
     const fn address(&self, kind: ObjectKind, object: &[u8; 16]) -> Address {
-        Address {
-            kind,
-            vault: *self.header.vault_id().as_bytes(),
-            object: *object,
-        }
-    }
-}
-
-impl fmt::Debug for Vault {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Vault")
-            .field("dir", &self.dir)
-            .field("vault_id", &self.vault_id())
-            .field("profile", &self.profile())
-            .finish_non_exhaustive()
+        Address::of(kind, self.header.vault_id(), object)
     }
 }

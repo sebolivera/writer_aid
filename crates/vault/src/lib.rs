@@ -10,6 +10,7 @@
 
 mod envelope;
 mod error;
+mod format;
 pub mod fsx;
 #[cfg(fuzzing)]
 pub mod fuzzing;
@@ -28,7 +29,9 @@ mod vectors;
 
 pub use envelope::{ObjectKind, is_other_format};
 pub use error::VaultError;
+pub use format::Format;
 pub use header::merge::{HeaderMerge, merge_headers, same_vault};
+pub use header::v3::Moved;
 pub use header::{Header, Profile};
 pub use kdf::KdfParams;
 pub use layout::HEADER_FILE;
@@ -41,4 +44,6 @@ pub use vault::device::{
     DeviceSecret, DeviceSlot, SEALED_LEN, device_slot, header_stamp, unlock_with_device,
 };
 pub use vault::peek::open_object;
+pub use vault::peek::seal_object;
+pub use vault::rekey::{moved_stub, open_previous, rekey};
 pub use zeroize::Zeroizing;

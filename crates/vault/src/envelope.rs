@@ -11,10 +11,10 @@ use chacha20poly1305::aead::AeadInOut as _;
 use zeroize::Zeroizing;
 
 use crate::error::VaultError;
+use crate::format::Format;
 use crate::keys::{self, ObjectKey};
 use crate::padding::{self, LENGTH_PREFIX, MAX_PAYLOAD, MIN_PADDED};
 
-const MAGIC: [u8; 4] = *b"WAV2";
 /// What the magic of every format starts with.
 const FAMILY: &[u8] = b"WAV";
 const NONCE_LEN: usize = 24;
@@ -98,32 +98,45 @@ pub(crate) struct Address {
 }
 
 impl Address {
-    /// Reads the address of an envelope without decrypting it.
+    /// The address of `object` of `kind` in the vault `vault`.
+    pub(crate) const fn of(kind: ObjectKind, vault: wa_domain::VaultId, object: &[u8; 16]) -> Self {
+        Self {
+            kind,
+            vault: *vault.as_bytes(),
+            object: *object,
+        }
+    }
+
+    /// Reads the address of an envelope of format 2 or 3 without decrypting it.
     pub(crate) fn peek(envelope: &[u8]) -> Option<Self> {
         let (header, _) = envelope.split_first_chunk::<HEADER_LEN>()?;
-        parse_header(header).map(|(address, _)| address)
+        parse_header(header).map(|(address, _, _)| address)
     }
 }
 
-/// Whether `bytes` are an envelope of an older or newer format.
-pub fn is_other_format(bytes: &[u8]) -> bool {
-    bytes.starts_with(FAMILY) && !bytes.starts_with(&MAGIC)
+/// Whether `bytes` are an envelope of a format other than `format`, the one of its folder.
+pub fn is_other_format(bytes: &[u8], format: Format) -> bool {
+    bytes.starts_with(FAMILY) && !bytes.starts_with(&format.magic())
 }
 
-fn parse_header(header: &[u8; HEADER_LEN]) -> Option<(Address, [u8; NONCE_LEN])> {
+/// Whether `bytes` are an envelope of a format this build does not read at all.
+pub(crate) fn is_unknown_format(bytes: &[u8]) -> bool {
+    let magic = bytes.first_chunk::<4>().copied();
+    bytes.starts_with(FAMILY) && magic.and_then(Format::from_magic).is_none()
+}
+
+fn parse_header(header: &[u8; HEADER_LEN]) -> Option<(Address, Format, [u8; NONCE_LEN])> {
     let (magic, rest) = header.split_first_chunk::<4>()?;
     let (kind, rest) = rest.split_first()?;
     let (vault, rest) = rest.split_first_chunk::<16>()?;
     let (object, nonce) = rest.split_first_chunk::<16>()?;
-    if *magic != MAGIC {
-        return None;
-    }
+    let format = Format::from_magic(*magic)?;
     let address = Address {
         kind: ObjectKind::from_byte(*kind)?,
         vault: *vault,
         object: *object,
     };
-    Some((address, nonce.try_into().ok()?))
+    Some((address, format, nonce.try_into().ok()?))
 }
 
 /// Encrypts `payload` for `address` under a fresh random nonce.
@@ -145,7 +158,7 @@ pub(crate) fn seal_with_nonce(
     let padded = padding::padded_len(payload.len()).ok_or(VaultError::TooLarge)?;
     let length = u32::try_from(payload.len()).map_err(|_err| VaultError::TooLarge)?;
     let mut out = Vec::with_capacity(HEADER_LEN + padded + TAG_LEN);
-    out.extend_from_slice(&MAGIC);
+    out.extend_from_slice(&key.format().magic());
     out.push(address.kind.byte());
     out.extend_from_slice(&address.vault);
     out.extend_from_slice(&address.object);
@@ -172,9 +185,9 @@ pub(crate) fn open(
     let (header, rest) = envelope
         .split_first_chunk::<HEADER_LEN>()
         .ok_or(VaultError::Damaged)?;
-    let (address, nonce) = parse_header(header).ok_or(VaultError::Damaged)?;
+    let (address, format, nonce) = parse_header(header).ok_or(VaultError::Damaged)?;
     let body_len = rest.len().checked_sub(TAG_LEN).ok_or(VaultError::Damaged)?;
-    if address != *expected || body_len < MIN_PADDED {
+    if address != *expected || format != key.format() || body_len < MIN_PADDED {
         return Err(VaultError::Damaged);
     }
     let (body, tag) = rest.split_at_checked(body_len).ok_or(VaultError::Damaged)?;

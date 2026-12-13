@@ -6,7 +6,7 @@ use std::path::Path;
 
 use wa_domain::VaultId;
 
-use crate::envelope::{Address, ObjectKind, is_other_format};
+use crate::envelope::{Address, ObjectKind, is_unknown_format};
 use crate::error::VaultError;
 use crate::layout;
 
@@ -35,7 +35,7 @@ pub fn has_foreign_objects(dir: &Path, vault_id: VaultId) -> Result<bool, VaultE
             let start = prefix(&path)?;
             let named = Address::peek(&start).map(|address| address.vault);
             let foreign = named.is_some_and(|vault| vault != *vault_id.as_bytes());
-            if foreign || is_other_format(&start) {
+            if foreign || is_unknown_format(&start) {
                 return Ok(true);
             }
         }

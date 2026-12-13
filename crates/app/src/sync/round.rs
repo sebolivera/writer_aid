@@ -6,11 +6,12 @@ use std::sync::{MutexGuard, PoisonError, TryLockError};
 
 use wa_api::{RemoteKind, SyncPhase, SyncStatus};
 use wa_sync::{Remote, SyncError, SyncReport, SyncState, Versioned, sync_once};
-use wa_vault::fsx;
+use wa_vault::{VaultError, fsx};
 
 use super::guard::{Guarded, Held};
 use super::join;
 use super::outcome;
+use super::rekeyed;
 use super::sink::Sink;
 use super::{emit_sync, failed_phase, open_remote, problem_of, sync_reply};
 use crate::error::AppError;
@@ -149,7 +150,10 @@ fn engine<'m>(
         .as_ref()
         .is_some_and(|inner| inner.remote.fresh);
     let mut guarded = Guarded::new(remote, &manager.inner, held);
-    let mut versioned = Versioned::new(&mut guarded);
+    if rekeyed::blocked(&manager.paths, &mut guarded, manager.fence, seen(held))? {
+        return Err(VaultError::Moved.into());
+    }
+    let mut versioned = Versioned::scoped(&mut guarded, rekeyed::scope(&manager.paths));
     let mut sink = Sink::new(held, manager, fresh);
     let report = sync_once(
         &manager.paths.vault(),
@@ -161,7 +165,16 @@ fn engine<'m>(
     if let Some(inner) = held.borrow_mut().as_mut() {
         inner.sync.other_versions = others;
     }
+    let moved = matches!(sink.refusal, Some(AppError::Vault(VaultError::Moved)));
+    look_for_rekey(manager, &mut guarded, others && !moved);
     match (report, sink.refusal) {
+        (Err(SyncError::Refused), Some(AppError::Vault(VaultError::Moved))) => {
+            if rekeyed::notice(&manager.paths, &mut guarded, manager.fence)? {
+                Err(VaultError::Moved.into())
+            } else {
+                Err(AppError::unsupported(join::OTHER_FORMAT))
+            }
+        },
         (Err(SyncError::Refused), Some(why)) => Err(why),
         (Err(SyncError::Vanished), _) => Err(join::vanished(&manager.paths)),
         (Err(err), _) => Err(err.into()),
@@ -178,6 +191,24 @@ fn engine<'m>(
             }
             Ok(report)
         },
+    }
+}
+
+/// Whether the last round saw other formats in the place.
+fn seen(held: &Held<'_>) -> bool {
+    held.borrow()
+        .as_ref()
+        .is_some_and(|inner| inner.sync.other_versions)
+}
+
+/// After a format 2 round that saw other formats: stages a re-key found there, so the
+/// next round stops and the writer hears of it.
+fn look_for_rekey(manager: &SessionManager, remote: &mut dyn Remote, others: bool) {
+    if !others {
+        return;
+    }
+    if let Err(err) = rekeyed::blocked(&manager.paths, remote, manager.fence, true) {
+        log::warn!("a re-key elsewhere could not be checked: {err}");
     }
 }
 

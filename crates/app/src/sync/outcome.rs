@@ -4,11 +4,11 @@ use std::sync::Arc;
 
 use wa_api::{ApiError, SyncPhase, SyncProblem};
 use wa_sync::{SyncError, SyncReport};
-use wa_vault::Vault;
+use wa_vault::{Vault, VaultError};
 
 use super::import_kept;
 use crate::error::{AppError, sync_reason};
-use crate::session::{Inner, Session, SessionManager, lock_inner, notice};
+use crate::session::{Inner, Session, SessionManager, import_stale, lock_inner, notice};
 
 /// Records the outcome; true if the session changed (a vault arrived on a device that had
 /// none, or `vault.json` changed under the open vault) and the UI should hear it.
@@ -30,12 +30,16 @@ pub(super) fn conclude(
                 changed = refresh_header(manager, inner);
             }
             changed |= notice(inner, manager.clock.now());
+            if report.failed.is_empty() {
+                import_stale(inner, &manager.paths);
+            }
             log_report(report);
         },
         Err(err) => {
             inner.sync.phase = failed_phase(err);
             inner.sync.problem = problem_of(err);
             log::warn!("sync failed: {err}");
+            changed |= matches!(err, AppError::Vault(VaultError::Moved));
         },
     }
     import_kept(inner, &manager.paths, manager.clock.now());

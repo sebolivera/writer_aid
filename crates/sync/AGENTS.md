@@ -41,9 +41,9 @@ flowchart LR
 
 - **A missing file is never a deletion** (ADR 0012): it is restored. `Remote::delete` is only
   called for sync-tool conflict files, after their content is stored. Never add another caller.
-- **Only this format's folder of a place** (`Versioned`, `v2/`) is listed, read or written; a
-  new format gets its own (`v3/`). The app wraps every remote it syncs or checks in it.
-  `FolderRemote` and `DropboxRemote` list only `v2/`: elsewhere they only look for other
+- **Only this format's folder of a place** (`Versioned::scoped`: `Scope::V2` is `v2/`,
+  `Scope::V3(id)` is `v3/vault.json` and `v3/<id>/`) is listed, read or written; the
+  app wraps every remote it syncs or checks in it. `FolderRemote` and `DropboxRemote` list `v2/` and `v3/`: elsewhere they only look for other
   formats' headers (`vault.json` at the root; `vN/vault.json`, `N` from 1 without leading
   zeros, `v`/`V`, not 2), never read them and never follow a link. So they cannot stop us.
   Only a genuine not-found means no header: a lookup refused (`restricted_content`, no

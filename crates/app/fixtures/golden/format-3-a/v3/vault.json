@@ -1,0 +1,55 @@
+{
+  "format": 3,
+  "vault_id": "0tby9dzzrmfan0gbrg2pvgksjq",
+  "profile": "synthetic",
+  "created_ms": 1797127194459,
+  "key_check": "2879d9a25ea2c60ebf8c2d271515af50",
+  "keyslots": [
+    {
+      "type": "passphrase",
+      "kdf": {
+        "algorithm": "argon2id",
+        "version": 19,
+        "memory_kib": 256,
+        "iterations": 1,
+        "lanes": 1,
+        "salt": "0018b6dae33434b82b3f749b3b829210"
+      },
+      "nonce": "0e9ae53957c0f8fe97e86acaa406faa8201259d96da1512a",
+      "wrapped_key": "1c8641b698bad719970ea60be58ae67aa306ecb6bf763675c789eb4719d98bb729c03d0e95e11a541e506ca0992a03e7"
+    },
+    {
+      "type": "passphrase",
+      "kdf": {
+        "algorithm": "argon2id",
+        "version": 19,
+        "memory_kib": 256,
+        "iterations": 1,
+        "lanes": 1,
+        "salt": "9eb326ef72abcc9bba7c379846e9d522"
+      },
+      "nonce": "50740b8d54589c2d418e11fbf1381e9566c2a292cb2672d3",
+      "wrapped_key": "a4b047b30cce47ac685ea7149e3353a6b33d0777389f08176d831632729f82ef2aeefbf1f57a192d372a188ab87907f1"
+    }
+  ],
+  "predecessor": {
+    "vault_id": "5s78d5n44ay3p31e6x3d3fwkab",
+    "key_check": "2dee3f7618930cd35d6a663adcdd978b"
+  },
+  "previous_keys": [
+    {
+      "format": 3,
+      "vault_id": "5s78d5n44ay3p31e6x3d3fwkab",
+      "key_check": "2dee3f7618930cd35d6a663adcdd978b",
+      "nonce": "95e0a3923595ef79c18e29a07b88eec0a84d1f7480ba063b",
+      "wrapped_key": "80983471bf236ad0a1244c46a09a0f00c0d2e963f86674d0ea755a1e804afd8144ec60178849d973dbf25305e0410cde"
+    },
+    {
+      "format": 2,
+      "vault_id": "265qsba6e78v0676xxpmgz6tb0",
+      "key_check": "d9563c2c601faceaaf756ca9ca53a81d",
+      "nonce": "c855bcdb19b0f18681f2ff92376238d8dc8250481dd6c3fe",
+      "wrapped_key": "8880c555f913d9f1172973b04fd2556e68494483d914aeb9cc93de6311519c4719a27f28cb147720c3a091b4a9714058"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 //! The root: state, theme and platform glue, the router, the session guard, the snackbar.
 
-use leptos::prelude::{Effect, Get, IntoView, Set, With, component, provide_context, view};
+use leptos::prelude::{
+    Effect, Get, GetUntracked, IntoView, RwSignal, Set, With, component, provide_context, view,
+};
 use leptos_router::components::{ParentRoute, Route, Router, Routes};
 use leptos_router::hooks::{use_location, use_navigate};
 use leptos_router::{NavigateOptions, path};
@@ -111,6 +113,19 @@ fn SessionGuard() -> impl IntoView {
             app.lock_now();
         }
     });
+    let told = RwSignal::new(None);
+    Effect::new(move |_| {
+        let rekeyed = app.session.with(|status| {
+            let open = status
+                .as_ref()
+                .filter(|s| s.state == SessionState::Unlocked)?;
+            open.rekeyed
+        });
+        if rekeyed.is_some() && rekeyed != told.get_untracked() {
+            told.set(rekeyed);
+            app.toasts.show(REKEYED.to_owned());
+        }
+    });
     Effect::new(move |_| {
         let Some(state) = app.session.with(|s| s.as_ref().map(|s| s.state)) else {
             return;
@@ -128,6 +143,10 @@ fn SessionGuard() -> impl IntoView {
         }
     });
 }
+
+/// What the writer reads, once, while a re-key on another device waits to be followed.
+const REKEYED: &str = "This vault was re-keyed on another device. Sync waits: lock, then \
+     unlock with the new passphrase. What you write here comes along";
 
 /// What the writer reads when another device asked this one to lock.
 fn lock_asked_text(by: &str) -> String {
