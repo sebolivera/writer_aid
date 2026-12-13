@@ -92,7 +92,7 @@ the only remote files ever deleted, once the remote holds their content elsewher
 | `local/joining` marks objects that are only downloads; removed before a vault opens | Without a key they may give way, and are kept aside |
 | The base survives relinking only if app key **and** Dropbox account id match | They name one App folder. Otherwise it starts empty; lineage still prevents needless copies |
 | A sign-in (no token) lives 10 minutes in RAM, through locks | Opening the browser locks a phone. Finishing needs an unlocked vault, except in a join |
-| A re-keyed place (`v2/vault.json` is the `moved` stub): rounds stop and change nothing; the device stages `v3/vault.json`, locks, and follows at the next unlock | One key per folder; an unfinished re-key (no `v3/vault.json`) is invisible |
+| A re-keyed place (the `moved` stub, or a `v3/vault.json` claiming this vault): rounds stop and change nothing; the writer is told; the new passphrase follows | One key per folder; an unfinished re-key (no `v3/vault.json`) is invisible |
 
 ## What is not guaranteed
 

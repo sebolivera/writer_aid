@@ -73,9 +73,9 @@ switch (`v3/vault.json`) → close the old one → show the new words.
   the step and progress. After a crash or a lost connection, unlocking with the **old**
   passphrase shows "Re-key in progress: 3,412 of 6,100 files: Resume / Cancel". Until the
   switch nothing is referenced, so cancel only leaves an unused folder.
-- **Switch:** one write of `v3/vault.json` (`Expect::Absent` or the known revision): of two
-  racing re-keys exactly one wins; the loser drops its staging and unlocks with the
-  winner's passphrase. The device switches its data folder in one step; the old one stays.
+- **Switch:** one write of `v3/vault.json` (`Expect::Absent`, atomic in the folder remote):
+  one of two racing re-keys wins; the loser drops its staging, stays on `v2/` and follows the
+  winner. `active` only after winning; a stub found missing is written again (part 3).
 - **Close the old one:** `v2/vault.json` becomes a stub `{"format": 3, "moved": "v3",
   "vault_id", "key_check"}`. v0.4.1 reads format 3 and refuses the round *before any write*
   with "…holds files of another version of the app. Nothing there was changed… update the
@@ -87,15 +87,15 @@ switch (`v3/vault.json`) → close the old one → show the new words.
 
 ### 5. Stale writers: no silent loss, no overwrite
 - An old-key file never lands in the new generation: other folder, vault id and key.
-- A stale **new build** sees the stub or a header whose `predecessor` is its own key:
-  it locks, says "re-keyed on Desktop on 12 Dec: unlock with the new passphrase". Once
-  unlocked, it takes its old key from `previous_keys`, opens its unsent files
-  (`SyncState::unsent`) and writes them under the new key: a newer version if lineage
-  proves it is built on the current one ([ADR 0013](0013-page-lineage.md)), else a
-  conflict copy. Then it joins the new generation.
-- **Catch-up:** writes that reached the old folder after the cut (revisions recorded in the
-  journal) are imported the same way by any updated device, each round, until every old
-  device file has a new one or the writer dismisses it.
+- A stale **new build** sees the stub, or a `v3/vault.json` claiming its key: sync stops and
+  it says "re-keyed on another device" (no lock-out: the old passphrase still opens the copy
+  here). It follows only when the new passphrase opens the header **and** its wrapped old
+  key is this vault's (`open_previous`). Then every version of its old copy (conflicts too)
+  is sealed under the new key and imported: what the new vault holds or is built on adds
+  nothing ([ADR 0013](0013-page-lineage.md)), the rest becomes conflict copies. This is
+  also the **catch-up**: writes that reached `v2/` after the cut are in the copy of the
+  device that made them, which brings them when it follows. Repeating the import adds
+  nothing, so a crash is harmless.
 - **v0.4.1** stops syncing safely; its edits wait for an update. Nothing is deleted
   ([ADR 0012](0012-missing-is-not-deleted.md)): old folders stay until removed by hand.
 
