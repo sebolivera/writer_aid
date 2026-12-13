@@ -9,6 +9,8 @@ extend-exclude = [
     "crates/app/fixtures/golden/format-*/",
     "pnpm-lock.yaml",
     "editor/src/lens/fr.json",
+    "crates/ui/assets/dict/",
+    "editor/test/spell.test.ts",
 ]
 
 [default.extend-words]

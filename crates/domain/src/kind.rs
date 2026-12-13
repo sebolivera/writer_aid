@@ -133,4 +133,11 @@ pub mod builtin {
     pub const TEMPLATE: &str = "template";
     /// The page holding the story calendar (not a starter kind: made when first edited).
     pub const CALENDAR: &str = "calendar";
+    /// The hidden page holding the words added to the spelling dictionary (made on first add).
+    pub const DICTIONARY: &str = "dictionary";
+}
+
+/// Whether pages of `kind` stay out of every list, search and count (the spelling dictionary).
+pub fn is_hidden_kind(kind: &KindKey) -> bool {
+    kind.as_str() == builtin::DICTIONARY
 }

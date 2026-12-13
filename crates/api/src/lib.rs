@@ -9,6 +9,7 @@
 mod biometric;
 mod continuity;
 mod devices;
+mod dictionary;
 mod export;
 mod find;
 mod folder;
@@ -37,6 +38,7 @@ pub use biometric::{
 };
 pub use continuity::{Continuity, Finding, FindingKind, Severity, Why};
 pub use devices::{DeviceList, DeviceRow, ListDevices, LockAnswer, LockOthers};
+pub use dictionary::{AddWord, ClearDictionary, GetDictionary};
 pub use export::{CompileManuscript, ExportBackup, ExportMarkdown, ExportToFolder, ExportedFiles};
 pub use find::{LooseEndRow, LooseEnds, SearchText, SearchTitles, TextHit, TitleHit};
 pub use folder::{OpenLink, PickFolder};
@@ -66,8 +68,8 @@ pub use session::{
     LockVault, RecoverVault, SessionState, SessionStatus, UnlockVault,
 };
 pub use settings::{
-    EditorFont, EditorPrefs, GetSettings, LayoutPrefs, LensLanguage, MarksInEditor, SetSettings,
-    Settings, Theme, Typography,
+    EditorFont, EditorPrefs, GetSettings, LayoutPrefs, LensLanguage, MarksInEditor, Markup,
+    SetSettings, Settings, Spelling, Theme, Typography,
 };
 pub use share::{SharedReport, TakeShared};
 pub use story::{

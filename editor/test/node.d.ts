@@ -13,3 +13,8 @@ declare module "node:assert/strict" {
   const assert: Assert;
   export default assert;
 }
+
+/** The part of Node's file system API the tests use, to read the bundled dictionaries. */
+declare module "node:fs" {
+  export function readFileSync(path: string): Uint8Array;
+}

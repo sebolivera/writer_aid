@@ -8,7 +8,7 @@ use wa_api::{ApiError, PageSummary};
 use wa_domain::{
     Behavior, DeviceId, DeviceState, Id, IdError, KindKey, MarkId, MarkRecord, Page, PageId,
     PageMeta, PageRecord, Rank, Relation, RelationId, Snapshot, SnapshotId, TemplateSpec,
-    Timestamp, Tombstone, builtin,
+    Timestamp, Tombstone, builtin, is_hidden_kind,
 };
 use wa_search::{Index, SearchDoc};
 
@@ -126,7 +126,7 @@ impl State {
             self.derived.remove(old);
         }
         self.derived.insert(&page);
-        if page.meta.trashed.is_some() {
+        if page.meta.trashed.is_some() || is_hidden_kind(&page.meta.kind) {
             self.index.remove(page.id);
         } else {
             self.index.upsert(search_doc(&page));

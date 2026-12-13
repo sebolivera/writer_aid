@@ -8,7 +8,5 @@
 | Standard manuscript DOCX | For submissions |
 | Watermarked beta-reader copies | Attribute leaks |
 | QR pairing | One-time key for an expiring encrypted blob, never the Dropbox token |
-| Spell checker | Offline only: bundled English and French dictionaries (check their licence against `deny.toml`), never a cloud service; text never leaves the device |
-| Rendered Markdown | Hide markers (`*`, `_`, `#`…) except on the line being edited, like a live preview |
 | Richer formatting | Text size within the text; a right-click menu with formatting shortcuts |
 | Unencrypted vault option | Against golden rule 2 (no plaintext on disk): needs an ADR and a talk first. The plain-text backup export already gives readable files on demand |

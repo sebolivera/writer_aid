@@ -5,6 +5,7 @@
 
 pub mod app_key;
 pub mod attempt;
+pub mod dictionary;
 pub mod linking;
 pub mod overlays;
 pub mod sprint;
@@ -24,6 +25,7 @@ use wa_api::{
 };
 use wa_domain::PageId;
 
+pub use self::dictionary::{Dictionary, use_dictionary};
 pub use self::linking::{Linking, use_linking};
 pub use self::overlays::{BackHook, Overlays};
 pub use self::sprint::{Sprints, use_sprint};

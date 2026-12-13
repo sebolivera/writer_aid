@@ -31,7 +31,7 @@ flowchart TD
 | `Workspace::open(loaded, me, device_name, store)` | Unlock: index what the vault held (`Loaded`) |
 | `Workspace::create_new(me, device_name, store, now)` | New vault: starter templates, "My Book" › "Chapter 1" › "Scene 1" |
 | `Workspace::demo(store, now)`, `demo_page_id(key)` | Feature `demo`: `fixtures/demo/demo.json` with stable FNV-1a ids |
-| `Workspace::handle(request, now)` | Answer one call (51 names, see `dispatch.rs`) |
+| `Workspace::handle(request, now)` | Answer one call (56 names, see `dispatch.rs`) |
 | `add_conflict_copy(id, version, now)` | Keeps a version as page `id` after the original, tagged `conflict`; false if `id` was ever used |
 | `is_copy_of`, `take_copies()` | Whether a copy still holds a version; copies made by saves |
 | `bury(id, now)` | Writes the tombstone again for a purged page that came back |
@@ -92,6 +92,10 @@ flowchart TD
   `calendar.set` makes that page on first save and keeps a calendar it was not edited from
   as a copy. Timeline: binder pages with a date by start, untimed first, then binder order;
   undated scenes after. The lens ages only bible pages the page links to.
+- Spelling dictionary (`calls/dictionary.rs`): words on live pages of kind `dictionary`, read
+  as a union of all of them less words older than the newest Clear stamp (`dictionary/list.rs`);
+  `add` writes the oldest non-copy, made on first add; `clear` stamps it and trashes copies.
+  `is_hidden_kind` pages skip the index and `Derived`, and the wiki and loose ends filter them.
 - Continuity (`continuity.list`, read-only, in memory): links in live pages but templates and
   conflict copies; scenes are binder pages of kind `scene`. Undated only once a scene is dated.
   Out of order compares with the last dated scene not tagged `flashback` (any case); same day

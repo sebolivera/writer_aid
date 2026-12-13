@@ -54,6 +54,33 @@ pub enum LensLanguage {
     French,
 }
 
+/// How Markdown markup (`*`, `_`, `#`, `>`, link brackets) shows in the editor.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Markup {
+    /// Hidden except on the lines being edited (live preview).
+    #[default]
+    Rendered,
+    /// Always shown, as typed.
+    Shown,
+}
+
+/// Which bundled dictionaries check spelling. Kept per device, and so per vault: a device
+/// holds one vault, and forgetting it removes its settings.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Spelling {
+    /// No checking by Writer Aid (the system's own checker may still run).
+    Off,
+    /// American and British English.
+    #[default]
+    English,
+    /// French.
+    French,
+    /// English and French: a word is right in either.
+    Both,
+}
+
 /// How the editor looks and behaves.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EditorPrefs {
@@ -71,6 +98,12 @@ pub struct EditorPrefs {
     /// Edit lens word lists. Missing in files written before 0.4: guessed per page.
     #[serde(default)]
     pub lens_language: LensLanguage,
+    /// How Markdown markup shows. Missing in files written before 0.5: rendered.
+    #[serde(default)]
+    pub markup: Markup,
+    /// Spelling dictionaries. Missing in files written before 0.5: English.
+    #[serde(default)]
+    pub spelling: Spelling,
     /// Reading marks on the editor's text. Missing in files written before 0.5: shown.
     #[serde(default)]
     pub marks: MarksInEditor,
@@ -96,6 +129,8 @@ impl Default for EditorPrefs {
             typewriter: false,
             typography: Typography::English,
             lens_language: LensLanguage::Auto,
+            markup: Markup::Rendered,
+            spelling: Spelling::English,
             marks: MarksInEditor::Shown,
         }
     }
@@ -178,66 +213,4 @@ impl Call for SetSettings {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{EditorPrefs, LayoutPrefs, LensLanguage, MarksInEditor, Settings, Typography};
-
-    #[test]
-    fn french_typography_round_trips() {
-        let mut settings = Settings::default();
-        settings.editor.typography = Typography::French;
-        let json = serde_json::to_string(&settings).unwrap();
-        assert!(json.contains("\"typography\":\"french\""), "{json}");
-        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
-    }
-
-    #[test]
-    fn a_file_from_before_french_typography_still_loads() {
-        let old = r#"{"theme":"dark","editor":{"font":"sans","font_size":22,"focus_mode":true,
-            "typewriter":false},"auto_lock_minutes":15,"privacy_shield":false}"#;
-        let settings: Settings = serde_json::from_str(old).unwrap();
-        assert_eq!(settings.editor.typography, Typography::English, "off");
-        assert_eq!(settings.editor.font_size, 22);
-        assert_eq!(settings.auto_lock_minutes, 15);
-        assert_eq!(EditorPrefs::default().typography, Typography::English);
-    }
-
-    #[test]
-    fn lens_language_round_trips_and_defaults_to_auto() {
-        let mut settings = Settings::default();
-        assert_eq!(settings.editor.lens_language, LensLanguage::Auto);
-        settings.editor.lens_language = LensLanguage::French;
-        let json = serde_json::to_string(&settings).unwrap();
-        assert!(json.contains("\"lens_language\":\"french\""), "{json}");
-        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
-        let old = r#"{"theme":"light","editor":{"font":"serif","font_size":19,"focus_mode":false,
-            "typewriter":true,"typography":"french"},"auto_lock_minutes":5,"privacy_shield":true}"#;
-        let loaded: Settings = serde_json::from_str(old).unwrap();
-        assert_eq!(loaded.editor.lens_language, LensLanguage::Auto, "guessed");
-        assert_eq!(
-            loaded.editor.typography,
-            Typography::French,
-            "the rest is kept"
-        );
-    }
-
-    #[test]
-    fn layout_round_trips_and_defaults_when_missing() {
-        let settings = Settings {
-            layout: LayoutPrefs {
-                list_width: 280,
-                details_width: 360,
-                details_folded: true,
-            },
-            ..Settings::default()
-        };
-        let json = serde_json::to_string(&settings).unwrap();
-        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
-        let old = r#"{"theme":"light","editor":{"font":"serif","font_size":19,"focus_mode":false,
-            "typewriter":false},"auto_lock_minutes":5,"privacy_shield":true}"#;
-        let loaded: Settings = serde_json::from_str(old).unwrap();
-        assert_eq!(loaded.layout, LayoutPrefs::default(), "older file");
-        assert_eq!(loaded.editor.marks, MarksInEditor::Shown, "marks shown");
-        let partial: LayoutPrefs = serde_json::from_str(r#"{"details_folded":true}"#).unwrap();
-        assert_eq!(partial.list_width, 320, "missing keys keep their defaults");
-    }
-}
+mod tests;

@@ -26,6 +26,12 @@ page shows how the pieces fit.
   (`page.rs`), sent as `lens` in the editor config; its language is
   `EditorPrefs.lens_language` (Settings → Writing). Demo: `?lens`; `/page/demo:fr_essai` is
   a French note.
+- Rendered Markdown: `EditorPrefs.markup` (Settings → Writing, `settings/writing.rs`), sent
+  as `rendered`; on unless the writer turns it off.
+- Spelling: `EditorPrefs.spelling` (Settings → Spelling, `settings/spelling.rs`), sent as
+  `spelling`; added words come from the vault (`dictionary.*` calls, `state/dictionary.rs`,
+  `use_dictionary()`), sent as `spellWords`; the editor's `add-word` event calls
+  `dictionary.add`. Dictionaries: `assets/dict/` (licences beside them).
 - Reading marks in the editor (`page/highlights.rs`): `mark.page` after each load or newer
   version, once saves settle, sent only if the editor still holds the stored text; the page
   menu's "Reading marks" toggles `EditorPrefs.marks` (per device). Kind inks and line styles
