@@ -1,4 +1,6 @@
+import type { Extension } from "@codemirror/state";
 import { EditorView, tooltips, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { visibleSpace } from "./space";
 import { closeTip, closeTipSoon, openTip, type Tip, tipField, tipSources } from "./state";
 import { tipTheme } from "./style";
 
@@ -110,16 +112,20 @@ const escapeKey = ViewPlugin.define((view) => {
  * (stays while the pointer moves onto it), on a tap, or with the cursor in the range; Escape
  * or typing closes it.
  */
-export const editorTips = [
-  tipField,
-  tooltips({
-    tooltipSpace: () => ({ top: 8, left: 8, right: innerWidth - 8, bottom: innerHeight - 8 }),
-  }),
-  handlers,
-  escapeKey,
-  EditorView.updateListener.of((update) => {
-    // Opening dispatches; never inside the update that caused it.
-    queueMicrotask(() => followCursor(update));
-  }),
-  tipTheme,
-];
+export function editorTips(): Extension {
+  return [
+    tipField,
+    // In the body, outside the page's scrolling panes: no bar or pane edge clips a card.
+    // Built at mount, as the bundle loads in the head, before there is a body.
+    typeof document === "undefined" || !document.body
+      ? []
+      : tooltips({ parent: document.body, tooltipSpace: visibleSpace }),
+    handlers,
+    escapeKey,
+    EditorView.updateListener.of((update) => {
+      // Opening dispatches; never inside the update that caused it.
+      queueMicrotask(() => followCursor(update));
+    }),
+    tipTheme,
+  ];
+}

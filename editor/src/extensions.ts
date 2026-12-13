@@ -51,7 +51,7 @@ export function baseExtensions(emit: Emit, onUpdate: (update: ViewUpdate) => voi
     editorTheme,
     pills,
     linkMenu,
-    editorTips,
+    editorTips(),
     peekField,
     tipSources.of(linkTips),
     markers,

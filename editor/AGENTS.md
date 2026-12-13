@@ -114,7 +114,10 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
   range; it stays 300 ms after the pointer leaves, so the pointer can reach its buttons.
   Escape (wherever the focus is), typing or right-click close it. A card is a CodeMirror
   tooltip drawn by `tip/card.ts`: a small heading in the ink of what it explains, an
-  optional title, body text, chip and text buttons; tokens only (`tip/style.ts`).
+  optional title, body text, chip and text buttons; tokens only (`tip/style.ts`). Cards
+  live in `document.body` (set at mount: the bundle loads in the head) and stay in the text
+  on screen (`tip/space.ts`): the editor cut by every clipping ancestor, so under the page's
+  sticky bar, and by the window; no room above flips a card below.
 - Link cards: title, kind, then synopsis or first lines from `peek`; "Open". A trashed page
   says "In the trash", an unknown id "Page not found", an unmatched `[[Title]]` "No such page".
 - Colors come only from `--md-sys-color-*` and the status/mark inks `--wa-color-*`
