@@ -12,7 +12,7 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 | `vault/peek.rs` | `open_object`: decrypt bytes as a given object, no file touched |
 | `vault/recover.rs` | header to keep or rebuild when unlocking with the phrase |
 | `vault/device.rs` | device slots ([ADR 0023](../../docs/adr/0023-fingerprint-unlock.md)): `device_slot`, `header_stamp`, `unlock_with_device`; the vault key sealed under a `DeviceSecret`, bound to the header stamp (`Header::stamp`: key check + keyslots) |
-| `format.rs` | `Format` (2, or 3 for a re-keyed vault): labels, magic, objects folder ([ADR 0020](../../docs/adr/0020-passphrase-change-and-rekey.md)) |
+| `format.rs` | `Format` (2, or 3 for a re-keyed vault): labels, magic; one folder layout ([ADR 0020](../../docs/adr/0020-passphrase-change-and-rekey.md)) |
 | `vault/rekey.rs` | `rekey` (new key and id, every object copied and compared, one `vault.json` write), `open_previous` (an older generation, read-only), `moved_stub` |
 | `header/v3.rs` | format 3 `predecessor`, `previous_keys` (older keys wrapped under the current one), the `Moved` stub |
 | `envelope.rs` | `ObjectKind`, envelope seal/open (magic from the key's format), address checks |
@@ -37,8 +37,8 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 `reread_header` (after sync replaced `vault.json`), `profile`, `vault_id`, `dir`, `write/read::<K>(kind, &Id<K>, …)` (there is no delete, see ADR 0012),
 `list(kind) -> Vec<[u8; 16]>`, free fn `open_object(&Vault, kind, &Id<K>, sealed)`, `seal/open` for device-local secrets,
 free fns `device_slot(&Vault)`, `header_stamp(dir)`, `unlock_with_device(dir, &DeviceSecret, sealed)` (fingerprint unlock),
-`rekey(&old, v3_root, pass, kdf)`, `open_previous(&current, dir, old_id)`, `moved_stub(&old)`,
-`read_rekeyed_header(v3_root)`, `unlock_rekeyed(v3_root, pass)`; `read_header`, `unlock` and `Header::parse` stay format 2 only.
+`rekey(&old, new_dir, pass, kdf)`, `open_previous(&current, dir, old_id)`, `moved_stub(&old)`, `seal_object`,
+`Header::parse_in(bytes, format)`, `Header::follows`; `read_header` and `unlock` read both formats: callers check `format()`.
 Decrypted bytes come back as `Zeroizing<Vec<u8>>`. Dropping a `Vault` is locking it.
 
 ## Rules
