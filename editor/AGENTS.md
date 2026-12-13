@@ -76,8 +76,11 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
 - Edit lens (`src/lens/`, `lens: true`), decorations only: content words repeated within 40
   words (light stem, no stop/filter words, no mid-sentence capitals) get a dotted underline;
   the chain under the pointer or cursor is filled. Filter words/phrases: dashed underline on
-  a tint. A bar left of each paragraph, one segment per sentence (≤ 8 / 20 / 30 / more words:
-  wider and warmer). A bottom panel: language, legend, average, "longest" selects it. Reads
+  a tint. Sentences over 30 words: a faint tint. Pointing at a mark (or tapping it) opens a
+  card at once (`lens/tip.ts`, a CodeMirror tooltip, never a `title`) saying what it is, in
+  the page's language (`lens/explain.ts`): "Repeated word: “glass” also appears 6 words
+  earlier.", "Filter word: …", "Long sentence: 48 words."; typing, keys or Escape close it.
+  A bottom panel: language, legend, average, "longest" selects it. Reads
   the viewport ± 3000 characters 250 ms after typing or scrolling. Word lists:
   `lens/en.json`, `lens/fr.json` (`stop`, `filter`; phrases allowed). `auto` guesses from
   function words in the first 20 000 characters.

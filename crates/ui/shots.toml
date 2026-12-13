@@ -259,6 +259,18 @@ theme = "dark"
 viewport = "phone"
 
 [[shot]]
+name = "unlock-forget-light-phone"
+route = "/unlock?locked&forget=unsynced"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "unlock-forget-dark-desktop"
+route = "/unlock?locked&forget"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
 name = "welcome-light-desktop"
 route = "/unlock?novault"
 theme = "light"

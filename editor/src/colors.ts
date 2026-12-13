@@ -7,6 +7,8 @@ import type { Config } from "./config";
 
 /** Page background. */
 export const surface = "var(--md-sys-color-surface, Canvas)";
+/** Raised cards and menus. */
+export const surfaceHigh = "var(--md-sys-color-surface-container-high, Canvas)";
 /** Body text. */
 export const onSurface = "var(--md-sys-color-on-surface, CanvasText)";
 /** Secondary text: markup, comments, details. */

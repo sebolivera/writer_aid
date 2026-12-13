@@ -29,6 +29,7 @@ function render(dom: HTMLElement, view: EditorView, lens: LensView, setting: Len
     span("cm-wa-lens-title", `Edit lens · ${NAMES[language]}${guessed}`),
     span("cm-wa-repeat", "repeated"),
     span("cm-wa-filter", "filter word"),
+    span("cm-wa-long", "long sentence"),
   ];
   if (summary.longest) {
     parts.push(span("cm-wa-lens-stat", `${summary.average} words per sentence`));

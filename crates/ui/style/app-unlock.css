@@ -96,6 +96,15 @@
   margin-top: var(--wa-space-2);
 }
 
+/* Leaving a vault without opening it: apart from the ways in, never mistaken for them. */
+.wa-unlock__leave {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--wa-space-4);
+  padding-top: var(--wa-space-3);
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
 .wa-unlock__actions--row {
   display: flex;
   flex-wrap: wrap;

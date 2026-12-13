@@ -1,5 +1,5 @@
-//! The locked vault: passphrase and Unlock, the fingerprint when it is on (Android), or the
-//! way to the recovery words.
+//! The locked vault: passphrase and Unlock, the fingerprint when it is on (Android), the
+//! way to the recovery words, and forgetting a vault that is not this writer's to open.
 
 use leptos::ev::SubmitEvent;
 use leptos::prelude::{
@@ -13,6 +13,7 @@ use wa_api::{ApiError, BiometricOutcome, GetBiometrics, UnlockBiometrics, Unlock
 use super::flow::{Flow, Step};
 use crate::components::{Button, ButtonStyle, FieldKind, TextField};
 use crate::platform::focus;
+use crate::screens::settings::forget::ForgetDialog;
 use crate::state::{AppState, use_app};
 
 /// The unlock form.
@@ -27,10 +28,7 @@ pub fn Locked(
     let wrong = RwSignal::new(false);
     let busy = RwSignal::new(false);
     let (finger, note) = offer_fingerprint(app);
-    Effect::new(move |_| {
-        passphrase.track();
-        wrong.set(false);
-    });
+    clear_when_typing(passphrase, wrong);
     let submit = move |event: SubmitEvent| {
         event.prevent_default();
         unlock(app, passphrase, wrong, busy);
@@ -69,8 +67,33 @@ pub fn Locked(
                     "Use recovery words"
                 </Button>
             </div>
+            <LeaveVault />
         </form>
     }
+}
+
+/// "Not this vault? Forget it on this device…": the Settings forget flow, without unlocking.
+/// `?forget` opens it at start (for screenshots).
+#[component]
+fn LeaveVault() -> impl IntoView {
+    let search = crate::start::search();
+    let open = RwSignal::new(crate::start::pairs(&search).any(|(key, _)| key == "forget"));
+    view! {
+        <div class="wa-unlock__leave">
+            <Button variant=ButtonStyle::Text on:click=move |_| open.set(true)>
+                "Not this vault? Forget it on this device…"
+            </Button>
+        </div>
+        <ForgetDialog open=open />
+    }
+}
+
+/// Takes back "wrong passphrase" as soon as the writer types again.
+fn clear_when_typing(passphrase: RwSignal<String>, wrong: RwSignal<bool>) {
+    Effect::new(move |_| {
+        passphrase.track();
+        wrong.set(false);
+    });
 }
 
 /// Tries the typed passphrase; a wrong one shows under the field.

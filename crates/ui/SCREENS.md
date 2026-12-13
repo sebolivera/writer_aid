@@ -25,7 +25,8 @@ page shows how the pieces fit.
 - Edit lens: `Shell.lens` (memory only), toggled from the page menu or Ctrl/Cmd+Shift+E
   (`page.rs`), sent as `lens` in the editor config; its language is
   `EditorPrefs.lens_language` (Settings → Writing). Demo: `?lens`; `/page/demo:fr_essai` is
-  a French note.
+  a French note. The page menu's "Export as plain text…" (not on Android) opens the binder's
+  backup dialog for the page and what is under it, wiki pages too.
 - Rendered Markdown: `EditorPrefs.markup` (Settings → Writing, `settings/writing.rs`), sent
   as `rendered`; on unless the writer turns it off.
 - Spelling: `EditorPrefs.spelling` (Settings → Spelling, `settings/spelling.rs`), sent as
@@ -33,8 +34,9 @@ page shows how the pieces fit.
   `use_dictionary()`), sent as `spellWords`; the editor's `add-word` event calls
   `dictionary.add`. Dictionaries: `assets/dict/` (licences beside them).
 - Reading marks in the editor (`page/highlights.rs`): `mark.page` after each load or newer
-  version, once saves settle, sent only if the editor still holds the stored text; the page
-  menu's "Reading marks" toggles `EditorPrefs.marks` (per device). Kind inks and line styles
+  version, each sync round and each time they are turned on, once saves settle, sent only if
+  the editor still holds the stored text; the page menu's "Reading marks" toggles
+  `EditorPrefs.marks` (per device). Kind inks and line styles
   are shared with `/read` (`style/app-read.css`, `editor/src/readmarks.ts`).
 - `?at=<byte offset>` places the cursor (`setCursor`) on open, and again when only `?at`
   changes on the same page.
@@ -89,7 +91,7 @@ page shows how the pieces fit.
 | `welcome`, `create`, `words` | No vault, no remote |
 | `join` | "Join my existing vault": Dropbox, plus a folder on desktop |
 | `finish` | No vault but a remote: progress, or Try again / link again / recover / disconnect |
-| `locked`, `recover` | A vault; "Vault found" if it just arrived |
+| `locked`, `recover` | A vault; "Vault found" if it just arrived. "Not this vault? Forget it on this device…" opens `settings/forget.rs` without unlocking |
 
 - `flow.rs`: steps, `part()` (what shows) and `Flow`, the state that outlives each part, so a
   running create always delivers its words. Making a vault ignores session news.

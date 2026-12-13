@@ -10,6 +10,7 @@ mod editor_random;
 mod export;
 mod fence;
 mod forget;
+mod forget_locked;
 mod golden;
 mod header;
 #[cfg(unix)]

@@ -5,19 +5,19 @@ import {
   onSurface,
   onSurfaceVariant,
   onTertiaryContainer,
-  outline,
   outlineVariant,
   primary,
   secondary,
   secondaryContainer,
   surface,
+  surfaceHigh,
   tertiary,
   tertiaryContainer,
 } from "../colors";
 
 /*
  * Never color alone: repeats get a dotted underline, filter words a dashed one on a tint,
- * and sentence bars grow wider as sentences grow longer.
+ * long sentences a faint tint; the card names each in words.
  */
 const words = {
   ".cm-wa-repeat": {
@@ -44,25 +44,38 @@ const words = {
   },
 };
 
-const bars = {
-  ".cm-line.cm-wa-lensed": { position: "relative" },
-  ".cm-wa-bars": {
-    position: "absolute",
-    top: "0.3em",
-    bottom: "0.3em",
-    right: "calc(100% + min(10px, var(--wa-editor-gutter) / 2 - 2px))",
-    width: "6px",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "flex-end",
-    gap: "2px",
-    pointerEvents: "none",
+const long = {
+  ".cm-wa-long": {
+    backgroundColor: `color-mix(in srgb, ${error} 9%, transparent)`,
+    borderRadius: "0.2em",
   },
-  ".cm-wa-bar": { flexBasis: "0", minHeight: "3px", borderRadius: "2px" },
-  ".cm-wa-bar-short": { width: "2px", backgroundColor: outline },
-  ".cm-wa-bar-medium": { width: "3px", backgroundColor: secondary },
-  ".cm-wa-bar-long": { width: "4px", backgroundColor: tertiary },
-  ".cm-wa-bar-very-long": { width: "6px", backgroundColor: error },
+};
+
+/* The card that says what a mark is: part of the app, never the system's tooltip. */
+const card = {
+  ".cm-tooltip.cm-wa-lens-tip": {
+    maxWidth: "min(340px, calc(100vw - 32px))",
+    padding: "8px 12px",
+    borderRadius: "12px",
+    border: `1px solid ${outlineVariant}`,
+    backgroundColor: surfaceHigh,
+    color: onSurface,
+    boxShadow: "0 2px 6px rgb(0 0 0 / 0.18), 0 8px 24px rgb(0 0 0 / 0.12)",
+    fontFamily: FONTS.sans,
+    fontSize: "13px",
+    lineHeight: "1.45",
+  },
+  ".cm-wa-lens-tip-item": { margin: "0", display: "flex", flexDirection: "column" },
+  ".cm-wa-lens-tip-item + .cm-wa-lens-tip-item": {
+    marginTop: "6px",
+    paddingTop: "6px",
+    borderTop: `1px solid ${outlineVariant}`,
+  },
+  ".cm-wa-lens-tip-title": { fontWeight: "600", alignSelf: "flex-start" },
+  ".cm-wa-lens-tip-detail": { color: onSurfaceVariant },
+  ".cm-wa-lens-tip-repeat": { ...words[".cm-wa-repeat"] },
+  ".cm-wa-lens-tip-filter": { ...words[".cm-wa-filter"], padding: "0 0.2em" },
+  ".cm-wa-lens-tip-long": { ...long[".cm-wa-long"], padding: "0 0.2em" },
 };
 
 const panel = {
@@ -95,4 +108,4 @@ const panel = {
 };
 
 /** Colors and shapes of the edit lens, from the design tokens. */
-export const lensTheme = EditorView.theme({ ...words, ...bars, ...panel });
+export const lensTheme = EditorView.theme({ ...words, ...long, ...card, ...panel });

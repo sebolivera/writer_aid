@@ -6,6 +6,23 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Fixed
+
+- Page menu › **Reading marks** shows the marks again: they were fetched only when the page
+  opened, so marks made on another device (synced after the page opened) never reached the
+  editor and the toggle had nothing to show. Turning them on, and each sync, now fetches them.
+- The unlock screen offers **Not this vault? Forget it on this device…**: the same typed
+  "forget" as in Settings, without unlocking first. The sync place is never touched; while
+  locked, the warning counts this device's unsynced encrypted files and says that only they
+  could be counted. Afterwards the welcome screen shows, and a restart opens nothing.
+- Edit lens: pointing at a mark, or tapping it, opens a card at once that says what it is,
+  in English or French like the page: "Repeated word: “glass” also appears 6 words
+  earlier.", "Filter word: “seemed” often weakens the sentence.", "Long sentence: 48
+  words." It replaces the slow system tooltips. The unexplained sentence bars beside
+  paragraphs are gone; sentences over 30 words get a faint tint instead, named in the legend.
+- Wiki pages can be exported on their own: the page menu has **Export as plain text…**, the
+  binder row's dialog and Markdown files, for any page and what lies under it (not Android).
+
 ## 0.5.1 — 2026-12-13
 
 ### Fixed
