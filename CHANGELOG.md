@@ -6,6 +6,13 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+## 0.5.1 — 2026-12-13
+
+### Fixed
+
+- Windows packages build again: GitHub's Windows machines lost `unzip`, so the 0.5.0
+  release could not be built. 0.5.0 has no release; 0.5.1 is the same app.
+
 ## 0.5.0 — 2026-12-13
 
 ### Added
