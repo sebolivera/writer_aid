@@ -31,10 +31,14 @@ use crate::load::Object;
 
 /// Every released fixture, and the SHA-256 of its lines of `MANIFEST.sha256` (each line
 /// with its newline, in order). Changing a fixture and its lines needs a change here too.
-const RELEASED: [(&str, &str); 7] = [
+const RELEASED: [(&str, &str); 8] = [
     (
         "export-1-a",
         "ea55be56baed732301784920c1afaf611d5f0f63f8d34cf7ee163cc7c8406b59",
+    ),
+    (
+        "export-1-b",
+        "63c23389aa1b55682c96d87cc1c2fd58f7cd508a08fd18a7023025836aafeacb",
     ),
     (
         "format-2-a",

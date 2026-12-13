@@ -1,7 +1,7 @@
 //! The editor's settings, as the JSON `WaEditor.mount` and `setConfig` take.
 
 use serde::Serialize;
-use wa_api::{EditorFont, EditorPrefs, LensLanguage, Markup, Spelling, Typography};
+use wa_api::{EditorFont, EditorPrefs, LensLanguage, MarksInEditor, Markup, Spelling, Typography};
 
 /// What the editor shows when the text is empty.
 const PLACEHOLDER: &str = "Start writing…";
@@ -38,6 +38,22 @@ impl From<Rendered> for bool {
     }
 }
 
+/// Whether reading marks show on the text; sent as a JSON boolean.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(into = "bool")]
+pub enum Marks {
+    /// Hidden.
+    Hidden,
+    /// Shown.
+    Shown,
+}
+
+impl From<Marks> for bool {
+    fn from(marks: Marks) -> Self {
+        marks == Marks::Shown
+    }
+}
+
 /// Theme, typeface, size and writing modes of the editor.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -65,6 +81,8 @@ pub struct EditorConfig {
     pub spelling: &'static str,
     /// Words added to the spelling dictionary (kept in the vault).
     pub spell_words: Vec<String>,
+    /// Reading marks highlighted on the text.
+    pub marks: Marks,
     /// Shown while the text is empty.
     pub placeholder: &'static str,
 }
@@ -103,6 +121,10 @@ impl EditorConfig {
                 Spelling::Both => "both",
             },
             spell_words: Vec::new(),
+            marks: match prefs.marks {
+                MarksInEditor::Shown => Marks::Shown,
+                MarksInEditor::Hidden => Marks::Hidden,
+            },
             placeholder: PLACEHOLDER,
         }
     }
@@ -136,7 +158,9 @@ impl EditorConfig {
 
 #[cfg(test)]
 mod tests {
-    use wa_api::{EditorFont, EditorPrefs, LensLanguage, Markup, Spelling, Typography};
+    use wa_api::{
+        EditorFont, EditorPrefs, LensLanguage, MarksInEditor, Markup, Spelling, Typography,
+    };
 
     use super::EditorConfig;
 
@@ -151,6 +175,7 @@ mod tests {
             lens_language: LensLanguage::Auto,
             markup: Markup::Shown,
             spelling: Spelling::Both,
+            marks: MarksInEditor::Hidden,
         };
         let json = EditorConfig::new(&prefs, true)
             .focused(true)
@@ -166,6 +191,7 @@ mod tests {
             "\"rendered\":false",
             "\"spelling\":\"both\"",
             "\"spellWords\":[\"Iris\"]",
+            "\"marks\":false",
         ] {
             assert!(json.contains(part), "{part} in {json}");
         }

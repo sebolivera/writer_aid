@@ -14,6 +14,7 @@ import { editLens } from "./lens/lens";
 import { linkMenu } from "./linkmenu";
 import { markers } from "./marks";
 import { pills } from "./pills";
+import { readMarksField, showReadMarks } from "./readmarks";
 import { renderedMarkdown } from "./render/plugin";
 import { frenchTypography, smartTypography } from "./smart";
 import { spelling } from "./spell/plugin";
@@ -46,6 +47,7 @@ export function baseExtensions(emit: Emit, onUpdate: (update: ViewUpdate) => voi
     pills,
     linkMenu,
     markers,
+    readMarksField,
     linkCompletion,
     search({ top: true }),
     keymap.of([
@@ -74,6 +76,7 @@ export function configExtensions(config: Config): Extension {
       words: config.spellWords,
       base: config.dictionaries,
     }),
+    config.marks ? showReadMarks : [],
   ];
 }
 

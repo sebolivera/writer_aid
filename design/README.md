@@ -63,7 +63,8 @@ Also rejected: stock tonal-spot (dull `#405f90` with a mauve tertiary) and hue 2
 | error | `#ba1a1a` | `#ffb4ab` | Errors, sync conflicts |
 
 Status colors `--wa-color-*` (Okabe-Ito hues, light / dark): idea `#b07900` / `#ffcc7e`, draft
-`#007fb1` / `#83cfff`, revised `#8f4570` / `#e790bf`, final `#005e43` / `#2eb285`.
+`#007fb1` / `#83cfff`, revised `#8f4570` / `#e790bf`, final `#005e43` / `#2eb285`; Fix marks
+`--wa-color-mark-fix` `#004a76` / `#53a4e7` (deep blue, far from Cut's error red).
 
 ## Type
 

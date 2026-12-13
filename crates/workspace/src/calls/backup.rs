@@ -1,4 +1,7 @@
-//! `export.backup` and `import.files`: the plain-text backup out, and back in as new pages.
+//! `export.backup` and `import.files`: the plain-text backup out, and back in as new pages
+//! (with their reading marks).
+
+mod marks;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -6,7 +9,7 @@ use wa_api::saving::CONFLICT_TAG;
 use wa_api::{ApiError, ExportedFiles, ImportFiles, ImportReport};
 use wa_domain::{
     BackupOptions, Behavior, EXPORT_FORMAT, ExportScope, FieldValue, MANIFEST_FILE, Page, PageId,
-    Rank, ReadBackup, SkippedFile, Snapshot, Timestamp, export_backup, read_backup, rebind,
+    Rank, ReadBackup, SkippedFile, Snapshot, Timestamp, export_backup_marked, read_backup, rebind,
 };
 
 use crate::ctx::Ctx;
@@ -35,7 +38,8 @@ pub(crate) fn export(
         app_version: env!("CARGO_PKG_VERSION"),
         now,
     };
-    let files = export_backup(&state.pages, &state.snapshots, options);
+    let live = marks::live(state);
+    let files = export_backup_marked(&state.pages, &state.snapshots, &live, options);
     let files = files.into_iter().map(|file| (file.path, file.content));
     Ok(ExportedFiles {
         files: files.collect(),
@@ -53,6 +57,7 @@ pub(crate) fn import(cx: &mut Ctx<'_>, call: &ImportFiles) -> Result<ImportRepor
     let mut skipped = core::mem::take(&mut read.skipped);
     keep_own_templates(cx.state, &mut read, &mut skipped);
     let ids = new_ids(read.pages.iter().map(|page| page.page.id))?;
+    let marked = marks::rebound(core::mem::take(&mut read.marks), &ids, cx.now)?;
     orphans(&mut read, &ids, &mut skipped);
     let snapshot_ids = new_ids(read.snapshots.iter().map(|read| read.snapshot.id))?;
     let (mut pages, mut snapshots) = rebind(read, &ids, &snapshot_ids);
@@ -67,10 +72,12 @@ pub(crate) fn import(cx: &mut Ctx<'_>, call: &ImportFiles) -> Result<ImportRepor
     let report = ImportReport {
         pages: count(pages.len()),
         snapshots: count(snapshots.len()),
+        marks: count(marked.len()),
         skipped,
         first,
     };
     write(cx, pages, snapshots)?;
+    marks::write(cx, marked)?;
     Ok(report)
 }
 

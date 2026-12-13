@@ -17,10 +17,12 @@ export interface Config {
   rendered: boolean;
   /** Spelling dictionaries: off, English, French or both. */
   spelling: SpellLanguage;
-  /** Words the writer added to the dictionary on this device. */
+  /** Words added to the spelling dictionary (kept in the vault). */
   spellWords: readonly string[];
   /** Where the bundled dictionaries are served: an absolute path of the app, never a web address. */
   dictionaries: string;
+  /** Reading marks highlighted on the text. */
+  marks: boolean;
   placeholder: string;
   editContext: boolean;
 }
@@ -39,6 +41,7 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
   spelling: "off",
   spellWords: [],
   dictionaries: "/assets/dict/",
+  marks: true,
   placeholder: "",
   editContext: true,
 };
@@ -62,6 +65,7 @@ export function parseConfig(json: string, base: Readonly<Config>): Config {
     spelling: oneOf(field(raw, "spelling"), ["off", "en", "fr", "both"], base.spelling),
     spellWords: words(field(raw, "spellWords"), base.spellWords),
     dictionaries: localPath(field(raw, "dictionaries"), base.dictionaries),
+    marks: flag(field(raw, "marks"), base.marks),
     placeholder: text(field(raw, "placeholder"), base.placeholder),
     editContext: flag(field(raw, "editContext"), base.editContext),
   };

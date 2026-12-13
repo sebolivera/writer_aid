@@ -104,6 +104,20 @@ pub struct EditorPrefs {
     /// Spelling dictionaries. Missing in files written before 0.5: English.
     #[serde(default)]
     pub spelling: Spelling,
+    /// Reading marks on the editor's text. Missing in files written before 0.5: shown.
+    #[serde(default)]
+    pub marks: MarksInEditor,
+}
+
+/// Whether the editor highlights reading marks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MarksInEditor {
+    /// Highlighted on the text.
+    #[default]
+    Shown,
+    /// Not shown.
+    Hidden,
 }
 
 impl Default for EditorPrefs {
@@ -117,6 +131,29 @@ impl Default for EditorPrefs {
             lens_language: LensLanguage::Auto,
             markup: Markup::Rendered,
             spelling: Spelling::English,
+            marks: MarksInEditor::Shown,
+        }
+    }
+}
+
+/// Pane sizes of wide windows, in CSS pixels. The UI keeps them within its own limits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LayoutPrefs {
+    /// Width of the page list (binder or wiki).
+    pub list_width: u16,
+    /// Width of the Details panel when unfolded.
+    pub details_width: u16,
+    /// The Details panel is folded to a thin strip.
+    pub details_folded: bool,
+}
+
+impl Default for LayoutPrefs {
+    fn default() -> Self {
+        Self {
+            list_width: 320,
+            details_width: 300,
+            details_folded: false,
         }
     }
 }
@@ -132,6 +169,9 @@ pub struct Settings {
     pub auto_lock_minutes: u16,
     /// Android: hide content from screenshots, recent apps and on-screen assistants.
     pub privacy_shield: bool,
+    /// Pane sizes and the folded Details panel. Missing in files written before 0.5.
+    #[serde(default)]
+    pub layout: LayoutPrefs,
 }
 
 impl Default for Settings {
@@ -141,6 +181,7 @@ impl Default for Settings {
             editor: EditorPrefs::default(),
             auto_lock_minutes: 10,
             privacy_shield: true,
+            layout: LayoutPrefs::default(),
         }
     }
 }
@@ -167,55 +208,4 @@ impl Call for SetSettings {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{EditorPrefs, LensLanguage, Markup, Settings, Spelling, Typography};
-
-    #[test]
-    fn french_typography_round_trips() {
-        let mut settings = Settings::default();
-        settings.editor.typography = Typography::French;
-        let json = serde_json::to_string(&settings).unwrap();
-        assert!(json.contains("\"typography\":\"french\""), "{json}");
-        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
-    }
-
-    #[test]
-    fn a_file_from_before_french_typography_still_loads() {
-        let old = r#"{"theme":"dark","editor":{"font":"sans","font_size":22,"focus_mode":true,
-            "typewriter":false},"auto_lock_minutes":15,"privacy_shield":false}"#;
-        let settings: Settings = serde_json::from_str(old).unwrap();
-        assert_eq!(settings.editor.typography, Typography::English, "off");
-        assert_eq!(settings.editor.font_size, 22);
-        assert_eq!(settings.auto_lock_minutes, 15);
-        assert_eq!(EditorPrefs::default().typography, Typography::English);
-    }
-
-    #[test]
-    fn lens_language_round_trips_and_defaults_to_auto() {
-        let mut settings = Settings::default();
-        assert_eq!(settings.editor.lens_language, LensLanguage::Auto);
-        settings.editor.lens_language = LensLanguage::French;
-        let json = serde_json::to_string(&settings).unwrap();
-        assert!(json.contains("\"lens_language\":\"french\""), "{json}");
-        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
-        let old = r#"{"theme":"light","editor":{"font":"serif","font_size":19,"focus_mode":false,
-            "typewriter":true,"typography":"french"},"auto_lock_minutes":5,"privacy_shield":true}"#;
-        let loaded: Settings = serde_json::from_str(old).unwrap();
-        assert_eq!(loaded.editor.lens_language, LensLanguage::Auto, "guessed");
-        assert_eq!(
-            loaded.editor.markup,
-            Markup::Rendered,
-            "rendered Markdown starts on"
-        );
-        assert_eq!(
-            loaded.editor.spelling,
-            Spelling::English,
-            "English spelling"
-        );
-        assert_eq!(
-            loaded.editor.typography,
-            Typography::French,
-            "the rest is kept"
-        );
-    }
-}
+mod tests;

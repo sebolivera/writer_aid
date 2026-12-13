@@ -5,7 +5,9 @@ import { type Config, parseConfig } from "./config";
 import { Debouncer } from "./debounce";
 import { changeBetween } from "./diff";
 import { baseExtensions, configExtensions } from "./extensions";
+import { parseMarks } from "./markspans";
 import { indexAtByte, utf8Length } from "./offsets";
+import { setMarksEffect } from "./readmarks";
 import { type Emit, setTitlesEffect, titlesField } from "./state";
 import { EMPTY_TITLES, parseTitles, type Titles } from "./titles";
 
@@ -92,6 +94,11 @@ export class Instance {
   setTitles(json: string): void {
     this.titles = parseTitles(json);
     this.view.dispatch({ effects: setTitlesEffect.of(this.titles) });
+  }
+
+  /** Shows reading marks: a JSON array of `{from, to, kind, note}` in UTF-8 bytes of the text. */
+  setMarks(json: string): void {
+    this.view.dispatch({ effects: setMarksEffect.of(parseMarks(json, this.getDoc())) });
   }
 
   /** Runs a named command; see {@link runCommand}. */

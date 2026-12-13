@@ -95,7 +95,7 @@
   .wa-app {
     grid-template:
       "rail list main" minmax(0, 1fr)
-      / var(--wa-size-rail) minmax(15rem, var(--wa-size-list-pane)) minmax(0, 1fr);
+      / var(--wa-size-rail) minmax(15rem, var(--wa-list-w, var(--wa-size-list-pane))) minmax(0, 1fr);
   }
 
   .wa-app .wa-app__rail {
@@ -125,7 +125,7 @@
   .wa-app--inspector {
     grid-template:
       "rail list main inspector" minmax(0, 1fr)
-      / var(--wa-size-rail) var(--wa-size-list-pane) minmax(0, 1fr) var(--wa-size-inspector);
+      / var(--wa-size-rail) var(--wa-list-w, var(--wa-size-list-pane)) minmax(0, 1fr) var(--wa-details-w, var(--wa-size-inspector));
   }
 
   .wa-app--inspector .wa-app__inspector {
