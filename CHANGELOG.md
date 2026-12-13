@@ -6,6 +6,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-13
+
 ### Added
 
 - **Change passphrase** (Settings → Security; WB-20, ADR 0020): type the current passphrase and
