@@ -2,8 +2,8 @@
 //! counted, and its removal once every device followed.
 
 use wa_api::{ApiError, RekeyStatus, RemoteKind};
-use wa_sync::{Remote, Scope, SyncState, Versioned};
-use wa_vault::{Format, HEADER_FILE, fsx};
+use wa_sync::{FORMAT_DIR, Remote, Scope, SyncState, Versioned};
+use wa_vault::{Format, HEADER_FILE, Moved, fsx};
 
 use super::{journal, place, status};
 use crate::error::AppError;
@@ -61,7 +61,7 @@ pub(crate) fn remove_old(manager: &SessionManager) -> Result<RekeyStatus, AppErr
             .live
             .take()
             .ok_or_else(|| AppError::invalid("sync must work to remove the old folder"))?;
-        let removed = remove_there(&mut *remote);
+        let removed = stub_kept(manager, &mut *remote).and_then(|()| remove_there(&mut *remote));
         manager.lock().live = Some(remote);
         removed?;
     }
@@ -89,6 +89,22 @@ fn refuse_behind(manager: &SessionManager) -> Result<(), AppError> {
              in the old folder",
             behind.name
         )));
+    }
+    Ok(())
+}
+
+/// Writes the stub of the old folder if it is missing, then checks it is there: older
+/// versions must still stop once the files under the old key are gone.
+fn stub_kept(manager: &SessionManager, remote: &mut dyn Remote) -> Result<(), AppError> {
+    if let Some(old) = place::old_header(manager) {
+        place::keep_stub(remote, &old)?;
+    }
+    let path = format!("{FORMAT_DIR}/{HEADER_FILE}");
+    let (there, _rev) = remote.get(&path)?;
+    if Moved::parse(&there).is_none() {
+        return Err(AppError::invalid(
+            "the old folder of the sync place does not say the vault moved: nothing was removed",
+        ));
     }
     Ok(())
 }

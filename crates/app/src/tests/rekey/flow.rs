@@ -58,6 +58,10 @@ pub(super) fn confirm(device: &Device) {
         words: vec![(1, "zzz".to_owned()), pick[1].clone(), pick[2].clone()],
     };
     assert!(device.ask(&wrong).is_err(), "a wrong word is refused");
+    let same = ConfirmNewWords {
+        words: vec![pick[0].clone(), pick[0].clone(), pick[0].clone()],
+    };
+    assert!(device.ask(&same).is_err(), "three different positions");
     let status = device
         .ask(&ConfirmNewWords {
             words: pick.to_vec(),
@@ -140,6 +144,13 @@ fn a_rekey_runs_end_to_end_and_every_device_follows() {
         body(&tablet, PAGE),
         "Written on the phone before the re-key."
     );
+    cloud.store("vault.json", b"{}");
+    assert!(
+        laptop.ask(&RemoveOldVault).is_err(),
+        "no stub there: nothing goes"
+    );
+    assert!(cloud.files().len() > 1, "the old folder is whole");
+    cloud.store("vault.json", &stub);
     let removed = laptop.ask(&RemoveOldVault).unwrap();
     assert!(!removed.old_folder, "gone here");
     let left: Vec<String> = cloud.files().into_keys().collect();

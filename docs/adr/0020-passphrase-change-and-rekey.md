@@ -19,17 +19,19 @@ A re-key rewrites every byte anyway. So: **format 3** = format 2's crypto with `
 and magic `WAV3`, in `v3/` of every place and of the data folder. Each key generation is
 a vault of its own, with a fresh vault id: objects live in `v3/<vault id>/<kind>/<id>.wa`,
 and `v3/vault.json` names the current one. Builds keep reading format 2 (guide, §4).
-The header adds `retired` (ids of removed slots, id = first 16 bytes of SHA-256(nonce ‖
-wrapped key); grows only), `predecessor` (`vault_id`, `key_check` of the replaced key) and
+The header adds `retired` (tombstones: slot id = first 16 bytes of SHA-256(nonce ‖ wrapped
+key), and a tag = HKDF of the vault key on `v3 retired` ‖ id; grows only), `predecessor` (`vault_id`, `key_check` of the replaced key) and
 `previous_keys` (older vault keys wrapped under this one, to read a stale device's writes).
 ### 2. Slot removal (A) that sync never resurrects
 - Change = add a new slot, retire every slot this device sees. Recovery does the same.
-- **Merge is a join:** slots = union − union of `retired`; `retired` = union. It is
+- **Merge is a join, with the key:** tombstones whose tag fails are dropped (someone who
+  can only write the remote retires nothing); slots = union − retired; `retired` = union. It is
   commutative and idempotent, so two devices changing at once both keep their **new**
   passphrase and the old one goes. Never "last change wins": it would lock a writer out.
 - The join is never empty (a slot is retired only by a change adding a newer one); an
   empty result is refused, never written. **Rollback guard:** the engine never installs a
-  header lacking ids it knows; it sends the join back (fixes cases 3 and 4).
+  header lacking ids it knows; it sends the join back (fixes cases 3 and 4). Locked, a
+  round only adds slots and tombstones to the local header and leaves the join for later.
 - Later, maybe: after a recovery that rebuilt the header, "2 passphrases open this vault"
   with **Keep only mine**.
 ### 3. Devices and "Lock other devices" (built; additive in format 2)
@@ -80,8 +82,8 @@ re-key waits for a later PR; a format 3 vault changes its passphrase with A.
   with "…holds files of another version of the app. Nothing there was changed… update the
   app". Within `v3/`, the switched header itself tells stale devices.
 - **Recovery words:** a new key means new words, always. They are shown **after** the
-  switch (from the new vault, so a crash just shows them at the next unlock) and must be
-  confirmed. Old words then open only old copies ("replaced on <date>"). The re-keying
+  switch, from the new vault: after a crash the new passphrase unlocks and Settings shows
+  "Confirm your new recovery words". Three words at different positions are typed back. Old words then open only old copies ("replaced on <date>"). The re-keying
   device is read-only meanwhile (a progress screen).
 
 ### 5. Stale writers: no silent loss, no overwrite

@@ -9,6 +9,9 @@
   - A missing object is restored from the side that has it. The engine has no step that
     deletes an object or header, and `Vault` has no delete method. Only conflict files of
     sync tools are deleted, after their content is stored for good.
+  - The one exception: after a re-key, "Remove the old folder" deletes the old key's
+    objects, on the writer's explicit request once every device followed
+    ([ADR 0020](0020-passphrase-change-and-rekey.md), section 5).
   - A remote without `vault.json` stops the round before any change, unless the writer just
     connected an empty location on purpose. A missing folder root is never created.
   - Tombstones win over live pages. Text a tombstone is not proven to be built on is kept as

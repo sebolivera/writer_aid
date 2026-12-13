@@ -127,8 +127,8 @@ and the profile are taken from the first envelope the key opens.
 - **RAM:** keys and decrypted buffers are wiped on drop and never `Debug`-printed;
   Argon2 memory is wiped. Library-internal copies (cipher, HKDF state) are not.
 - **`vault.json` has many writers:** format 2 merges slots (both passphrases work). Format 3
-  `retired` (SHA-256(nonce ‖ wrapped)[..16]): a change retires every other slot; sync joins
-  headers (slots minus retired, never empty) and answers an old header put back with the join.
+  `retired`: tombstones `{id: SHA-256(nonce ‖ wrapped)[..16], tag}`, tag from the vault key. A
+  change retires every other slot; sync joins headers with the key (forged tags retire nothing).
 
 ## Test vectors
 
