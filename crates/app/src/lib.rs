@@ -14,6 +14,7 @@ mod hardening;
 mod import;
 mod load;
 mod paths;
+mod rekey;
 mod session;
 mod settings;
 mod shared;

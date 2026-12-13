@@ -155,6 +155,7 @@ mod tests {
             build: build.map(str::to_owned),
             seen: Some(Timestamp::from_millis(0)),
             answer,
+            followed: None,
         }
     }
 

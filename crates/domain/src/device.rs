@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use self::lock::{LockAck, LockRequest};
-use crate::ids::{DeviceId, PageId};
+use crate::ids::{DeviceId, PageId, VaultId};
 use crate::page::Extra;
 use crate::time::{DayKey, Timestamp};
 
@@ -43,6 +43,10 @@ pub struct DeviceState {
     /// The latest request this device answered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lock_ack: Option<LockAck>,
+    /// The vault (key generation) this device last wrote this file in: after a re-key,
+    /// whether it followed (ADR 0020).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vault: Option<VaultId>,
     /// Keys this version does not know; written back untouched.
     #[serde(flatten)]
     pub extra: Extra,
@@ -61,6 +65,7 @@ impl DeviceState {
             seen: None,
             lock_request: None,
             lock_ack: None,
+            vault: None,
             extra: Extra::new(),
         }
     }

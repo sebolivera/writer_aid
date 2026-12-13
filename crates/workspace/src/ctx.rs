@@ -202,6 +202,9 @@ impl Ctx<'_> {
         change(&mut device);
         device.build = Some(env!("CARGO_PKG_VERSION").to_owned());
         device.seen = Some(self.now);
+        if let Some((vault, _rekeyed)) = self.state.vault {
+            device.vault = Some(vault);
+        }
         self.put_device(device)
     }
 }

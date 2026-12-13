@@ -59,11 +59,13 @@ impl Unlocked {
             .filter(|page| is_open_conflict(page))
             .map(|page| page.id)
             .collect();
+        let generation = (vault.vault_id(), vault.format() == wa_vault::Format::V3);
         let mut store = VaultStore::new(vault, pending);
         for (object, lineage) in lineages {
             store.holds(object, lineage);
         }
         let mut workspace = Workspace::open(loaded, device.id, device.name.clone(), store);
+        workspace.devices().set_vault(generation.0, generation.1);
         let floor = super::obey::Floor::at_unlock(&mut workspace);
         Ok(Self {
             workspace,

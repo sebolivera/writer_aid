@@ -19,7 +19,7 @@ use crate::paths::Paths;
 use crate::sync::rekeyed;
 
 /// In `v3/local/`: the old vault whose unsent writes still have to be carried over.
-const STALE: &str = "stale.json";
+pub(crate) const STALE: &str = "stale.json";
 
 /// Unlocks the re-keyed vault this device staged, and moves the device into it. `None`
 /// unless `passphrase` opens the staged header and it proves to follow the vault here
@@ -55,7 +55,12 @@ pub(crate) fn unlock(
 }
 
 /// The sealed Dropbox sign-in, sealed again under the new key.
-fn carry_secret(old: &Vault, new: &Vault, from: &Paths, to: &Paths) -> Result<(), AppError> {
+pub(crate) fn carry_secret(
+    old: &Vault,
+    new: &Vault,
+    from: &Paths,
+    to: &Paths,
+) -> Result<(), AppError> {
     let Some(sealed) = fsx::read_optional(&from.dropbox_secret())? else {
         return Ok(());
     };

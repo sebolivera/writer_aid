@@ -7,7 +7,7 @@ use core::fmt;
 
 use wa_api::{ApiError, DeviceList, DeviceRow, LockAnswer};
 use wa_domain::{
-    DeviceState, Extra, LockAck, LockDue, LockOrder, LockRequest, answered, lock_due,
+    DeviceState, Extra, LockAck, LockDue, LockOrder, LockRequest, VaultId, answered, lock_due,
     next_lock_epoch,
 };
 
@@ -23,16 +23,20 @@ pub(crate) fn list(state: &State) -> DeviceList {
         .devices
         .values()
         .filter(|device| device.device != state.me)
-        .map(|device| row(&mine, device))
+        .map(|device| row(&mine, device, state.vault))
         .collect();
     devices.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
-    let mut me = row(&mine, &mine);
+    let mut me = row(&mine, &mine, state.vault);
     me.this_device = true;
     me.answer = LockAnswer::NotAsked;
+    me.followed = me.followed.map(|_followed| true);
     devices.insert(0, me);
+    let rekeyed = state.vault.is_some_and(|(_vault, rekeyed)| rekeyed);
+    let behind = devices.iter().any(|row| row.followed == Some(false));
     DeviceList {
         devices,
         asked: mine.lock_request.as_ref().map(|request| request.at),
+        old_waiting: state.old_waiting.filter(|_n| rekeyed && behind),
     }
 }
 
@@ -50,7 +54,7 @@ pub(crate) fn lock_others(cx: &mut Ctx<'_>) -> Result<DeviceList, ApiError> {
     Ok(list(cx.state))
 }
 
-fn row(mine: &DeviceState, device: &DeviceState) -> DeviceRow {
+fn row(mine: &DeviceState, device: &DeviceState, vault: Option<(VaultId, bool)>) -> DeviceRow {
     let answer = match answered(mine, device) {
         None => LockAnswer::NotAsked,
         Some(false) => LockAnswer::Waiting,
@@ -66,6 +70,9 @@ fn row(mine: &DeviceState, device: &DeviceState) -> DeviceRow {
         build: device.build.clone(),
         seen: device.seen,
         answer,
+        followed: vault
+            .filter(|(_vault, rekeyed)| *rekeyed)
+            .map(|(vault, _rekeyed)| device.vault == Some(vault)),
     }
 }
 
@@ -122,7 +129,9 @@ impl<S: Store> Devices<'_, S> {
         let Some(mine) = self.workspace.state.devices.get(&self.workspace.state.me) else {
             return Ok(false);
         };
+        let vault = self.workspace.state.vault.map(|(vault, _rekeyed)| vault);
         let fresh = mine.build.as_deref() == Some(env!("CARGO_PKG_VERSION"))
+            && (vault.is_none() || mine.vault == vault)
             && mine.seen.is_some_and(|seen| {
                 (0..SEEN_EVERY_MS).contains(&now.millis().saturating_sub(seen.millis()))
             });
@@ -131,6 +140,22 @@ impl<S: Store> Devices<'_, S> {
         }
         self.workspace.cx(now).update_device(|_device| {})?;
         Ok(true)
+    }
+
+    /// The device list, as `devices.list` answers it.
+    pub fn list(&self) -> DeviceList {
+        list(&self.workspace.state)
+    }
+
+    /// Names the open vault, and whether a re-key made it, so this device's file says
+    /// which key generation it writes in, and the list tells who followed (ADR 0020).
+    pub const fn set_vault(&mut self, vault: VaultId, rekeyed: bool) {
+        self.workspace.state.vault = Some((vault, rekeyed));
+    }
+
+    /// How many files changed in the old folder since the re-key, as the app counted.
+    pub const fn set_old_waiting(&mut self, count: Option<u32>) {
+        self.workspace.state.old_waiting = count;
     }
 
     /// The request to lock this device has not answered yet, and the asking device's name.

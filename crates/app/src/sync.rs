@@ -29,7 +29,7 @@ pub(crate) use self::calls::{connect_folder, disconnect, unreadable_versions};
 pub(crate) use self::dropbox::finish_with;
 pub(crate) use self::dropbox::{dropbox_begin, dropbox_finish, dropbox_pending, expire_login};
 pub(crate) use self::outcome::{failed_phase, problem_of};
-pub(crate) use self::round::{sync_now, tick_sync};
+pub(crate) use self::round::{round, sync_now, tick_sync};
 pub(crate) use self::{import::import_kept, join::forget_join, join::refuse_create};
 use crate::error::AppError;
 use crate::session::{Event, Inner, Session, SessionManager, Unlocked, is_open_conflict};

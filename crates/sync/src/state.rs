@@ -78,6 +78,18 @@ impl SyncState {
         Ok(changed.count() + scan.failed.len())
     }
 
+    /// How many of the remote's `listed` files changed since this base: written there by
+    /// another device after this one last synced. `vault.json` does not count.
+    pub fn changed_there(&self, listed: &[crate::remote::RemoteEntry]) -> usize {
+        let changed = listed.iter().filter(|entry| {
+            entry.path != crate::layout::HEADER
+                && self
+                    .base(&entry.path)
+                    .is_none_or(|base| base.rev != entry.rev)
+        });
+        changed.count()
+    }
+
     /// Records that both sides now hold `base` for `path`, and saves.
     pub(crate) fn set_base(&mut self, path: &str, base: Base) -> Result<(), SyncError> {
         self.saved.base.insert(path.to_owned(), base);

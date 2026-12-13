@@ -145,3 +145,30 @@ fn a_wrong_secret_retires_the_slot() {
     assert_eq!(bad, BiometricOutcome::Retired, "wrong secret");
     assert_eq!(device.state(), SessionState::Locked, "still locked");
 }
+
+#[test]
+fn a_rekey_and_a_passphrase_change_turn_the_fingerprint_off() {
+    let (device, _words) = turned_on();
+    let new = "synthetic passphrase after the re-key";
+    device
+        .ask(&wa_api::StartRekey {
+            current: PASSPHRASE.to_owned(),
+            new: new.to_owned(),
+        })
+        .unwrap();
+    assert!(!enabled(&device.manager.paths), "off after the re-key");
+    let format_2 = device.manager.paths.of(wa_vault::Format::V2);
+    assert!(!enabled(&format_2), "and for the old copy");
+    let call = EnableBiometrics {
+        passphrase: new.to_owned(),
+    };
+    enable(&device.manager, call, wrap).unwrap();
+    assert!(enabled(&device.manager.paths), "on again");
+    device
+        .ask(&wa_api::ChangePassphrase {
+            current: new.to_owned(),
+            new: "another synthetic passphrase, changed".to_owned(),
+        })
+        .unwrap();
+    assert!(!enabled(&device.manager.paths), "off after a change");
+}

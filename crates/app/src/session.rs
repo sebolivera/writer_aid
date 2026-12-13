@@ -3,14 +3,14 @@
 //! [`SessionManager`] answers the calls the shell handles itself and hands the rest to the
 //! workspace. It never touches Tauri, so tests drive it on temporary folders.
 
-mod follow;
+pub(crate) mod follow;
 pub(crate) mod forget;
 mod inner;
 pub(crate) mod obey;
 mod reply;
 mod state;
 mod unlocked;
-mod vault;
+pub(crate) mod vault;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -36,6 +36,7 @@ use crate::error::AppError;
 use crate::fence::Fence;
 use crate::files::{self, DeviceInfo};
 use crate::paths::Paths;
+use crate::rekey;
 use crate::sync;
 
 /// What the UI hears without asking: the events `session` and `sync`.
@@ -96,6 +97,7 @@ impl SessionManager {
             obey: None,
             owed: None,
             shared: crate::shared::Shared::default(),
+            rekey: rekey::Progress::default(),
         };
         Ok(Self {
             paths,
@@ -119,6 +121,7 @@ impl SessionManager {
             CreateVault::NAME => return secret(request, |c| vault::create(self, c)),
             UnlockVault::NAME => return secret(request, |c| vault::unlock(self, c)),
             RecoverVault::NAME => return secret(request, |c| vault::recover(self, c)),
+            name if name.starts_with(rekey::PREFIX) => return rekey::handle(self, request),
             _ => &request,
         };
         match request.name.as_str() {
