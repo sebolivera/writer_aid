@@ -25,10 +25,10 @@ use wa_vault::Vault;
 
 pub(crate) use self::inner::{Inner, Login, Session};
 pub(crate) use self::obey::{Obey, before_round, notice};
-use self::reply::{reply, secret};
+pub(crate) use self::reply::{reply, secret};
 pub(crate) use self::state::{check_idle, emit_session, outside_path};
 pub(crate) use self::unlocked::{Unlocked, is_open_conflict};
-pub(crate) use self::vault::lock_inner;
+pub(crate) use self::vault::{lock_inner, open_vault};
 use crate::clock::Clock;
 use crate::error::AppError;
 use crate::fence::Fence;
@@ -93,6 +93,7 @@ impl SessionManager {
             locks: 0,
             obey: None,
             owed: None,
+            shared: crate::shared::Shared::default(),
         };
         Ok(Self {
             paths,

@@ -7,7 +7,7 @@ use zeroize::Zeroize as _;
 use crate::error::AppError;
 
 /// Decodes the arguments as `C`, runs `handler`, encodes its reply.
-pub(super) fn reply<C: Call>(
+pub(crate) fn reply<C: Call>(
     request: &Request,
     handler: impl FnOnce(C) -> Result<C::Reply, AppError>,
 ) -> Result<Value, ApiError> {
@@ -17,7 +17,7 @@ pub(super) fn reply<C: Call>(
 
 /// Like [`reply`] for a call carrying a passphrase or recovery words: the request is
 /// wiped and dropped before `handler` runs, and a decoding error never quotes it.
-pub(super) fn secret<C: Call>(
+pub(crate) fn secret<C: Call>(
     mut request: Request,
     handler: impl FnOnce(C) -> Result<C::Reply, AppError>,
 ) -> Result<Value, ApiError> {

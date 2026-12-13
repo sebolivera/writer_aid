@@ -10,6 +10,7 @@ pub mod backup;
 pub mod device;
 pub mod devices;
 pub mod export;
+pub mod fingerprint;
 pub mod folder;
 pub mod licenses;
 pub mod row;

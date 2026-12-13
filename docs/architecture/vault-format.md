@@ -20,7 +20,9 @@ Code: [`crates/vault`](../../crates/vault/AGENTS.md); every vector below is a te
 
 `<id>` is the 26-character text form of a 128-bit random id. Any other name (temp
 `*.tmp-write`, conflict copies, stray files) is ignored by listing. Secrets sealed with
-`Vault::seal` (remote tokens) use the same envelope but live outside the folder. A stamp's
+`Vault::seal` (remote tokens) use the same envelope but live outside the folder, as do device
+slots ([ADR 0023](../adr/0023-fingerprint-unlock.md)): nonce 24 ‖ vault key ‖ tag 16 under a device secret, AAD
+`writer-aid/v2/device-slot` ‖ SHA-256(`writer-aid/v2/header-stamp` ‖ vault id ‖ profile ‖ key_check ‖ keyslots JSON). A stamp's
 unknown keys are kept, like those of every record (`lineage` next to `of` and `dots`).
 
 ## Keys

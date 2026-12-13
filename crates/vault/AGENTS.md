@@ -11,6 +11,7 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 | `vault.rs` | `Vault`: the one public entry point (single `impl`, thin methods) |
 | `vault/peek.rs` | `open_object`: decrypt bytes as a given object, no file touched |
 | `vault/recover.rs` | header to keep or rebuild when unlocking with the phrase |
+| `vault/device.rs` | device slots ([ADR 0023](../../docs/adr/0023-fingerprint-unlock.md)): `device_slot`, `header_stamp`, `unlock_with_device`; the vault key sealed under a `DeviceSecret`, bound to the header stamp (`Header::stamp`: key check + keyslots) |
 | `envelope.rs` | `ObjectKind`, envelope v2 seal/open, address checks |
 | `padding.rs` | Padmé sizes, `MAX_PAYLOAD` |
 | `header.rs` | `Header` (`vault.json`), `Profile`; unlock against `key_check` |
@@ -31,7 +32,8 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 `Vault::create(dir, pass, profile, kdf) -> (Vault, RecoveryPhrase)`, `exists`,
 `read_header` (profile before unlock), `unlock`, `recover`, `change_passphrase`,
 `reread_header` (after sync replaced `vault.json`), `profile`, `vault_id`, `dir`, `write/read::<K>(kind, &Id<K>, …)` (there is no delete, see ADR 0012),
-`list(kind) -> Vec<[u8; 16]>`, free fn `open_object(&Vault, kind, &Id<K>, sealed)`, `seal/open` for device-local secrets.
+`list(kind) -> Vec<[u8; 16]>`, free fn `open_object(&Vault, kind, &Id<K>, sealed)`, `seal/open` for device-local secrets,
+free fns `device_slot(&Vault)`, `header_stamp(dir)`, `unlock_with_device(dir, &DeviceSecret, sealed)` (fingerprint unlock).
 Decrypted bytes come back as `Zeroizing<Vec<u8>>`. Dropping a `Vault` is locking it.
 
 ## Rules

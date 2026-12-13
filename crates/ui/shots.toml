@@ -8,6 +8,8 @@
 # `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
 # `?sprint=running` shows a writing sprint 312 words in, `?sprint=over` its closing snackbar.
 # `?lens` opens the page with the edit lens on; `/page/demo:fr_essai` is a short French note.
+# `?fingerprint` offers fingerprint unlock (Android), `?fingerprint=on` with it turned on;
+# `?shared` holds two shared texts while locked.
 # `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`, and
 # `04gevj4wy51zrem2mxz5zj5r6v` is chapter 1 (`ch1`). `/read?…&mark` opens the mark dialog.
 
@@ -1156,6 +1158,24 @@ viewport = "desktop"
 [[shot]]
 name = "marks-editor-dark-phone"
 route = "/page/demo:s_pane"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "fingerprint-settings-light-phone"
+route = "/settings?fingerprint=on"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "shared-held-light-phone"
+route = "/unlock?locked&shared"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "fingerprint-unlock-dark-phone"
+route = "/unlock?locked&fingerprint=on"
 theme = "dark"
 viewport = "phone"
 

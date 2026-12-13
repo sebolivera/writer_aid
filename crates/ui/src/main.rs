@@ -17,6 +17,7 @@ pub mod components;
 pub mod layout;
 pub mod platform;
 pub mod screens;
+pub mod shared;
 pub mod start;
 pub mod state;
 pub mod theme;

@@ -1,5 +1,6 @@
 package dev.writeraid.app
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -12,11 +13,20 @@ import androidx.core.view.ViewCompat
  * Writer Aid's only activity: Tauri's WebView, edge to edge, hardened, behind the privacy shield.
  *
  * System back is left to Tauri's app plugin, which hands it to the UI (`onBackButtonPress`).
+ * Shared text and the "New capture" shortcut go to [SharedText], in memory only.
  */
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    if (savedInstanceState == null && SharedText.receive(intent)) {
+      setIntent(Intent(Intent.ACTION_MAIN))
+    }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    SharedText.receive(intent)
   }
 
   override fun onWebViewCreate(webView: WebView) {

@@ -134,6 +134,10 @@ pub struct Settings {
     pub auto_lock_minutes: u16,
     /// Android: hide content from screenshots, recent apps and on-screen assistants.
     pub privacy_shield: bool,
+    /// Lock after 30 seconds without use and as soon as the app leaves the screen, instead
+    /// of `auto_lock_minutes` and a minute in the background. Missing before 0.5: off.
+    #[serde(default)]
+    pub quick_lock: bool,
     /// Pane sizes and the folded Details panel. Missing in files written before 0.5.
     #[serde(default)]
     pub layout: LayoutPrefs,
@@ -146,6 +150,7 @@ impl Default for Settings {
             editor: EditorPrefs::default(),
             auto_lock_minutes: 10,
             privacy_shield: true,
+            quick_lock: false,
             layout: LayoutPrefs::default(),
         }
     }
