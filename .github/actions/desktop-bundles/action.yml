@@ -23,6 +23,14 @@ runs:
       if: runner.os == 'macOS'
       shell: bash
       run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+    - name: An unzip for install-action (the Windows image has none since 2026-12)
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        printf '%s\n' '#!/usr/bin/env bash' \
+          '# install-action runs `unzip -q FILE`; Windows tar (bsdtar) reads zip archives.' \
+          'exec /c/Windows/System32/tar.exe -xf "${@: -1}"' > "$HOME/.cargo/bin/unzip"
+        chmod +x "$HOME/.cargo/bin/unzip"
     - uses: taiki-e/install-action@4a76afe23f9e08d2d9550fb56e556444e8611d21 # v2.90.4
       with:
         tool: cargo-auditable@0.7.7,cargo-cyclonedx@0.5.10,trunk@0.22.1,wasm-bindgen@0.2.130
