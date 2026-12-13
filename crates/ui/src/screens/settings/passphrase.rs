@@ -2,7 +2,8 @@
 //! and "Remove the old folder" once a re-key is done (ADR 0020).
 
 use leptos::prelude::{
-    AddAnyAttr, ClassAttribute, ElementChild, Get, IntoView, RwSignal, Set, Show, component, view,
+    AddAnyAttr, ClassAttribute, ElementChild, Get, IntoView, RwSignal, Set, Show, Signal,
+    component, view,
 };
 use leptos::task::spawn_local;
 use wa_api::{GetRekey, RekeyStatus, RekeyStep, RemoveOldVault};
@@ -31,7 +32,8 @@ pub fn PassphraseRows() -> impl IntoView {
         }
     });
     let step = move || status.get().step;
-    let stopped = move || step() == RekeyStep::Copying && !flow.open.get();
+    let stopped =
+        move || matches!(step(), RekeyStep::Copying | RekeyStep::Finishing) && !flow.open.get();
     let unconfirmed = move || step() == RekeyStep::Words && !flow.open.get();
     let old_folder = move || status.get().old_folder && step() == RekeyStep::Idle;
     view! {
@@ -39,7 +41,7 @@ pub fn PassphraseRows() -> impl IntoView {
             <Button variant=ButtonStyle::Tonal icon="lock" attr:disabled=move || step() != RekeyStep::Idle on:click=move |_| flow.show(Stage::Form)>"Change…"</Button>
         </Row>
         <Show when=stopped>
-            <Row title="A re-key stopped" detail="Resume it, or cancel it: your vault is unchanged until it ends.">
+            <Row title="A re-key stopped" detail=Signal::derive(move || stopped_detail(step() == RekeyStep::Finishing))>
                 <Button variant=ButtonStyle::Tonal on:click=move |_| flow.show(Stage::Resume)>"Resume…"</Button>
             </Row>
         </Show>
@@ -55,6 +57,16 @@ pub fn PassphraseRows() -> impl IntoView {
         </Show>
         <RekeyDialog flow=flow />
         <RemoveDialog open=removing status=status />
+    }
+}
+
+/// What the "re-key stopped" row says: once switched it can only be finished.
+fn stopped_detail(switched: bool) -> String {
+    if switched {
+        "The sync place already uses the new key. Resume to finish and get your new recovery words."
+            .to_owned()
+    } else {
+        "Resume it, or cancel it: your vault is unchanged until it ends.".to_owned()
     }
 }
 

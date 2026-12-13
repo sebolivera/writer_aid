@@ -12,8 +12,8 @@ use leptos::prelude::{
 use wa_api::{ApiError, ChangePassphrase, DeviceList, RekeyStatus};
 use wa_domain::DeviceId;
 
-use super::rekey_lock::{Copying, Lock, Resume};
-use super::rekey_words::{Confirm, NewWords};
+use super::rekey_lock::{Lock, Resume};
+use super::rekey_words::{Confirm, Copying, NewWords};
 use crate::components::{Button, ButtonStyle, Dialog, FieldKind, TextField};
 use crate::screens::unlock::create::{NewPassphrase, Pair};
 use crate::state::attempt::reason;

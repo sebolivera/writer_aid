@@ -1,4 +1,5 @@
-//! The re-key's last steps: the 24 new recovery words, then three of them typed back.
+//! The re-key's progress and last steps: the 24 new recovery words, then three of them
+//! typed back.
 
 use leptos::prelude::{
     AddAnyAttr, ClassAttribute, CollectView, ElementChild, Get, GetUntracked, GlobalAttributes,
@@ -15,6 +16,31 @@ use crate::screens::unlock::rules::PHRASE_WORDS;
 use crate::screens::unlock::words::WordGrid;
 use crate::state::attempt::reason;
 use crate::state::use_app;
+
+/// The copy's progress.
+#[component]
+pub fn Copying(
+    /// The dialog's state.
+    flow: Flow,
+) -> impl IntoView {
+    let line = move || {
+        let status = flow.status.get();
+        if status.total == 0 {
+            "Preparing the new vault…".to_owned()
+        } else {
+            format!("Sent {} of {} files.", status.done, status.total)
+        }
+    };
+    view! {
+        <progress
+            class="wa-rekey__bar"
+            prop:max=move || flow.status.get().total.max(1)
+            prop:value=move || flow.status.get().done
+        ></progress>
+        <p class="wa-dialog__body" role="status">{line}</p>
+        <p class="wa-dialog__body">"Keep Writer Aid open. If the connection drops or the app closes, you can resume where it stopped."</p>
+    }
+}
 
 /// The new words, and "I wrote them down".
 #[component]

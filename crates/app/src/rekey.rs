@@ -64,6 +64,7 @@ pub(crate) fn status(manager: &SessionManager) -> RekeyStatus {
     let step = match &journal {
         None => RekeyStep::Idle,
         Some(journal) if journal.words && paths.active() == Format::V3 => RekeyStep::Words,
+        Some(journal) if journal.switching || journal.words => RekeyStep::Finishing,
         Some(_copying) => RekeyStep::Copying,
     };
     let total = journal

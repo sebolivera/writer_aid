@@ -19,6 +19,10 @@ pub(super) struct Journal {
     pub(super) vault_id: VaultId,
     /// Files to send.
     pub(super) total: u32,
+    /// The header switch was sent: the place may name the new vault, so the re-key can
+    /// only go on.
+    #[serde(default)]
+    pub(super) switching: bool,
     /// The new vault is in use; its words wait to be confirmed.
     #[serde(default)]
     pub(super) words: bool,

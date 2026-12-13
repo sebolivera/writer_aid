@@ -122,6 +122,9 @@ pub enum RekeyStep {
     Idle,
     /// The new vault is being written and sent.
     Copying,
+    /// The sync place may name the new vault already: the re-key can be resumed, never
+    /// cancelled.
+    Finishing,
     /// Done; the new words wait to be confirmed.
     Words,
 }

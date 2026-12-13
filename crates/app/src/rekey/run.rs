@@ -55,6 +55,7 @@ pub(crate) fn start(manager: &SessionManager, call: StartRekey) -> Result<RekeyS
         &Journal {
             vault_id: staged.vault_id(),
             total,
+            switching: false,
             words: false,
         },
     )?;
@@ -99,16 +100,34 @@ pub(crate) fn resume(manager: &SessionManager, call: ResumeRekey) -> Result<Reke
 pub(crate) fn cancel(manager: &SessionManager) -> Result<RekeyStatus, AppError> {
     let _rounds = manager.rounds();
     let paths = &manager.paths;
-    if journal::load(paths).is_some_and(|journal| journal.words) || paths.active() == Format::V3 {
+    let journal = journal::load(paths);
+    if journal.as_ref().is_some_and(|journal| journal.words) || paths.active() == Format::V3 {
         return Err(AppError::invalid(
             "the re-key is done: confirm the new words",
         ));
+    }
+    if journal.is_some_and(|journal| journal.switching) && switched_there(manager)? {
+        return Err(AppError::invalid(SWITCHED));
     }
     journal::drop_stage(paths)?;
     journal::remove(paths)?;
     manager.lock().rekey = Progress::default();
     log::info!("re-key cancelled");
     Ok(status(manager))
+}
+
+/// Why a re-key that switched cannot be cancelled.
+const SWITCHED: &str = "the sync place already holds the re-keyed vault, so every device \
+     will need the new passphrase: resume to finish and get the new recovery words";
+
+/// Whether the place names the staged vault; unknown (offline) counts as yes.
+fn switched_there(manager: &SessionManager) -> Result<bool, AppError> {
+    let Some(mut remote) = take_remote(manager)? else {
+        return Ok(false);
+    };
+    let found = place::switched(&mut *remote, &journal::stage(&manager.paths));
+    manager.lock().live = Some(remote);
+    Ok(found.unwrap_or(true))
 }
 
 /// Sends the stage and switches (with a remote), then takes the new vault into use.
@@ -118,7 +137,7 @@ fn finish(
     new: &SecretString,
 ) -> Result<RekeyStatus, AppError> {
     let paths = &manager.paths;
-    let journal = journal::load(paths).ok_or(AppError::Malformed)?;
+    let mut journal = journal::load(paths).ok_or(AppError::Malformed)?;
     let stage = journal::stage(paths);
     manager.lock().rekey = Progress {
         done: 0,
@@ -126,7 +145,7 @@ fn finish(
         problem: None,
     };
     if let Some(mut remote) = take_remote(manager)? {
-        let sent = place::publish(manager, &mut *remote, &journal, &stage).and_then(|()| {
+        let sent = place::publish(manager, &mut *remote, &mut journal, &stage).and_then(|()| {
             let old_header = Vault::read_header(old.dir())?;
             place::keep_stub(&mut *remote, &old_header).map(|_wrote| ())
         });
@@ -208,7 +227,7 @@ fn problem(err: &AppError) -> String {
         AppError::Api(_) => err.to_string(),
         AppError::Sync(sync) => crate::error::sync_reason(sync).to_owned(),
         AppError::Vault(_) | AppError::Io(_) | AppError::Malformed => {
-            "the re-key stopped. Your vault is unchanged: resume or cancel".to_owned()
+            "the re-key stopped before the end: resume it".to_owned()
         },
     }
 }

@@ -3,7 +3,7 @@
 
 use leptos::prelude::{
     AddAnyAttr, ClassAttribute, CollectView, ElementChild, Get, GetUntracked, GlobalAttributes,
-    IntoView, PropAttribute, Set, Show, Update, With, component, view,
+    IntoView, Set, Show, Update, With, component, view,
 };
 use leptos::task::spawn_local;
 use wa_api::{
@@ -176,31 +176,6 @@ fn run(app: AppState, flow: Flow, sent: LocalFuture<Result<RekeyStatus, ApiError
     });
 }
 
-/// The copy's progress.
-#[component]
-pub fn Copying(
-    /// The dialog's state.
-    flow: Flow,
-) -> impl IntoView {
-    let line = move || {
-        let status = flow.status.get();
-        if status.total == 0 {
-            "Preparing the new vault…".to_owned()
-        } else {
-            format!("Sent {} of {} files.", status.done, status.total)
-        }
-    };
-    view! {
-        <progress
-            class="wa-rekey__bar"
-            prop:max=move || flow.status.get().total.max(1)
-            prop:value=move || flow.status.get().done
-        ></progress>
-        <p class="wa-dialog__body" role="status">{line}</p>
-        <p class="wa-dialog__body">"Keep Writer Aid open. If the connection drops or the app closes, you can resume where it stopped: your vault stays as it was until the end."</p>
-    }
-}
-
 /// Why the re-key stopped, and resume or cancel.
 #[component]
 pub fn Resume(
@@ -212,7 +187,7 @@ pub fn Resume(
         flow.error
             .get()
             .or_else(|| flow.status.get().problem)
-            .unwrap_or_else(|| "The re-key did not finish. Your vault is unchanged.".to_owned())
+            .unwrap_or_else(|| "The re-key did not finish.".to_owned())
     };
     let resume = move |_| {
         let new = flow.pair.first.get_untracked();
@@ -238,10 +213,16 @@ pub fn Resume(
     };
     view! {
         <p class="wa-attempt__error" role="alert">{problem}</p>
-        <p class="wa-dialog__body">"Your vault is unchanged. Type the new passphrase you chose to go on where it stopped, or cancel to keep the old one."</p>
+        <p class="wa-dialog__body">{move || if flow.status.get().step == RekeyStep::Finishing {
+            "The sync place already uses the new key, so the re-key must finish. Type the new passphrase you chose to go on where it stopped."
+        } else {
+            "Your vault is unchanged. Type the new passphrase you chose to go on where it stopped, or cancel to keep the old one."
+        }}</p>
         <TextField label="New passphrase" value=flow.pair.first kind=FieldKind::Password autocomplete="off" />
         <div class="wa-dialog__actions">
-            <Button variant=ButtonStyle::Text on:click=cancel>"Cancel re-key"</Button>
+            <Show when=move || flow.status.get().step != RekeyStep::Finishing>
+                <Button variant=ButtonStyle::Text on:click=cancel>"Cancel re-key"</Button>
+            </Show>
             <Button variant=ButtonStyle::Text on:click=resume>"Resume"</Button>
         </div>
     }

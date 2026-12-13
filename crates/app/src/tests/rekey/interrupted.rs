@@ -89,3 +89,61 @@ fn a_lost_stub_is_written_again() {
     sync(&laptop, &cloud);
     assert!(Moved::parse(&cloud.files()["vault.json"]).is_some(), "back");
 }
+
+/// Starts a re-key whose connection drops right after the place switched to it.
+fn switched_then_cut(cloud: &Cloud, laptop: &crate::tests::Device) {
+    cloud.cut_after_put("v3/vault.json");
+    assert!(start(laptop).is_err(), "the stub could not be written");
+    let status = laptop.ask(&GetRekey).unwrap();
+    assert!(status.step == RekeyStep::Finishing, "{status:?}");
+    let refused = laptop.ask(&CancelRekey);
+    assert!(refused.is_err(), "offline, nobody can tell: no cancel");
+}
+
+#[test]
+fn a_rekey_stopped_after_the_switch_only_resumes() {
+    let cloud = Cloud::default();
+    let (laptop, _phone) = pair(&cloud);
+    switched_then_cut(&cloud, &laptop);
+    cloud.heal();
+    let refused = laptop.ask(&CancelRekey).unwrap_err();
+    assert!(refused.to_string().contains("resume"), "{refused}");
+    laptop
+        .ask(&ResumeRekey {
+            new: NEW.to_owned(),
+        })
+        .unwrap();
+    confirm(&laptop);
+    assert!(
+        Moved::parse(&cloud.files()["vault.json"]).is_some(),
+        "stub written"
+    );
+}
+
+#[test]
+fn a_crash_after_the_switch_resumes_after_unlock() {
+    let cloud = Cloud::default();
+    let (laptop, _phone) = pair(&cloud);
+    switched_then_cut(&cloud, &laptop);
+    cloud.heal();
+    let laptop = laptop.restart(Fence::Dev);
+    unlock(&laptop, PASSPHRASE).unwrap();
+    laptop.manager.lock().live = Some(Box::new(cloud.clone()));
+    assert!(
+        laptop.ask(&GetRekey).unwrap().step == RekeyStep::Finishing,
+        "remembered"
+    );
+    assert!(laptop.ask(&CancelRekey).is_err(), "still no cancel");
+    let done = laptop
+        .ask(&ResumeRekey {
+            new: NEW.to_owned(),
+        })
+        .unwrap();
+    assert_eq!(done.step, RekeyStep::Words);
+    confirm(&laptop);
+    assert_eq!(laptop.manager.paths.active(), Format::V3);
+    assert!(
+        Moved::parse(&cloud.files()["vault.json"]).is_some(),
+        "stub written"
+    );
+}

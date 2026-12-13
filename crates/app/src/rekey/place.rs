@@ -23,7 +23,7 @@ pub(super) const LOST: &str = "another device re-keyed this vault first. Nothing
 pub(super) fn publish(
     manager: &SessionManager,
     remote: &mut dyn Remote,
-    journal: &Journal,
+    journal: &mut Journal,
     stage: &Path,
 ) -> Result<(), AppError> {
     let place = format!("{FORMAT3_DIR}/{}", generation(journal.vault_id));
@@ -38,10 +38,28 @@ pub(super) fn publish(
         manager.lock().rekey.done = u32::try_from(done + 1).unwrap_or(u32::MAX);
     }
     let header = std::fs::read(stage.join(HEADER_FILE))?;
+    if !journal.switching {
+        journal.switching = true;
+        super::journal::save(&manager.paths, journal)?;
+    }
     if !put_once(remote, &format!("{FORMAT3_DIR}/{HEADER_FILE}"), &header)? {
         return Err(AppError::invalid(LOST));
     }
     Ok(())
+}
+
+/// Whether the place names the staged vault: the switch happened. Any other answer there
+/// (nothing, another re-key's header) means it did not.
+///
+/// # Errors
+/// The remote's errors: then nobody can tell, and the re-key must not be cancelled.
+pub(super) fn switched(remote: &mut dyn Remote, stage: &Path) -> Result<bool, AppError> {
+    let header = std::fs::read(stage.join(HEADER_FILE))?;
+    match remote.get(&format!("{FORMAT3_DIR}/{HEADER_FILE}")) {
+        Ok((there, _rev)) => Ok(there == header),
+        Err(SyncError::NotFound(_)) => Ok(false),
+        Err(err) => Err(err.into()),
+    }
 }
 
 /// Puts `bytes` at `path` unless a file is there; true if the file there is `bytes`.
