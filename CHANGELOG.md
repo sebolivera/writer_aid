@@ -6,6 +6,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+## 0.5.2 — 2026-12-13
+
 ### Fixed
 
 - Page menu › **Reading marks** shows the marks again: they were fetched only when the page
