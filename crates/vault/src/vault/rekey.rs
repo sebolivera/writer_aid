@@ -57,6 +57,11 @@ pub fn rekey(
     Ok((new, phrase))
 }
 
+/// The vault key of `vault`, for the header bindings it checks.
+pub(crate) const fn master_of(vault: &Vault) -> &MasterKey {
+    &vault.master
+}
+
 /// The 24 words of `vault`'s key: after a re-key, the new ones to show.
 pub fn recovery_phrase(vault: &Vault) -> RecoveryPhrase {
     RecoveryPhrase::from_key(&vault.master)

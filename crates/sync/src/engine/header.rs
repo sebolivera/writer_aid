@@ -109,18 +109,30 @@ fn both(round: &mut Round<'_>, ours: &[u8], theirs: &[u8], rev: String) -> Resul
         return install(round, theirs, rev);
     }
     if !edited && !same_rev {
-        return match wa_vault::rolled_back(ours, theirs) {
-            Some(joined) => {
+        return match round.sink.rolled_back(ours, theirs) {
+            Ok(Some(joined)) => {
                 write(round, &joined)?;
                 send(round, &joined, &Expect::Rev(rev))
             },
-            None => install(round, theirs, rev),
+            Ok(None) => install(round, theirs, rev),
+            Err(SyncError::Conflict(_)) => {
+                skip(round, HEADER);
+                Ok(())
+            },
+            Err(err) => Err(err),
         };
     }
     if edited && same_rev {
         return send(round, ours, &Expect::Rev(rev));
     }
-    match round.sink.merge_header(ours, theirs)? {
+    let merged = match round.sink.merge_header(ours, theirs) {
+        Err(SyncError::Conflict(_)) => {
+            skip(round, HEADER);
+            return Ok(());
+        },
+        merged => merged?,
+    };
+    match merged {
         HeaderMerge::Ours => send(round, ours, &Expect::Rev(rev)),
         HeaderMerge::Theirs => install(round, theirs, rev),
         HeaderMerge::Both(merged) => {

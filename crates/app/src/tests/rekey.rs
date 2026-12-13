@@ -6,6 +6,7 @@ mod flow;
 mod interrupted;
 mod passphrase;
 mod safety;
+mod tombstones;
 
 use std::fs;
 

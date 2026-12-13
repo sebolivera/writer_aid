@@ -63,7 +63,7 @@ pub struct Header {
     previous_keys: Vec<v3::PreviousKey>,
     /// Format 3: ids of the keyslots a change removed, never to come back.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    retired: Vec<Hex<16>>,
+    retired: Vec<join::Tombstone>,
 }
 
 #[derive(Deserialize)]
@@ -210,7 +210,7 @@ impl Header {
         header.keyslots = vec![slot];
         Ok(match self.format() {
             Format::V2 => header,
-            Format::V3 => join::retire_all(self, header),
+            Format::V3 => join::retire_all(self, header, master)?,
         })
     }
 

@@ -30,7 +30,7 @@ mod vectors;
 pub use envelope::{ObjectKind, is_other_format};
 pub use error::VaultError;
 pub use format::Format;
-pub use header::join::rolled_back;
+pub use header::join::{merge_header, rolled_back, widened};
 pub use header::merge::{HeaderMerge, merge_headers, same_vault};
 pub use header::v3::Moved;
 pub use header::{Header, Profile};

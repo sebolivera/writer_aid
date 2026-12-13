@@ -75,6 +75,17 @@ pub trait ConflictSink {
     /// Any error aborts the round before either header is replaced.
     fn merge_header(&self, ours: &[u8], theirs: &[u8]) -> Result<HeaderMerge, SyncError>;
 
+    /// When `theirs` changed and ours did not: the header to keep and send instead, if
+    /// installing `theirs` would bring back a retired passphrase or retire one without
+    /// the vault key's proof (ADR 0020).
+    ///
+    /// # Errors
+    /// [`SyncError::Conflict`] leaves the header for a round with the key; any other
+    /// error aborts the round.
+    fn rolled_back(&self, _ours: &[u8], _theirs: &[u8]) -> Result<Option<Vec<u8>>, SyncError> {
+        Ok(None)
+    }
+
     /// Whether no object here can hold edits of this device (a join not opened yet).
     fn only_downloads(&self) -> bool {
         false

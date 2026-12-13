@@ -135,7 +135,6 @@ impl Keyslot {
         Ok(MasterKey::from_bytes(key))
     }
 
-    /// Whether the slot names a known KDF with costs in range.
     /// Its id in `retired`: the first 16 bytes of SHA-256(nonce ‖ wrapped key).
     pub(crate) fn id(&self) -> [u8; 16] {
         let mut hash = Sha256::new();
@@ -147,6 +146,7 @@ impl Keyslot {
         id
     }
 
+    /// Whether the slot names a known KDF with costs in range.
     pub(crate) const fn is_valid(&self) -> bool {
         self.kdf.version == ARGON2_VERSION && self.kdf.params().is_sane()
     }

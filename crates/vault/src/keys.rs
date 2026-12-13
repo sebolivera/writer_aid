@@ -91,6 +91,19 @@ impl MasterKey {
         self.subkey(vault, &Format::V3.label("previous-keys"), profile)
     }
 
+    /// The tag that proves a holder of this key retired the keyslot `id` (a PRF, HKDF on
+    /// the vault key, as every subkey).
+    pub(crate) fn retire_tag(
+        &self,
+        vault: &VaultId,
+        profile: Profile,
+        id: &[u8; 16],
+    ) -> Result<[u8; 16], VaultError> {
+        let info = [Format::V3.label("retired").as_slice(), id.as_slice()].concat();
+        let tag = self.subkey(vault, &info, profile)?;
+        tag.first_chunk::<16>().copied().ok_or(VaultError::Kdf)
+    }
+
     fn subkey(
         &self,
         vault: &VaultId,
