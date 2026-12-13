@@ -20,6 +20,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   earlier.", "Filter word: “seemed” often weakens the sentence.", "Long sentence: 48
   words." It replaces the slow system tooltips. The unexplained sentence bars beside
   paragraphs are gone; sentences over 30 words get a faint tint instead, named in the legend.
+- Wiki pages can be exported on their own: the page menu has **Export as plain text…**, the
+  binder row's dialog and Markdown files, for any page and what lies under it (not Android).
 
 ## 0.5.1 — 2026-12-13
 

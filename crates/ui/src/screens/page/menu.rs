@@ -1,5 +1,5 @@
 //! The page's overflow menu: read, snapshot now, freeze the draft, writing sprint, focus mode,
-//! typewriter scrolling, edit lens, reading marks, stop for today, move to trash.
+//! typewriter scrolling, edit lens, reading marks, plain-text export, stop for today, trash.
 
 pub mod freeze;
 pub mod stop;
@@ -24,6 +24,8 @@ use super::text::behavior;
 use super::{changes, saver};
 use crate::components::{Menu, MenuItem};
 use crate::layout::use_shell;
+use crate::platform;
+use crate::screens::settings::backup::{Ask, BackupDialog};
 use crate::state::{AppState, use_app, use_sprint};
 
 /// Goes to an address; kept in the component so menu items stay `Copy`.
@@ -41,6 +43,7 @@ pub fn PageMenu(
     let sprint = use_sprint();
     let freezing = RwSignal::new(false);
     let stopping = RwSignal::new(false);
+    let backup = RwSignal::new(None::<Ask>);
     let navigate = use_navigate();
     let leave: Leave = StoredValue::new_local(Box::new(move |path: &str| {
         navigate(path, NavigateOptions::default());
@@ -61,6 +64,9 @@ pub fn PageMenu(
             <MenuItem icon="edit_note" label="Writing sprint…" on:click=move |_| sprint.dialog().set(true) />
             <ModeItems />
             <hr class="wa-menu__divider" />
+            <Show when=|| !platform::is_android()>
+                <MenuItem icon="ios_share" label="Export as plain text…" on:click=move |_| export(app, state, editor, backup) />
+            </Show>
             <MenuItem icon="dark_mode" label="Stop for today…" on:click=move |_| stopping.set(true) />
             <MenuItem
                 icon="delete"
@@ -72,7 +78,17 @@ pub fn PageMenu(
         <FreezeDialog open=freezing state=state editor=editor />
         <StopDialog open=stopping state=state editor=editor />
         <SprintDialog />
+        <BackupDialog ask=backup />
     }
+}
+
+/// Saves, then asks where to export this page and what lies under it, as the binder does.
+fn export(app: AppState, state: PageState, editor: EditorRef, backup: RwSignal<Option<Ask>>) {
+    let Some(id) = state.id.get_untracked() else {
+        return;
+    };
+    state.flush(app, editor);
+    backup.set(Some(Ask::Export(Some(id))));
 }
 
 /// Focus mode (only the text, dimmed around the current paragraph), typewriter scrolling,

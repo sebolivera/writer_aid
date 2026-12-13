@@ -25,7 +25,8 @@ page shows how the pieces fit.
 - Edit lens: `Shell.lens` (memory only), toggled from the page menu or Ctrl/Cmd+Shift+E
   (`page.rs`), sent as `lens` in the editor config; its language is
   `EditorPrefs.lens_language` (Settings → Writing). Demo: `?lens`; `/page/demo:fr_essai` is
-  a French note.
+  a French note. The page menu's "Export as plain text…" (not on Android) opens the binder's
+  backup dialog for the page and what is under it, wiki pages too.
 - Rendered Markdown: `EditorPrefs.markup` (Settings → Writing, `settings/writing.rs`), sent
   as `rendered`; on unless the writer turns it off.
 - Spelling: `EditorPrefs.spelling` (Settings → Spelling, `settings/spelling.rs`), sent as
