@@ -1,4 +1,6 @@
 <resources>
     <string name="app_name">"Writer Aid"</string>
     <string name="main_activity_title">"Writer Aid"</string>
+    <string name="shortcut_capture_short">"New capture"</string>
+    <string name="shortcut_capture_long">"New capture in the Inbox"</string>
 </resources>

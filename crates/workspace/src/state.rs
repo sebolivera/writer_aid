@@ -115,14 +115,7 @@ impl State {
             .devices
             .get(&self.me)
             .cloned()
-            .unwrap_or_else(|| DeviceState {
-                device: self.me,
-                name: String::new(),
-                days: BTreeMap::new(),
-                bridge: None,
-                last_open: None,
-                extra: wa_domain::Extra::new(),
-            });
+            .unwrap_or_else(|| DeviceState::new(self.me, String::new()));
         device.name.clone_from(&self.device_name);
         device
     }

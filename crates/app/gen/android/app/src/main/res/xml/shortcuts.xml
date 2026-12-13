@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcut: long-press the icon, "New capture" opens the capture screen. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_capture"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_capture_short"
+        android:shortcutLongLabel="@string/shortcut_capture_long">
+        <intent
+            android:action="dev.writeraid.app.NEW_CAPTURE"
+            android:targetPackage="dev.writeraid.app"
+            android:targetClass="dev.writeraid.app.MainActivity" />
+    </shortcut>
+</shortcuts>

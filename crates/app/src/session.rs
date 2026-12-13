@@ -5,6 +5,7 @@
 
 pub(crate) mod forget;
 mod inner;
+pub(crate) mod obey;
 mod reply;
 mod state;
 mod unlocked;
@@ -23,10 +24,11 @@ use wa_api::{
 use wa_vault::Vault;
 
 pub(crate) use self::inner::{Inner, Login, Session};
-use self::reply::{reply, secret};
+pub(crate) use self::obey::{Obey, before_round, notice};
+pub(crate) use self::reply::{reply, secret};
 pub(crate) use self::state::{check_idle, emit_session, outside_path};
 pub(crate) use self::unlocked::{Unlocked, is_open_conflict};
-pub(crate) use self::vault::lock_inner;
+pub(crate) use self::vault::{lock_inner, open_vault};
 use crate::clock::Clock;
 use crate::error::AppError;
 use crate::fence::Fence;
@@ -89,6 +91,9 @@ impl SessionManager {
             token_sealed: false,
             live: None,
             locks: 0,
+            obey: None,
+            owed: None,
+            shared: crate::shared::Shared::default(),
         };
         Ok(Self {
             paths,
@@ -117,7 +122,9 @@ impl SessionManager {
         match request.name.as_str() {
             GetSession::NAME => reply(request, |GetSession| Ok(state::status(self))),
             LockVault::NAME => reply(request, |LockVault| {
-                vault::lock_now(self);
+                if !obey::obey(self) {
+                    vault::lock_now(self);
+                }
                 Ok(())
             }),
             CheckForget::NAME => reply(request, |CheckForget| forget::check(self)),
@@ -194,7 +201,7 @@ impl SessionManager {
     /// The app came back (mobile): locks if it was away for more than a minute.
     #[cfg(any(mobile, test))]
     pub(crate) fn foregrounded(&self) {
-        check_idle(self);
+        state::check_idle_now(self);
         self.lock().background = None;
     }
 }

@@ -23,6 +23,8 @@ pub(crate) struct Unlocked {
     pub(crate) conflicts: BTreeSet<PageId>,
     /// Versions in `local/conflicts/` that could not be read.
     pub(crate) unreadable: u32,
+    /// Which requests to lock came before this session opened (ADR 0020).
+    pub(crate) floor: super::obey::Floor,
     /// Vault files that could not be read: damaged, or from a newer app. They are never
     /// written by an edit.
     unread: BTreeSet<(&'static str, [u8; 16])>,
@@ -61,11 +63,13 @@ impl Unlocked {
         for (object, lineage) in lineages {
             store.holds(object, lineage);
         }
-        let workspace = Workspace::open(loaded, device.id, device.name.clone(), store);
+        let mut workspace = Workspace::open(loaded, device.id, device.name.clone(), store);
+        let floor = super::obey::Floor::at_unlock(&mut workspace);
         Ok(Self {
             workspace,
             conflicts,
             unreadable: 0,
+            floor,
             unread: skipped.into_iter().map(Object::key).collect(),
         })
     }

@@ -1,4 +1,5 @@
-//! Settings (`/settings`): appearance, writing, spelling, security, sync, export, this device, about.
+//! Settings (`/settings`): appearance, writing, spelling, security, sync, export, this device,
+//! devices, about.
 //!
 //! Each change shows at once and is saved with `settings.set` (device-only, never synced).
 //! The open-source licenses have their own screen, `/settings/licenses`.
@@ -8,7 +9,9 @@ pub mod about;
 pub mod appearance;
 pub mod backup;
 pub mod device;
+pub mod devices;
 pub mod export;
+pub mod fingerprint;
 pub mod folder;
 pub mod licenses;
 pub mod row;
@@ -48,6 +51,7 @@ pub fn SettingsScreen() -> impl IntoView {
                 <sync::SyncSection />
                 <export::Export />
                 <device::ThisDevice />
+                <devices::Devices />
                 <about::About />
             </div>
         </PaneBody>

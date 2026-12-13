@@ -101,7 +101,7 @@ different reasons ([ADR 0004](../adr/0004-one-file-per-page.md)).
 |---|---|---|
 | One per page, named by its id | `PageRecord`: the page, or its tombstone | Whoever edits that page; a move rewrites only the moved page |
 | One per snapshot | `SnapshotRecord`: the snapshot, or its marker | The device that took it, once. The one exception: once its page is purged, any device may replace it by a marker built on it ([ADR 0016](../adr/0016-snapshot-tombstones.md)) |
-| One per device | `DeviceState`: words per day, bridge note, last position | That device only |
+| One per device | `DeviceState`: words per day, bridge note, last position, build, last seen, its request to lock the others and its answer to one ([ADR 0020](../adr/0020-passphrase-change-and-rekey.md)) | That device only |
 | One per relationship | `RelationRecord`: two page ids, a label each way ("mentor of" / "student of"), note, reserved start and end story days; or its marker | Whoever edits or removes it, settled like pages: lineage, then a copy flagged `conflict` ([ADR 0018](../adr/0018-relationship-records.md)) |
 | One per mark, in `marks/` | `MarkRecord`: a reading mark (kind, note, anchor, done), or its marker | Any device, like a page: an edit not built on the other is kept as another mark ([ADR 0019](../adr/0019-reading-marks.md)) |
 | `vault.json` | Vault id, profile, keyslots (no secrets in clear) | Any device changing the passphrase; if two change it at once, sync merges the keyslots and both passphrases work |

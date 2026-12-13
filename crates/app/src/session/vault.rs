@@ -54,6 +54,11 @@ pub(crate) fn unlock(manager: &SessionManager, call: UnlockVault) -> Result<(), 
     open(manager, Arc::new(vault), 0)
 }
 
+/// Makes a vault opened some other way (fingerprint unlock) the session.
+pub(crate) fn open_vault(manager: &SessionManager, vault: Vault) -> Result<(), AppError> {
+    open(manager, Arc::new(vault), 0)
+}
+
 /// `vault.recover`: opens the vault with the 24 words and sets a new passphrase.
 ///
 /// It holds the session lock while it reads and replaces `vault.json`, as a sync round
@@ -78,6 +83,7 @@ pub(crate) fn recover(manager: &SessionManager, call: RecoverVault) -> Result<()
     }
     let vault = Vault::recover(&dir, &phrase, &passphrase, kdf)?;
     drop(inner);
+    crate::biometric::remove(&manager.paths)?;
     log::info!("vault recovered with the recovery phrase");
     open(manager, Arc::new(vault), 0)
 }
@@ -102,6 +108,9 @@ pub(crate) fn lock_inner(inner: &mut Inner) -> bool {
     }
     inner.live = None;
     inner.background = None;
+    if let Some(obey) = inner.obey.take() {
+        inner.owed = Some(obey.order);
+    }
     inner.locks = inner.locks.wrapping_add(1);
     log::info!("vault locked");
     true
@@ -136,6 +145,7 @@ fn open(manager: &SessionManager, vault: Arc<Vault>, extra: u32) -> Result<(), A
         inner.background = None;
         sync::import_kept(inner, &manager.paths, manager.clock.now());
         sync::attach_token(manager, inner);
+        crate::shared::file_held(inner, manager.clock.now());
     }
     log::info!("vault unlocked");
     emit_session(manager);

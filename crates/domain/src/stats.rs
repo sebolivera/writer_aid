@@ -29,17 +29,13 @@ mod tests {
     use crate::time::DayKey;
 
     fn device(byte: u8, days: &[(i32, u32)]) -> DeviceState {
-        DeviceState {
-            device: DeviceId::from_bytes([byte; 16]),
-            name: format!("Device {byte}"),
-            days: days
-                .iter()
-                .map(|(day, words)| (DayKey::new(*day), *words))
-                .collect(),
-            bridge: None,
-            last_open: None,
-            extra: crate::Extra::new(),
-        }
+        let mut state =
+            DeviceState::new(DeviceId::from_bytes([byte; 16]), format!("Device {byte}"));
+        state.days = days
+            .iter()
+            .map(|(day, words)| (DayKey::new(*day), *words))
+            .collect();
+        state
     }
 
     #[test]

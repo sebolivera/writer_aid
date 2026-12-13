@@ -6,7 +6,9 @@
 //! Adding a feature = add a call here, handle it in `wa-workspace` (or `wa-app`
 //! for vault/sync/settings), call it from `wa-ui`.
 
+mod biometric;
 mod continuity;
+mod devices;
 mod dictionary;
 mod export;
 mod find;
@@ -23,13 +25,19 @@ mod relations;
 pub mod saving;
 mod session;
 mod settings;
+mod share;
 mod story;
 mod sync;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+pub use biometric::{
+    BiometricOutcome, Biometrics, DisableBiometrics, EnableBiometrics, GetBiometrics,
+    UnlockBiometrics,
+};
 pub use continuity::{Continuity, Finding, FindingKind, Severity, Why};
+pub use devices::{DeviceList, DeviceRow, ListDevices, LockAnswer, LockOthers};
 pub use dictionary::{AddWord, ClearDictionary, GetDictionary};
 pub use export::{CompileManuscript, ExportBackup, ExportMarkdown, ExportToFolder, ExportedFiles};
 pub use find::{LooseEndRow, LooseEnds, SearchText, SearchTitles, TextHit, TitleHit};
@@ -63,6 +71,7 @@ pub use settings::{
     EditorFont, EditorPrefs, GetSettings, LayoutPrefs, LensLanguage, MarksInEditor, Markup,
     SetSettings, Settings, Spelling, Theme, Typography,
 };
+pub use share::{SharedReport, TakeShared};
 pub use story::{
     AgeAt, CalendarView, GetCalendar, GetLens, GetTimeline, Lens, Neighbor, OtherCalendar,
     SetCalendar, Timeline, TimelineEntry, UseCalendar,

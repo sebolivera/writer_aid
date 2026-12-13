@@ -28,6 +28,7 @@ use crate::screens::timeline::calendar::CalendarScreen;
 use crate::screens::unlock::Unlock;
 use crate::screens::wiki::WikiScreen;
 use crate::screens::wiki::names::{self, NameHarvest};
+use crate::shared::SharedText;
 use crate::state::{AppState, BackHook, Linking, Sprints, use_app, use_dictionary};
 use crate::{platform, start, theme};
 
@@ -46,10 +47,12 @@ pub fn App() -> impl IntoView {
     app.load_settings();
     let sprint = Sprints::default();
     provide_context(sprint);
+    crate::shared::provide_held();
     sprint.preview(app);
     view! {
         <Router>
             <SessionGuard />
+            <SharedText />
             <Routes fallback=|| view! { <NotFound /> }>
                 <Route path=path!("/unlock") view=Unlock />
                 <ParentRoute path=path!("") view=AppShell>
@@ -97,6 +100,18 @@ fn SessionGuard() -> impl IntoView {
         unlocked
     });
     Effect::new(move |_| {
+        let asked = app.session.with(|status| {
+            let open = status
+                .as_ref()
+                .filter(|s| s.state == SessionState::Unlocked)?;
+            open.lock_asked_by.clone()
+        });
+        if let Some(by) = asked {
+            app.toasts.show(lock_asked_text(&by));
+            app.lock_now();
+        }
+    });
+    Effect::new(move |_| {
         let Some(state) = app.session.with(|s| s.as_ref().map(|s| s.state)) else {
             return;
         };
@@ -112,4 +127,13 @@ fn SessionGuard() -> impl IntoView {
             );
         }
     });
+}
+
+/// What the writer reads when another device asked this one to lock.
+fn lock_asked_text(by: &str) -> String {
+    if by.trim().is_empty() {
+        "Another device asked this one to lock: your text was saved".to_owned()
+    } else {
+        format!("{by} asked this device to lock: your text was saved")
+    }
 }

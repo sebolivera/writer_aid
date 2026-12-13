@@ -2,9 +2,9 @@
 
 | ID | Item | Value |
 |---|---|---|
-| WB-01 | Biometric unlock (Android Keystore key behind BiometricPrompt) | Unlock in one touch; then shorter auto-lock |
+| WB-01 | ✓ Biometric unlock (Android Keystore key behind BiometricPrompt; [ADR 0023](../adr/0023-fingerprint-unlock.md)) | Unlock in one touch; then shorter auto-lock |
 | WB-02 | Sealed inbox: captures encrypted to the vault's public key | Capture while locked; a thief gets write-only access |
-| WB-03 | Share-to-app (Android share sheet) + launcher shortcut | Collect quotes and links from any app into the inbox |
+| WB-03 | ✓ Share-to-app (Android share sheet) + launcher shortcut; [ADR 0024](../adr/0024-shared-text-in-memory.md) | Collect quotes and links from any app into the inbox |
 | WB-04 | Darlings jar: cuts > 40 words kept in device-owned monthly logs, 90-day prune | Cut boldly |
 | WB-05 | Paragraph three-way merge for conflicts | Fewer conflict copies |
 | WB-06 | Corkboard of synopsis cards; split/merge scenes at cursor | Structural revision |
@@ -16,7 +16,7 @@
 | WB-12 | Syncthing folder on Android (all-files access, opt-in) | Cloud-free sync |
 | WB-13 | ✓ French typography: « », non-breaking spaces before ; : ! ? | Writing in French some days |
 | WB-14 | ✓ Purging a page also deletes its snapshots (needs a `Store` delete for snapshots) | No leftovers after a purge |
-| WB-20 | Real passphrase change: the old passphrase stops working on every device after sync. Today, after a 24-word recovery, the old one may still open the vault | Shut out someone who knows the old passphrase |
+| WB-20 | Part 1 of 3 ✓: device list and **Lock other devices** ([ADR 0020](../adr/0020-passphrase-change-and-rekey.md)). Real passphrase change: the old passphrase stops working on every device after sync. Today, after a 24-word recovery, the old one may still open the vault | Shut out someone who knows the old passphrase |
 | WB-21 | Dropbox fake server fidelity: case-insensitive paths, empty folder answering 200, cursor reset, paging duplicates, `Retry-After` | Tests catch what the real server does |
 | WB-22 | ✓ `get_metadata` errors such as `restricted_content` can hide another format's header; treat them as unreadable, not absent | Never miss a newer format |
 | WB-23 | Fixture gate run time grows linearly with history: use one `git log --raw -z -m` or cache by tree id | Fast CI as history grows |

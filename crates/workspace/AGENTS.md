@@ -31,11 +31,12 @@ flowchart TD
 | `Workspace::open(loaded, me, device_name, store)` | Unlock: index what the vault held (`Loaded`) |
 | `Workspace::create_new(me, device_name, store, now)` | New vault: starter templates, "My Book" › "Chapter 1" › "Scene 1" |
 | `Workspace::demo(store, now)`, `demo_page_id(key)` | Feature `demo`: `fixtures/demo/demo.json` with stable FNV-1a ids |
-| `Workspace::handle(request, now)` | Answer one call (51 names, see `dispatch.rs`) |
+| `Workspace::handle(request, now)` | Answer one call (56 names, see `dispatch.rs`) |
 | `add_conflict_copy(id, version, now)` | Keeps a version as page `id` after the original, tagged `conflict`; false if `id` was ever used |
 | `is_copy_of`, `take_copies()` | Whether a copy still holds a version; copies made by saves |
 | `bury(id, now)` | Writes the tombstone again for a purged page that came back |
 | `apply_page`, `apply_snapshot`, `apply_device` | Sync already stored a newer file: update memory only (`apply_snapshot` takes a `SnapshotRecord`) |
+| `devices()` → `Devices`: `note_seen`, `lock_due`, `answer_lock` | Before a round: refresh this device's `build`/`seen` (hourly; never creates the file); the request to lock it has not answered; answer it in its own file ([ADR 0020](../../docs/adr/0020-passphrase-change-and-rekey.md)) |
 | `forget_snapshot(id)` | A snapshot file can no longer be read: drop it from memory, write nothing |
 | `purge_leftover_snapshots(now)` | Markers for snapshots of purged pages that arrived later or a failed write left ([ADR 0016](../../docs/adr/0016-snapshot-tombstones.md)) |
 | `relations()` → `Relations` | `apply`, `forget`, `get`, `add_copy` (flagged `conflict`), `flagged` (open copies), `bury`, `sweep` (markers for relationships of purged pages, never for flagged copies; [ADR 0018](../../docs/adr/0018-relationship-records.md)) |
@@ -50,7 +51,8 @@ flowchart TD
 | `workspace.rs` | `Workspace`, `Loaded`; the single inherent `impl` |
 | `dispatch.rs` | Call name → handler; decode args, encode reply |
 | `calls/*.rs` | Handlers, one file per `wa-api` family (`pages/wiki.rs` for the wiki; `backup.rs`: `export.backup`, `import.files`; `backup/marks.rs` their reading marks) |
-| `ctx.rs` | `Ctx`: store first, then memory |
+| `ctx.rs` | `Ctx`: store first, then memory; `update_device` stamps `build` and `seen` |
+| `devices.rs` | `devices.list`, `devices.lock_others`, and the methods above; writes only this device's file |
 | `state.rs`, `state/derived.rs` | Pages, snapshots, devices, index; words, links, titles, kinds |
 | `tree.rs`, `backlinks.rs`, `text.rs` | Ranks and the binder; backlink context and `excerpt`; text helpers |
 | `calls/mentions.rs`, `calls/names.rs` | Appearances and linking mentions; the name harvester (manuscript bodies only, names of live pages known) |

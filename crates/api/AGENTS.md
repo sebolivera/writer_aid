@@ -31,8 +31,11 @@ sequenceDiagram
 | `marks.rs` | `read.pages`, `mark.add/edit/done/delete/page/list`: byte ranges of the body; marks never change it | workspace |
 | `relations.rs` | `relation.list` (one page, both ways), `relation.all` (grouped by page, characters first), `relation.save` (a change carries `base`; changed since → `Invalid`), `relation.remove` | workspace |
 | `progress.rs` | `stats.week`, `stats.words` (words outside the trash, read-only), `bridge.get/set/last_open` | workspace |
+| `devices.rs` | `devices.list` (this device first; `build`, `seen`, how each answered this device's last request), `devices.lock_others` (cooperative; ADR 0020) | workspace |
 | `sync.rs` | `sync.now/connect_folder/dropbox_begin/dropbox_pending/dropbox_finish/dropbox_console/disconnect/unreadable_versions` | app |
-| `settings.rs` | `settings.get/set` | app |
+| `settings.rs` | `settings.get/set` (`quick_lock`: 30 s idle, lock in the background) | app |
+| `share.rs` | `share.take` → `SharedReport` (counts only: filed, held, open the capture screen); Android share sheet, [ADR 0024](../../docs/adr/0024-shared-text-in-memory.md) | app (shell) |
+| `biometric.rs` | `biometric.status/enable/disable/unlock` (Android fingerprint, [ADR 0023](../../docs/adr/0023-fingerprint-unlock.md)); `enable` carries the passphrase; prompts answer a `BiometricOutcome`, never an error for cancel or lockout | app (shell) |
 | `export.rs` | `export.markdown`, `export.backup`, `export.compile` (workspace), `export.to_folder` (app; optional `scope`) | both |
 | `folder.rs` | `folder.pick` (shell: native picker on desktop, reply `None` when cancelled; `Unsupported` on Android), `link.open` (http, https, mailto only) | app |
 | `story.rs` | `calendar.get/set/use` (`set` carries `base`, the calendar it was edited from), `timeline.list`, `timeline.lens` ([ADR 0017](../../docs/adr/0017-story-dates-and-calendar.md)) | workspace |
@@ -43,7 +46,7 @@ sequenceDiagram
 `saving.rs` is the save queue, shared by the UI and the app's tests. **A base moves only when
 that exact value is shown, or a save of that exact value succeeds**; text and base wait together.
 A reply with `Saved.moved_to` (the page was purged elsewhere) moves what waits to that page
-(`finished_with`); `SyncStatus.other_versions` says the place holds another format's vault;
+(`finished_with`); `SessionStatus.lock_asked_by` names a device that asked this one to lock (save, then `vault.lock`); `SyncStatus.other_versions` says the place holds another format's vault;
 `failed_files` names (by vault path) files the last round could not read or write. `app_key` is the
 Dropbox App key the connection uses (public); `is_app_key` is the one check of a key's shape.
 

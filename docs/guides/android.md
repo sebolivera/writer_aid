@@ -71,7 +71,9 @@ certified phones, but installs over `adb` stay allowed ([ADR 0010](../adr/0010-a
 | WebView | Autofill and content capture off, Safe Browsing off (local content only), no Share / Web search / Process text in the selection menu |
 | Insets | The WebView ends at the keyboard's top edge (the page shrinks, nothing hides under the keyboard); `--wa-safe-top`, `--wa-safe-bottom`, `--wa-safe-left`, `--wa-safe-right` and `--wa-keyboard-inset` (0) are set on `<html>` in CSS px. The WebView's `env(safe-area-inset-bottom)` stays 0 above the gesture bar: use the variables |
 | Back | Tauri's app plugin sends system back to the UI. It closes the top dialog, sheet or menu first. While unlocking or joining it goes to the previous step (from the Dropbox code to the App key; the sign-in is kept), and leaves the app only from Welcome or the locked vault. It stays on the 24 recovery words, during a running create, recover or connect, and on an unfinished join. Elsewhere: go back, else leave the app |
-| Lock | The vault locks after 60 s in the background (Rust side) |
+| Lock | The vault locks after 60 s in the background (Rust side); with **Lock sooner**, at once and after 30 s idle |
+| Fingerprint | Settings → Security → *Unlock with fingerprint* (passphrase, then a finger). A Keystore key, StrongBox when present, wraps a device secret ([ADR 0023](../adr/0023-fingerprint-unlock.md)). The emulator: enrol a finger in its Settings, then `adb -e emu finger touch 1` |
+| Share and shortcut | Share text or a link to *Writer Aid*: it becomes a capture; locked, it waits in memory until the unlock ([ADR 0024](../adr/0024-shared-text-in-memory.md)). Long-press the icon → *New capture*. Emulator: `adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT hello dev.writeraid.app` |
 
 ## Privacy shield
 
@@ -91,7 +93,7 @@ The root `build.gradle.kts` sends their build output to `crates/app/gen/android/
 every module for Java 17. Check after a build: `find ~/.cargo/registry/src -path '*android/build' -type d`
 prints nothing. Files under `gen/android` that Tauri regenerates (`generated/`, `tauri.*.gradle*`, jniLibs)
 and all build folders are git-ignored; `MainActivity.kt`, `PrivacyShield.kt`, `InsetBridge.kt`, the
-manifest and `res/xml/data_extraction_rules.xml` are ours and committed.
+manifest, `KeystorePlugin.kt`, `UnlockKey.kt` and `res/xml/data_extraction_rules.xml` are ours and committed.
 
 ## Troubleshooting
 

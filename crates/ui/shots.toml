@@ -4,11 +4,12 @@
 # `?join=code` waits for the Dropbox code. `?join=lost` starts unlocked with Dropbox needing a
 # new sign-in, `?join=paused` with sync stopped at an empty location (`?join=gone`: during a join).
 # `/settings?backup=export|import` opens the plain-text backup dialog.
-# `/settings?section=spelling` scrolls to that section.
 # `/settings?forget` opens "Forget this vault on this device"; `?forget=unsynced` with 3 changes waiting.
 # `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
 # `?sprint=running` shows a writing sprint 312 words in, `?sprint=over` its closing snackbar.
 # `?lens` opens the page with the edit lens on; `/page/demo:fr_essai` is a short French note.
+# `?fingerprint` offers fingerprint unlock (Android), `?fingerprint=on` with it turned on;
+# `?shared` holds two shared texts while locked.
 # `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`, and
 # `04gevj4wy51zrem2mxz5zj5r6v` is chapter 1 (`ch1`). `/read?…&mark` opens the mark dialog.
 
@@ -22,6 +23,8 @@
 
 # `?folded` starts with the Details panel folded, `?panes=wide` with wider list and Details.
 # `/page/demo:s_pane` has a Cut mark, `s_arrival` a Fix mark (reading marks in the editor).
+
+# `/settings?section=spelling` scrolls to that section.
 
 [[shot]]
 name = "home-light-desktop"
@@ -164,30 +167,6 @@ viewport = "desktop"
 [[shot]]
 name = "settings-dark-phone"
 route = "/settings"
-theme = "dark"
-viewport = "phone"
-
-[[shot]]
-name = "spelling-light-desktop"
-route = "/settings?section=spelling"
-theme = "light"
-viewport = "desktop"
-
-[[shot]]
-name = "spelling-light-phone"
-route = "/settings?section=spelling"
-theme = "light"
-viewport = "phone"
-
-[[shot]]
-name = "spelling-dark-desktop"
-route = "/settings?section=spelling"
-theme = "dark"
-viewport = "desktop"
-
-[[shot]]
-name = "spelling-dark-phone"
-route = "/settings?section=spelling"
 theme = "dark"
 viewport = "phone"
 
@@ -1181,6 +1160,84 @@ viewport = "desktop"
 [[shot]]
 name = "marks-editor-dark-phone"
 route = "/page/demo:s_pane"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "fingerprint-settings-light-phone"
+route = "/settings?fingerprint=on"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "shared-held-light-phone"
+route = "/unlock?locked&shared"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "fingerprint-unlock-dark-phone"
+route = "/unlock?locked&fingerprint=on"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "devices-light-desktop"
+route = "/settings?asked"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "devices-dark-desktop"
+route = "/settings?asked"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "devices-light-phone"
+route = "/settings?asked"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "devices-dark-phone"
+route = "/settings?asked"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "lock-others-light-phone"
+route = "/settings?asked=dialog"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "lock-others-dark-desktop"
+route = "/settings?asked=dialog"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "spelling-light-desktop"
+route = "/settings?section=spelling"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "spelling-light-phone"
+route = "/settings?section=spelling"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "spelling-dark-desktop"
+route = "/settings?section=spelling"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "spelling-dark-phone"
+route = "/settings?section=spelling"
 theme = "dark"
 viewport = "phone"
 
