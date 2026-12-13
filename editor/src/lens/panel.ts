@@ -37,7 +37,10 @@ function render(dom: HTMLElement, view: EditorView, lens: LensView, setting: Len
     longest.type = "button";
     longest.className = "cm-wa-lens-longest";
     longest.textContent = `longest: ${summary.longest.words}`;
-    longest.title = "Select the longest sentence";
+    longest.setAttribute(
+      "aria-label",
+      `Select the longest sentence, ${summary.longest.words} words`,
+    );
     longest.addEventListener("click", () => jumpTo(view, lens));
     parts.push(longest);
   }

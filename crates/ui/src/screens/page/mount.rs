@@ -11,9 +11,10 @@ use leptos::prelude::{
 };
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast as _, JsValue};
+use web_sys::HtmlElement;
 
 use super::editor::{self, EditorConfig, EditorRef};
-use super::events::{self, Go};
+use super::events::{self, Go, Page};
 use super::session::PageState;
 use super::{changes, highlights, lastopen, saver};
 use crate::backend::LocalFuture;
@@ -37,14 +38,15 @@ pub fn wire(
     let dictionary = use_dictionary();
     dictionary.refresh(app);
     let moving = Rc::clone(&go);
+    let page = Page {
+        app,
+        state,
+        dictionary,
+        editor,
+    };
     node.on_load(move |el| {
         let config = settings(app, shell, dictionary);
-        let mounted = editor::mount(&el, &config, move |event| {
-            events::handle(app, state, dictionary, &go, event);
-        });
-        if let Some(mounted) = mounted {
-            editor.attach(mounted);
-            state.reveal(editor);
+        if mount_into(&el, &config, &page, go) {
             ready.set(true);
         }
     });
@@ -80,6 +82,33 @@ pub fn wire(
     });
     guard(app, state, editor);
     editor
+}
+
+/// Mounts the editor in `el` and shows the page in it; false when the editor bundle is missing.
+fn mount_into(el: &HtmlElement, config: &EditorConfig, page: &Page, go: Go) -> bool {
+    let on = *page;
+    let Some(mounted) = editor::mount(el, config, move |event| {
+        events::handle(&on, &go, event);
+    }) else {
+        return false;
+    };
+    page.editor.attach(mounted);
+    page.state.reveal(page.editor);
+    if let Some(source) = demo_tip() {
+        page.editor.show_tip(&source);
+    }
+    true
+}
+
+/// The demo's `?tip=spell|mark|lens|link`: opens that card, for screenshots.
+fn demo_tip() -> Option<String> {
+    if !cfg!(feature = "demo") {
+        return None;
+    }
+    let search = crate::start::search();
+    crate::start::pairs(&search)
+        .find(|(key, _)| *key == "tip")
+        .map(|(_, source)| source.to_owned())
 }
 
 /// Shows the word count of each save of the page on screen, and follows a save that went

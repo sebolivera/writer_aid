@@ -7,6 +7,7 @@
 # `/settings?forget` opens "Forget this vault on this device"; `?forget=unsynced` with 3 changes waiting.
 # `?dropbox=builtin` previews a build with the shared Dropbox app (`WA_DROPBOX_APP_KEY`).
 # `?sprint=running` shows a writing sprint 312 words in, `?sprint=over` its closing snackbar.
+# `?tip=spell|mark|lens|link` opens the first card of that kind in the editor.
 # `?lens` opens the page with the edit lens on; `/page/demo:fr_essai` is a short French note.
 # `?fingerprint` offers fingerprint unlock (Android), `?fingerprint=on` with it turned on;
 # `?shared` holds two shared texts while locked.
@@ -1506,5 +1507,77 @@ viewport = "phone"
 [[shot]]
 name = "rekey-security-dark-desktop"
 route = "/settings?rekey=done&section=security"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "tip-spell-light-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?tip=spell"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "tip-spell-light-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?tip=spell"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "tip-spell-dark-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?tip=spell"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "tip-spell-dark-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?tip=spell"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "tip-lens-light-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?lens&tip=lens"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "tip-lens-light-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?lens&tip=lens"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "tip-lens-dark-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?lens&tip=lens"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "tip-lens-dark-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?lens&tip=lens"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "tip-link-light-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?tip=link"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "tip-link-light-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?tip=link"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "tip-link-dark-phone"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?tip=link"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "tip-link-dark-desktop"
+route = "/page/1pj6se48sc43j6kvzvt5g08jrt?tip=link"
 theme = "dark"
 viewport = "desktop"

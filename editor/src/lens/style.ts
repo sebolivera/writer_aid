@@ -10,7 +10,6 @@ import {
   secondary,
   secondaryContainer,
   surface,
-  surfaceHigh,
   tertiary,
   tertiaryContainer,
 } from "../colors";
@@ -51,33 +50,6 @@ const long = {
   },
 };
 
-/* The card that says what a mark is: part of the app, never the system's tooltip. */
-const card = {
-  ".cm-tooltip.cm-wa-lens-tip": {
-    maxWidth: "min(340px, calc(100vw - 32px))",
-    padding: "8px 12px",
-    borderRadius: "12px",
-    border: `1px solid ${outlineVariant}`,
-    backgroundColor: surfaceHigh,
-    color: onSurface,
-    boxShadow: "0 2px 6px rgb(0 0 0 / 0.18), 0 8px 24px rgb(0 0 0 / 0.12)",
-    fontFamily: FONTS.sans,
-    fontSize: "13px",
-    lineHeight: "1.45",
-  },
-  ".cm-wa-lens-tip-item": { margin: "0", display: "flex", flexDirection: "column" },
-  ".cm-wa-lens-tip-item + .cm-wa-lens-tip-item": {
-    marginTop: "6px",
-    paddingTop: "6px",
-    borderTop: `1px solid ${outlineVariant}`,
-  },
-  ".cm-wa-lens-tip-title": { fontWeight: "600", alignSelf: "flex-start" },
-  ".cm-wa-lens-tip-detail": { color: onSurfaceVariant },
-  ".cm-wa-lens-tip-repeat": { ...words[".cm-wa-repeat"] },
-  ".cm-wa-lens-tip-filter": { ...words[".cm-wa-filter"], padding: "0 0.2em" },
-  ".cm-wa-lens-tip-long": { ...long[".cm-wa-long"], padding: "0 0.2em" },
-};
-
 const panel = {
   ".cm-panels-bottom": {
     borderTop: `1px solid ${outlineVariant}`,
@@ -108,4 +80,4 @@ const panel = {
 };
 
 /** Colors and shapes of the edit lens, from the design tokens. */
-export const lensTheme = EditorView.theme({ ...words, ...long, ...card, ...panel });
+export const lensTheme = EditorView.theme({ ...words, ...long, ...panel });

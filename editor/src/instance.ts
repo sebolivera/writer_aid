@@ -7,13 +7,18 @@ import { changeBetween } from "./diff";
 import { baseExtensions, configExtensions } from "./extensions";
 import { parseMarks } from "./markspans";
 import { indexAtByte, utf8Length } from "./offsets";
+import { parsePeek, setPeekEffect } from "./peek";
 import { setMarksEffect } from "./readmarks";
 import { type Emit, setTitlesEffect, titlesField } from "./state";
+import { showFirstTip } from "./tip/hover";
 import { EMPTY_TITLES, parseTitles, type Titles } from "./titles";
 
 const CHANGE_DELAY = 400;
 const CHANGE_MAX_WAIT = 2000;
 const CURSOR_DELAY = 250;
+/** How often, and how many times, `showTip` looks for its card while the text settles. */
+const TIP_RETRY = 200;
+const TIP_TRIES = 25;
 
 function useEditContext(enabled: boolean): void {
   Reflect.set(EditorView, "EDIT_CONTEXT", enabled);
@@ -99,6 +104,25 @@ export class Instance {
   /** Shows reading marks: a JSON array of `{from, to, kind, note}` in UTF-8 bytes of the text. */
   setMarks(json: string): void {
     this.view.dispatch({ effects: setMarksEffect.of(parseMarks(json, this.getDoc())) });
+  }
+
+  /** Redraws a link's peek card with what the app found: `{id, title, kind, …}` or `{id, gone}`. */
+  setPeek(json: string): void {
+    const peek = parsePeek(json);
+    if (peek) {
+      this.view.dispatch({ effects: setPeekEffect.of(peek) });
+    }
+  }
+
+  /** Opens the first card of `source` (spell, mark, lens, link) once one shows: for screenshots. */
+  showTip(source: string, tries = TIP_TRIES): void {
+    const attempt = (): void => {
+      if (!showFirstTip(this.view, source) && tries > 1) {
+        setTimeout(() => this.showTip(source, tries - 1), TIP_RETRY);
+      }
+    };
+    // Placed after the fonts load, so the card is measured at its final width.
+    document.fonts.ready.then(attempt, attempt);
   }
 
   /** Runs a named command; see {@link runCommand}. */

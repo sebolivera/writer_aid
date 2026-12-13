@@ -15,7 +15,7 @@ function guarded(onEvent: Emit): Emit {
   };
 }
 
-/** Creates an editor in `el` and returns its handle. Events: change, cursor, open-link, create-link. */
+/** Creates an editor in `el` and returns its handle. Events: see `AGENTS.md`. */
 function mount(el: HTMLElement, configJson: string, onEvent: Emit): number {
   const handle = nextHandle;
   nextHandle += 1;
@@ -53,6 +53,16 @@ function setMarks(handle: number, marksJson: string): void {
   editors.get(handle)?.setMarks(marksJson);
 }
 
+/** Answers a `peek` event: a JSON `{id, title, kind, trashed, summary, excerpt}` or `{id, gone}`. */
+function setPeek(handle: number, peekJson: string): void {
+  editors.get(handle)?.setPeek(peekJson);
+}
+
+/** Opens the first card of a source (`spell`, `mark`, `lens`, `link`) once it shows. */
+function showTip(handle: number, source: string): void {
+  editors.get(handle)?.showTip(source);
+}
+
 /** Runs a thumb-bar command by name; false when unknown. */
 function exec(handle: number, command: string): boolean {
   return editors.get(handle)?.exec(command) ?? false;
@@ -83,6 +93,8 @@ export const WaEditor = Object.freeze({
   setConfig,
   setTitles,
   setMarks,
+  setPeek,
+  showTip,
   exec,
   focus,
   setCursor,

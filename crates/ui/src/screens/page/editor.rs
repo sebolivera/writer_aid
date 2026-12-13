@@ -29,6 +29,10 @@ extern "C" {
     fn wa_set_titles(handle: u32, titles: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(js_namespace = WaEditor, js_name = setMarks, catch)]
     fn wa_set_marks(handle: u32, marks: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(js_namespace = WaEditor, js_name = setPeek, catch)]
+    fn wa_set_peek(handle: u32, peek: &str) -> Result<(), JsValue>;
+    #[wasm_bindgen(js_namespace = WaEditor, js_name = showTip, catch)]
+    fn wa_show_tip(handle: u32, source: &str) -> Result<(), JsValue>;
     #[wasm_bindgen(js_namespace = WaEditor, js_name = exec, catch)]
     fn wa_exec(handle: u32, command: &str) -> Result<bool, JsValue>;
     #[wasm_bindgen(js_namespace = WaEditor, js_name = focus, catch)]
@@ -54,6 +58,8 @@ pub enum EditorEvent {
     OpenUrl(String),
     /// The writer chose "Add to dictionary" on this word.
     AddWord(String),
+    /// A link's card opened for this page id: answer with [`EditorRef::peek`].
+    Peek(String),
 }
 
 impl EditorEvent {
@@ -66,6 +72,7 @@ impl EditorEvent {
             "create-link" => Some(Self::CreateLink(data)),
             "open-url" => Some(Self::OpenUrl(data)),
             "add-word" => Some(Self::AddWord(data)),
+            "peek" => Some(Self::Peek(data)),
             _ => None,
         }
     }
@@ -162,6 +169,20 @@ impl EditorRef {
         }
     }
 
+    /// Fills a link's card: a JSON `PagePeek`, or `{"id": …, "gone": true}`.
+    pub fn peek(self, json: &str) {
+        if let Some(handle) = self.handle() {
+            let _set: Result<(), JsValue> = wa_set_peek(handle, json);
+        }
+    }
+
+    /// Opens the first card of `source` (`spell`, `mark`, `lens`, `link`), for screenshots.
+    pub fn show_tip(self, source: &str) {
+        if let Some(handle) = self.handle() {
+            let _shown: Result<(), JsValue> = wa_show_tip(handle, source);
+        }
+    }
+
     /// Runs a thumb-bar command such as `undo` or `emDash`.
     pub fn exec(self, command: &str) {
         if let Some(handle) = self.handle() {
@@ -199,38 +220,4 @@ impl Default for EditorRef {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::EditorEvent;
-
-    #[test]
-    fn events_parse() {
-        let parse = |kind: &str, data: &str| EditorEvent::parse(kind, data.to_owned());
-        assert_eq!(
-            parse("change", "Hi"),
-            Some(EditorEvent::Change("Hi".to_owned())),
-            "change"
-        );
-        assert_eq!(
-            parse("cursor", "42"),
-            Some(EditorEvent::Cursor(42)),
-            "cursor"
-        );
-        assert_eq!(parse("cursor", "-1"), None, "negative offset");
-        assert_eq!(
-            parse("open-link", "abc"),
-            Some(EditorEvent::OpenLink("abc".to_owned())),
-            "open"
-        );
-        assert_eq!(
-            parse("open-url", "https://example.org"),
-            Some(EditorEvent::OpenUrl("https://example.org".to_owned())),
-            "web link"
-        );
-        assert_eq!(
-            parse("add-word", "Iris"),
-            Some(EditorEvent::AddWord("Iris".to_owned())),
-            "dictionary"
-        );
-        assert_eq!(parse("blink", ""), None, "unknown");
-    }
-}
+mod tests;

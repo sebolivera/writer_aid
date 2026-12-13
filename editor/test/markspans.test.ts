@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_CONFIG, parseConfig } from "../src/config";
-import { markTitle, parseMarks } from "../src/markspans";
+import { parseMarks } from "../src/markspans";
 
 test("byte offsets become UTF-16 spans in text order", () => {
   const doc = "Café 🙂 noir. Plain end.";
@@ -33,11 +33,6 @@ test("bad entries are left out", () => {
   assert.deepEqual(parseMarks(json, doc), [{ from: 0, to: 5, kind: "good", note: "" }]);
   assert.deepEqual(parseMarks("not json", doc), []);
   assert.deepEqual(parseMarks("{}", doc), []);
-});
-
-test("titles name the kind, then the note", () => {
-  assert.equal(markTitle({ from: 0, to: 1, kind: "check", note: "" }), "Check fact");
-  assert.equal(markTitle({ from: 0, to: 1, kind: "cut", note: "slow" }), "Cut: slow");
 });
 
 test("marks show by default and can be hidden", () => {

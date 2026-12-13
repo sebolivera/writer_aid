@@ -98,7 +98,7 @@ pub(crate) fn shown(state: &State, [before, found, after]: [&str; 3], keep: usiz
 }
 
 /// What a link shows in the editor: its label, else the target's title.
-fn visible(state: &State, link: &Link) -> String {
+pub(crate) fn visible(state: &State, link: &Link) -> String {
     match (&link.label, &link.target) {
         (Some(label), _) => label.clone(),
         (None, LinkTarget::Page(id)) => state

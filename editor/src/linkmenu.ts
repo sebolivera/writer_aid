@@ -1,7 +1,8 @@
 import { EditorView, ViewPlugin } from "@codemirror/view";
 import { type LinkTarget, linkAt, openable } from "./linkat";
 import { closeMenu, type MenuItem, showMenu } from "./menu";
-import { acceptWord, type Misspelling, misspellingAt } from "./spell/plugin";
+import { type Misspelling, misspellingAt } from "./spell/plugin";
+import { spellActions } from "./spell/tip";
 import { emitFacet, titlesField } from "./state";
 
 function copy(text: string): void {
@@ -26,26 +27,11 @@ function linkActions(view: EditorView, link: LinkTarget): MenuItem[] {
   return list;
 }
 
-function spellActions(view: EditorView, word: Misspelling): MenuItem[] {
-  const replace = (text: string): void => {
-    view.dispatch({
-      changes: { from: word.from, to: word.to, insert: text },
-      selection: { anchor: word.from + text.length },
-      userEvent: "input.spelling",
-    });
-    view.focus();
-  };
-  const list: MenuItem[] = word.suggestions.map((text) => [text, () => replace(text)]);
-  if (list.length === 0) {
-    list.push(["No suggestions", () => undefined]);
+function spellItems(view: EditorView, word: Misspelling): MenuItem[] {
+  const list: MenuItem[] = spellActions(view, word).map((action) => [action.label, action.run]);
+  if (word.suggestions.length === 0) {
+    list.unshift(["No suggestions", () => undefined]);
   }
-  list.push([
-    "Add to dictionary",
-    () => {
-      acceptWord(view, word.text);
-      view.state.facet(emitFacet)("add-word", word.text);
-    },
-  ]);
   return list;
 }
 
@@ -74,7 +60,7 @@ export const linkMenu = [
       if (link) {
         showMenu(view, linkActions(view, link), event.clientX, event.clientY);
       } else if (word) {
-        const items = spellActions(view, word);
+        const items = spellItems(view, word);
         showMenu(view, items, event.clientX, event.clientY, items.length - 1);
       }
       return true;

@@ -15,6 +15,8 @@ loads it with a classic `<script>` before the wasm calls it. No logging anywhere
 | `setConfig(h, partialJson)` | Merges settings; invalid values are ignored |
 | `setTitles(h, titlesJson)` | `[{id, title, kind, aliases}]`; order = suggestion order for an empty `[[` |
 | `setMarks(h, marksJson)` | Reading marks `[{from, to, kind, note}]`, UTF-8 byte offsets of the current text |
+| `setPeek(h, peekJson)` | Answers `peek`: `{id, title, kind, trashed, summary, excerpt}` (`PagePeek`) or `{id, gone: true}` |
+| `showTip(h, source)` | Opens the first card of `spell`, `mark`, `lens` or `link` once one shows (demo screenshots) |
 | `exec(h, name) → bool` | `undo redo emDash quotes italic bold tk link heading sceneBreak` |
 | `focus(h)` | Focuses the text (opens the phone keyboard) |
 | `setCursor(h, offset)` | Cursor to a UTF-8 byte offset, centered |
@@ -38,6 +40,7 @@ fallback) and rebuilds the view.
 | `create-link` | title | writer picked `Create “…”`; `[[Title]]` is already inserted |
 | `open-url` | web or mail address | "Open link" in the link menu (right-click or long press on a link; also Copy link) |
 | `add-word` | the word as written | "Add to dictionary" on a misspelled word; already accepted in this editor |
+| `peek` | page id | a link's card opened; answer with `setPeek` (kept in memory, last 20) |
 
 Before switching pages, save `getDoc(h)`, then call `setDoc`: a pending `change` is dropped,
 never sent for the wrong page. Thumb-bar buttons should `preventDefault()` on `pointerdown`
@@ -76,10 +79,9 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
 - Edit lens (`src/lens/`, `lens: true`), decorations only: content words repeated within 40
   words (light stem, no stop/filter words, no mid-sentence capitals) get a dotted underline;
   the chain under the pointer or cursor is filled. Filter words/phrases: dashed underline on
-  a tint. Sentences over 30 words: a faint tint. Pointing at a mark (or tapping it) opens a
-  card at once (`lens/tip.ts`, a CodeMirror tooltip, never a `title`) saying what it is, in
-  the page's language (`lens/explain.ts`): "Repeated word: “glass” also appears 6 words
-  earlier.", "Filter word: …", "Long sentence: 48 words."; typing, keys or Escape close it.
+  a tint. Sentences over 30 words: a faint tint. Its card (`lens/tip.ts`) says what a mark
+  is, in the page's language (`lens/explain.ts`): "Repeated word: “glass” also appears 6
+  words earlier.", "Filter word: …", "Long sentence: 48 words."
   A bottom panel: language, legend, average, "longest" selects it. Reads
   the viewport ± 3000 characters 250 ms after typing or scrolling. Word lists:
   `lens/en.json`, `lens/fr.json` (`stop`, `filter`; phrases allowed). `auto` guesses from
@@ -96,13 +98,28 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
   dictionaries (`en` = `en_US` + `en_GB`, `fr`) fetched from `dictionaries` on first use and
   checked by our own Hunspell subset; wavy underline on the viewport ± 2000 characters, 300 ms
   after typing, not on the word being typed. Skips `[[links]]`, code, URLs, HTML, words with
-  digits, single letters and `TK`. Right-click or long press: up to six suggestions, then
-  "Add to dictionary" (`menu.ts` draws the menu for links and words). While on, the
+  digits, single letters and `TK`. Its card (`spell/tip.ts`): "Not in the English
+  dictionary" (or French, or both), up to three suggestions to click, "Add to dictionary".
+  Right-click or long press: every suggestion, then "Add to dictionary" (`menu.ts` draws the
+  menu for links and words). While on, the
   WebView's `spellcheck` is off; with `spelling: "off"` it is on, as before.
 - Reading marks (`readmarks.ts`, parsing in `markspans.ts`): read-only mark decorations that
   map through edits (a mark whose text is deleted goes); `setDoc` drops them. Kept while
   `marks` is off. Per kind a line, never the lens's dotted or dashed ones: Fix wavy, Cut
-  line-through, Check double, Idea overline, Good solid; tooltip "Kind: note".
+  line-through, Check double, Idea overline, Good solid; the card shows the kind and the note.
+- Cards (`src/tip/`): **one at a time, never a native `title`** (none anywhere in the editor).
+  Sources register with `tipSources`; the highest priority wins: spelling 40 > reading marks
+  30 > lens 20 > links 10 (`linktip.ts`). A card opens at once on the pointer (only over a
+  source's decorated element), on a click or tap, or when the keys put the cursor in the
+  range; it stays 300 ms after the pointer leaves, so the pointer can reach its buttons.
+  Escape (wherever the focus is), typing or right-click close it. A card is a CodeMirror
+  tooltip drawn by `tip/card.ts`: a small heading in the ink of what it explains, an
+  optional title, body text, chip and text buttons; tokens only (`tip/style.ts`). Cards
+  live in `document.body` (set at mount: the bundle loads in the head) and stay in the text
+  on screen (`tip/space.ts`): the editor cut by every clipping ancestor, so under the page's
+  sticky bar, and by the window; no room above flips a card below.
+- Link cards: title, kind, then synopsis or first lines from `peek`; "Open". A trashed page
+  says "In the trash", an unknown id "Page not found", an unmatched `[[Title]]` "No such page".
 - Colors come only from `--md-sys-color-*` and the status/mark inks `--wa-color-*`
   (`colors.ts`), fonts from `--wa-font-*` (fallback: CSS system colors).
 

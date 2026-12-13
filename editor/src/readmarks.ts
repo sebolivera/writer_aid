@@ -1,7 +1,8 @@
 import { StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 import { MARK_INKS } from "./colors";
-import { MARK_KINDS, type MarkKind, type MarkSpan, markTitle } from "./markspans";
+import { MARK_KINDS, MARK_NAMES, type MarkKind, type MarkSpan } from "./markspans";
+import { type TipSource, tipSources } from "./tip/state";
 
 /** Replaces the reading marks shown on the text. */
 export const setMarksEffect = StateEffect.define<readonly MarkSpan[]>();
@@ -9,10 +10,10 @@ export const setMarksEffect = StateEffect.define<readonly MarkSpan[]>();
 function decorate(spans: readonly MarkSpan[]): DecorationSet {
   return Decoration.set(
     spans.map((span) =>
-      Decoration.mark({
-        class: `cm-wa-mark cm-wa-mark-${span.kind}`,
-        attributes: { title: markTitle(span) },
-      }).range(span.from, span.to),
+      Decoration.mark({ class: `cm-wa-mark cm-wa-mark-${span.kind}`, span }).range(
+        span.from,
+        span.to,
+      ),
     ),
     true,
   );
@@ -70,9 +71,45 @@ const markTheme = EditorView.baseTheme({
   ...kinds,
 });
 
+/** The card of a reading mark: its kind in its ink, and the reader's note. */
+const markTips: TipSource = {
+  name: "mark",
+  priority: 30,
+  selector: ".cm-wa-mark",
+  at(view, pos) {
+    const found: MarkSpan[] = [];
+    view.state.field(readMarksField).between(pos, pos, (from, to, value) => {
+      const span: unknown = value.spec.span;
+      if (found.length === 0 && from <= pos && pos <= to && span && typeof span === "object") {
+        found.push({ ...(span as MarkSpan), from, to });
+      }
+    });
+    const span = found[0];
+    if (!span) {
+      return null;
+    }
+    return {
+      from: span.from,
+      to: span.to,
+      key: `mark:${span.from}:${span.kind}:${span.note}`,
+      render: () => ({
+        sections: [
+          {
+            ink: MARK_INKS[span.kind],
+            heading: MARK_NAMES[span.kind],
+            body: [span.note.trim() || "No note."],
+          },
+        ],
+        actions: [],
+      }),
+    };
+  },
+};
+
 /** Shows the reading marks; part of the config while `marks` is on. */
 export const showReadMarks = [
   readMarksField,
   EditorView.decorations.from(readMarksField),
   markTheme,
+  tipSources.of(markTips),
 ];
