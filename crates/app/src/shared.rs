@@ -21,16 +21,21 @@ pub(crate) struct Shared {
     held: Vec<Zeroizing<String>>,
     /// Captures filed since the last report.
     filed: u32,
+    /// Texts dropped since the last report, here or in the plugin, as too many waited.
+    dropped: u32,
 }
 
-/// `share.take`: adds `texts` (from the share plugin), files what it can, and reports.
+/// `share.take`: adds `texts` (from the share plugin, which already dropped `dropped`),
+/// files what it can, and reports.
 pub(crate) fn receive(
     manager: &SessionManager,
     texts: Vec<String>,
     open_capture: bool,
+    dropped: u32,
 ) -> SharedReport {
     let now = manager.clock.now();
     let mut inner = manager.lock();
+    inner.shared.dropped = inner.shared.dropped.saturating_add(dropped);
     for text in texts {
         hold(&mut inner.shared, text);
     }
@@ -39,6 +44,7 @@ pub(crate) fn receive(
     let report = SharedReport {
         filed: core::mem::take(&mut shared.filed),
         held: u32::try_from(shared.held.len()).unwrap_or(u32::MAX),
+        dropped: core::mem::take(&mut shared.dropped),
         open_capture,
     };
     drop(inner);
@@ -66,8 +72,8 @@ pub(crate) fn file_held(inner: &mut Inner, now: Timestamp) {
         .and_then(|request| unlocked.workspace.handle(&request, now));
         match filed {
             Ok(_id) => inner.shared.filed = inner.shared.filed.saturating_add(1),
-            Err(err) => {
-                log::warn!("a shared text could not be filed: {err}");
+            Err(_err) => {
+                log::warn!("a shared text could not be filed; it stays in memory");
                 kept.push(text);
             },
         }
@@ -88,6 +94,7 @@ fn hold(shared: &mut Shared, text: String) {
     let cut: String = trimmed.chars().take(MAX_CHARS).collect();
     if shared.held.len() >= MAX_HELD {
         shared.held.remove(0);
+        shared.dropped = shared.dropped.saturating_add(1);
     }
     shared.held.push(Zeroizing::new(cut));
 }

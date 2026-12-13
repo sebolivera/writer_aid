@@ -79,6 +79,12 @@ fn tell(app: AppState, report: SharedReport) {
         app.toasts
             .show(format!("{} shared texts added to the Inbox.", report.filed));
     }
+    if report.dropped > 0 {
+        app.toasts.show(format!(
+            "{} older shared texts were dropped: at most 50 wait for an unlock.",
+            report.dropped
+        ));
+    }
     if report.filed > 0 {
         app.refresh_inbox();
     }

@@ -13,7 +13,9 @@ use std::sync::Arc;
 use serde_json::Value;
 use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Emitter as _, Manager as _, RunEvent, Wry};
-use wa_api::{ApiError, Call as _, DropboxBegin, ForgetVault, PickFolder, Request, TakeShared};
+use wa_api::{
+    ApiError, Call as _, DropboxBegin, ForgetVault, PickFolder, RecoverVault, Request, TakeShared,
+};
 
 use crate::fence::Fence;
 use crate::paths::Paths;
@@ -146,7 +148,7 @@ fn answer(app: &AppHandle, request: Request) -> Result<Value, ApiError> {
     }
     let (begin, forget) = (
         request.name == DropboxBegin::NAME,
-        request.name == ForgetVault::NAME,
+        request.name == ForgetVault::NAME || request.name == RecoverVault::NAME,
     );
     let reply = manager.handle(request)?;
     if begin {

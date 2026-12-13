@@ -22,8 +22,8 @@ pub(super) fn answer(
     request: &Request,
 ) -> Result<Value, ApiError> {
     reply(request, |TakeShared| {
-        let (texts, open_capture) = take(app);
-        Ok(shared::receive(manager, texts, open_capture))
+        let (texts, open_capture, dropped) = take(app);
+        Ok(shared::receive(manager, texts, open_capture, dropped))
     })
 }
 
@@ -37,8 +37,8 @@ mod desktop {
     }
 
     /// Nothing is ever shared.
-    pub(in crate::shell) const fn take(_app: &AppHandle) -> (Vec<String>, bool) {
-        (Vec::new(), false)
+    pub(in crate::shell) const fn take(_app: &AppHandle) -> (Vec<String>, bool, u32) {
+        (Vec::new(), false, 0)
     }
 }
 
@@ -56,6 +56,8 @@ mod android {
     struct Taken {
         texts: Vec<String>,
         open_capture: bool,
+        #[serde(default)]
+        dropped: u32,
     }
 
     /// Registers `SharePlugin.kt` as the plugin `share`.
@@ -73,15 +75,15 @@ mod android {
     }
 
     /// Everything shared since the last call, and whether the shortcut was used.
-    pub(in crate::shell) fn take(app: &AppHandle) -> (Vec<String>, bool) {
+    pub(in crate::shell) fn take(app: &AppHandle) -> (Vec<String>, bool, u32) {
         let Some(share) = app.try_state::<Share>() else {
-            return (Vec::new(), false);
+            return (Vec::new(), false, 0);
         };
         match share.0.run_mobile_plugin::<Taken>("take", ()) {
-            Ok(taken) => (taken.texts, taken.open_capture),
+            Ok(taken) => (taken.texts, taken.open_capture, taken.dropped),
             Err(_err) => {
                 log::warn!("shared text could not be taken");
-                (Vec::new(), false)
+                (Vec::new(), false, 0)
             },
         }
     }

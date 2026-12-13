@@ -22,9 +22,12 @@ internal object SharedText {
   const val NEW_CAPTURE = "dev.writeraid.app.NEW_CAPTURE"
   /** Longest text kept, in UTF-16 units; the rest is cut. */
   private const val MAX_LEN = 100_000
+  /** Most texts kept until Rust takes them (as many as Rust holds); older ones give way. */
+  private const val MAX_COUNT = 50
 
   private val texts = mutableListOf<String>()
   private var openCapture = false
+  private var dropped = 0
 
   /** Keeps what `intent` carries; true if it was a share or the shortcut. */
   @Synchronized
@@ -33,20 +36,29 @@ internal object SharedText {
       return false
     }
     when (intent.action) {
-      Intent.ACTION_SEND -> compose(intent)?.let { texts.add(it) }
+      Intent.ACTION_SEND -> compose(intent)?.let { keep(it) }
       NEW_CAPTURE -> openCapture = true
       else -> return false
     }
     return true
   }
 
-  /** Everything waiting, emptied. */
+  /** Everything waiting, emptied: the texts, the shortcut, and how many texts gave way. */
   @Synchronized
-  fun take(): Pair<List<String>, Boolean> {
-    val taken = texts.toList() to openCapture
+  fun take(): Triple<List<String>, Boolean, Int> {
+    val taken = Triple(texts.toList(), openCapture, dropped)
     texts.clear()
     openCapture = false
+    dropped = 0
     return taken
+  }
+
+  private fun keep(text: String) {
+    if (texts.size >= MAX_COUNT) {
+      texts.removeAt(0)
+      dropped += 1
+    }
+    texts.add(text)
   }
 
   /** The subject (a page title, say) on its own line above the text, unless the text has it. */
@@ -65,15 +77,15 @@ internal object SharedText {
   }
 }
 
-/** `take` for Rust only (no capability grants it to the WebView): `{texts, open_capture}`. */
+/** `take` for Rust only (no capability grants it to the WebView): `{texts, open_capture, dropped}`. */
 @TauriPlugin
 class SharePlugin(activity: Activity) : Plugin(activity) {
   /** Hands over and forgets what other apps shared. */
   @Command
   fun take(invoke: Invoke) {
-    val (texts, openCapture) = SharedText.take()
+    val (texts, openCapture, dropped) = SharedText.take()
     val list = JSArray()
     texts.forEach { list.put(it) }
-    invoke.resolve(JSObject().put("texts", list).put("open_capture", openCapture))
+    invoke.resolve(JSObject().put("texts", list).put("open_capture", openCapture).put("dropped", dropped))
   }
 }

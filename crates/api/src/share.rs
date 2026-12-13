@@ -19,6 +19,9 @@ pub struct SharedReport {
     pub filed: u32,
     /// Texts waiting for an unlock, in memory only: lost if the app is closed first.
     pub held: u32,
+    /// Oldest texts dropped because too many waited (more than 50). Missing before 0.5: none.
+    #[serde(default)]
+    pub dropped: u32,
     /// The "New capture" shortcut was used: open the capture screen.
     pub open_capture: bool,
 }
