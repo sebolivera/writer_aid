@@ -39,7 +39,8 @@ flowchart LR
 
 ## Invariants
 
-- **A missing file is never a deletion** (ADR 0012): it is restored. `Remote::delete` is only
+- **A missing file is never a deletion** (ADR 0012): it is restored. Apart from the app's
+  "Remove the old folder" after a re-key (ADR 0020), `Remote::delete` is only
   called for sync-tool conflict files, after their content is stored. Never add another caller.
 - **Only this format's folder of a place** (`Versioned::scoped`: `Scope::V2` is `v2/`,
   `Scope::V3(id)` is `v3/vault.json` and `v3/<id>/`) is listed, read or written; the
