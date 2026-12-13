@@ -29,8 +29,8 @@ has `extra`, and `tests/round_trip.rs` covers every type.
 | `relation.rs` | `Relation` (two pages, a label each way, note, reserved `start`/`end` story days), `RelationRecord` (`state` live or gone), `RelationTombstone`, `RELATION_PAIRS` ([ADR 0018](../../docs/adr/0018-relationship-records.md)) |
 | `snapshot.rs` | `Snapshot`; `SnapshotRecord` (live without `state`, or `"state": "gone"`), `SnapshotTombstone` ([ADR 0016](../../docs/adr/0016-snapshot-tombstones.md)) |
 | `starter.rs` | `starter_templates`: the nine built-in template pages (tests in `starter/tests.rs`) |
-| `export.rs`, `export/` | `export_markdown`, `export_backup` (`tree` scopes, `paths`, `front`, `snapshots`, `manifest`, `data`, `yaml`) and `compile_manuscript` |
-| `import.rs`, `import/` | `read_backup` (`front` parser, `read`; the manifest's format number on its own) and `rebind` (`links`: names back to id links, new ids; `cycles`: parent cycles cut) |
+| `export.rs`, `export/` | `export_markdown`, `export_backup` / `export_backup_marked` (`tree` scopes, `paths`, `front`, `snapshots`, `manifest`, `data`, `yaml`, `marks`: `writer-aid-marks.json`) and `compile_manuscript` |
+| `import.rs`, `import/` | `read_backup` (`front` parser, `read`; the manifest's format number on its own; the marks file) and `rebind` (`links`: names back to id links, new ids; `cycles`: parent cycles cut), `rebind_marks` |
 | `calendar.rs`, `story_date.rs` | `StoryCalendar` (day number ↔ `CalendarDate`, names, ages; tests in `calendar/tests.rs`), `StoryDate`/`StoryMoment`, `minutes` ([ADR 0017](../../docs/adr/0017-story-dates-and-calendar.md)) |
 | `time/iso.rs` | `Timestamp::to_iso` / `parse_iso` (UTC, years 0–9999) |
 

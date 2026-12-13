@@ -11,6 +11,7 @@ pub mod changes;
 pub mod details;
 pub mod editor;
 pub mod events;
+pub mod highlights;
 pub mod lastopen;
 pub mod menu;
 pub mod mount;

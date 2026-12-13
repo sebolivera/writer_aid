@@ -48,6 +48,11 @@ function setTitles(handle: number, titlesJson: string): void {
   editors.get(handle)?.setTitles(titlesJson);
 }
 
+/** Highlights reading marks: a JSON array of `{from, to, kind, note}`, UTF-8 byte offsets. */
+function setMarks(handle: number, marksJson: string): void {
+  editors.get(handle)?.setMarks(marksJson);
+}
+
 /** Runs a thumb-bar command by name; false when unknown. */
 function exec(handle: number, command: string): boolean {
   return editors.get(handle)?.exec(command) ?? false;
@@ -77,6 +82,7 @@ export const WaEditor = Object.freeze({
   getDoc,
   setConfig,
   setTitles,
+  setMarks,
   exec,
   focus,
   setCursor,

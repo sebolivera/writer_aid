@@ -14,14 +14,15 @@ loads it with a classic `<script>` before the wasm calls it. No logging anywhere
 | `getDoc(h) → string` | Full text (`""` for an unknown handle) |
 | `setConfig(h, partialJson)` | Merges settings; invalid values are ignored |
 | `setTitles(h, titlesJson)` | `[{id, title, kind, aliases}]`; order = suggestion order for an empty `[[` |
+| `setMarks(h, marksJson)` | Reading marks `[{from, to, kind, note}]`, UTF-8 byte offsets of the current text |
 | `exec(h, name) → bool` | `undo redo emDash quotes italic bold tk link heading sceneBreak` |
 | `focus(h)` | Focuses the text (opens the phone keyboard) |
 | `setCursor(h, offset)` | Cursor to a UTF-8 byte offset, centered |
 | `destroy(h)` | Removes the editor; pending events are dropped |
 
 Config: `{theme: "light"|"dark", font: "serif"|"sans"|"mono", fontSize: 10–48 px, focusMode,
-typewriter, typography: "en"|"fr"|"none", lens, lensLanguage: "auto"|"en"|"fr", placeholder,
-editContext}`; defaults light, serif, 19, off, off, en, off, auto, "", true. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
+typewriter, typography: "en"|"fr"|"none", lens, lensLanguage: "auto"|"en"|"fr", marks, placeholder,
+editContext}`; defaults light, serif, 19, off, off, en, off, auto, on, "", true. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
 fallback) and rebuilds the view.
 
 ## Events: `onEvent(type, data)`
@@ -79,7 +80,12 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
 - Focus mode treats each line as a paragraph. `TK` and `%%comments%%` match `wa-domain` markers.
 - Markdown is GFM without setext headings (`language.ts`): `---` under a line is a rule.
   Rules (`---`, `***`, `___`) are drawn as a line (`hr.ts`); the text shows with the cursor on it.
-- Colors come only from `--md-sys-color-*`, fonts from `--wa-font-*` (fallback: CSS system colors).
+- Reading marks (`readmarks.ts`, parsing in `markspans.ts`): read-only mark decorations that
+  map through edits (a mark whose text is deleted goes); `setDoc` drops them. Kept while
+  `marks` is off. Per kind a line, never the lens's dotted or dashed ones: Fix wavy, Cut
+  line-through, Check double, Idea overline, Good solid; tooltip "Kind: note".
+- Colors come only from `--md-sys-color-*` and the status/mark inks `--wa-color-*`
+  (`colors.ts`), fonts from `--wa-font-*` (fallback: CSS system colors).
 
 ## Commands
 

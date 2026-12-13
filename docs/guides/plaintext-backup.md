@@ -26,6 +26,7 @@ over a whole backup, nor the other way round: "this folder holds a different bac
 ```text
 backup/
 ├── writer-aid-export.json            manifest: "writer-aid-export": 1, version, date, scope, counts
+├── writer-aid-marks.json             reading marks of the exported pages (only when there are any)
 ├── .writer-aid-export                files the app wrote (so a new export may replace them)
 ├── Manuscript/
 │   └── 01 The Salt Road/
@@ -62,6 +63,11 @@ has no `kind`, which is how it is told from a page. A sheet field whose key the 
 (`title`, `id`, `snapshot-of`, … or anything starting `field-`) is shown as `field-<key>`.
 A story date and the story calendar travel in that line's `meta`, where 0.3.0 kept unknown
 keys, under `story_date` and `calendar` ([ADR 0017](../adr/0017-story-dates-and-calendar.md)).
+
+Reading marks (0.5 and later) sit in `writer-aid-marks.json`: `{"marks": [...]}`, each with
+its old `id` and `page`, `kind`, `note`, `anchor` (`quote`, `prefix`, `suffix`, `offset`),
+`created`, `updated`, `done` (ISO 8601 UTC) and `conflict`. Import gives them new ids on the
+new pages and drops those of pages left out; a mark it cannot read is named once.
 
 **Editing a backup by hand:** edit title, tags, aliases, synopsis, status and body freely
 (a byte order mark, CRLF lines and one-line lists like `tags: [a, "b, c"]` are fine). Sheet

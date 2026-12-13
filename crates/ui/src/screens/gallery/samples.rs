@@ -12,6 +12,7 @@ use crate::components::{
     FabStyle, IconButton, IconButtonStyle, ListItem, Segmented, StatusDot, Switch, TextField,
     status_name,
 };
+use crate::layout::fold::FoldButton;
 use crate::state::use_app;
 
 /// A titled group of samples.
@@ -148,7 +149,7 @@ pub fn Overlays() -> impl IntoView {
 #[component]
 pub fn Inspector() -> impl IntoView {
     view! {
-        <header class="wa-topbar"><h2 class="wa-topbar__title">"Inspector"</h2></header>
+        <header class="wa-topbar"><h2 class="wa-topbar__title">"Inspector"</h2><FoldButton /></header>
         <div class="wa-pane__body wa-gallery__inspector">
             <p>"Screens fill this pane with use_inspector."</p>
         </div>

@@ -12,6 +12,8 @@ export interface Config {
   /** Edit lens: repeated words, filter words and sentence lengths. */
   lens: boolean;
   lensLanguage: LensLanguage;
+  /** Reading marks highlighted on the text. */
+  marks: boolean;
   placeholder: string;
   editContext: boolean;
 }
@@ -26,6 +28,7 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
   typography: "en",
   lens: false,
   lensLanguage: "auto",
+  marks: true,
   placeholder: "",
   editContext: true,
 };
@@ -45,6 +48,7 @@ export function parseConfig(json: string, base: Readonly<Config>): Config {
     typography: oneOf(field(raw, "typography"), ["en", "fr", "none"], base.typography),
     lens: flag(field(raw, "lens"), base.lens),
     lensLanguage: oneOf(field(raw, "lensLanguage"), ["auto", "en", "fr"], base.lensLanguage),
+    marks: flag(field(raw, "marks"), base.marks),
     placeholder: text(field(raw, "placeholder"), base.placeholder),
     editContext: flag(field(raw, "editContext"), base.editContext),
   };

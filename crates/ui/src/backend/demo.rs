@@ -87,6 +87,18 @@ pub fn preview_app_key() -> Option<&'static str> {
     builtin.then_some("writeraiddemo")
 }
 
+/// Settings of the demo device: `?folded` folds the Details panel, `?panes=wide` widens
+/// the page list and the Details panel.
+fn demo_settings() -> Settings {
+    let mut settings = Settings::default();
+    settings.layout.details_folded = flag("folded");
+    if crate::start::pairs(&crate::start::search()).any(|pair| pair == ("panes", "wide")) {
+        settings.layout.list_width = 400;
+        settings.layout.details_width = 420;
+    }
+    settings
+}
+
 impl Demo {
     fn new(now: Timestamp) -> Self {
         let session = start_session();
@@ -111,7 +123,7 @@ impl Demo {
             pending: (preview.as_deref() == Some("code")).then(|| device::sign_in("preview")),
             empty_remote: preview.as_deref() == Some("empty"),
             session,
-            settings: Settings::default(),
+            settings: demo_settings(),
         }
     }
 

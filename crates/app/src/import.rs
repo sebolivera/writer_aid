@@ -7,7 +7,7 @@
 use std::fs;
 use std::path::Path;
 
-use wa_domain::{MANIFEST_FILE, SkippedFile};
+use wa_domain::{MANIFEST_FILE, MARKS_FILE, SkippedFile};
 
 use crate::error::AppError;
 
@@ -70,6 +70,7 @@ fn read_within(root: &Path, max_total: u64) -> Result<Folder, AppError> {
 /// Whether an import reads this file.
 fn wanted(relative: &str) -> bool {
     relative == MANIFEST_FILE
+        || relative == MARKS_FILE
         || Path::new(relative)
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))

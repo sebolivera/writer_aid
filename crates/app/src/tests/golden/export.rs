@@ -6,8 +6,11 @@
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
-use wa_api::{AllTitles, Binder, ExportToFolder, GetPage, ImportFromFolder, TakeSnapshot};
-use wa_domain::{ExportManifest, ExportScope, LinkTarget, MANIFEST_FILE, find_links};
+use wa_api::{
+    AddMark, AllTitles, Binder, ExportToFolder, GetPage, ImportFromFolder, SetMarkDone,
+    TakeSnapshot,
+};
+use wa_domain::{ExportManifest, ExportScope, LinkTarget, MANIFEST_FILE, MarkKind, find_links};
 use wa_vault::fsx;
 
 use super::{fixtures, hashes, manifest, root};
@@ -47,6 +50,11 @@ fn every_export_fixture_imports_whole_into_a_new_vault() {
             report.snapshots, written.snapshots,
             "{name}: every snapshot"
         );
+        assert_eq!(
+            report.marks,
+            written.marks.unwrap_or(0),
+            "{name}: every mark"
+        );
         let after = device.ask(&AllTitles).unwrap().len();
         assert_eq!(
             after - before,
@@ -64,6 +72,36 @@ fn every_export_fixture_imports_whole_into_a_new_vault() {
         );
         device.ask(&Binder).unwrap();
         assert_links_resolve(&device, &name);
+    }
+}
+
+/// Marks the first words of the first two pages with text: an open Fix, a done Cut.
+fn add_marks(device: &Device) {
+    let titles = device.ask(&AllTitles).unwrap();
+    let bodies = titles.iter().filter_map(|title| {
+        let page = device.ask(&GetPage { id: title.id }).unwrap().page;
+        let end = page.body.char_indices().nth(12)?.0;
+        Some((page.id, u32::try_from(end).ok()?))
+    });
+    let picked: Vec<_> = bodies.take(2).collect();
+    assert_eq!(picked.len(), 2, "two pages with text");
+    for (number, (page, end)) in picked.into_iter().enumerate() {
+        let (kind, note) = if number == 0 {
+            (MarkKind::Fix, "Tighter.")
+        } else {
+            (MarkKind::Cut, "")
+        };
+        let call = AddMark {
+            page,
+            from: 0,
+            to: end,
+            kind,
+            note: note.to_owned(),
+        };
+        let id = device.ask(&call).unwrap();
+        if kind == MarkKind::Cut {
+            device.ask(&SetMarkDone { id, done: true }).unwrap();
+        }
     }
 }
 
@@ -114,6 +152,7 @@ fn add() {
         };
         device.ask(&call).unwrap();
     }
+    add_marks(&device);
     let path = folder.to_str().unwrap().to_owned();
     device
         .ask(&ExportToFolder {
