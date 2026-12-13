@@ -28,6 +28,7 @@ use crate::screens::timeline::calendar::CalendarScreen;
 use crate::screens::unlock::Unlock;
 use crate::screens::wiki::WikiScreen;
 use crate::screens::wiki::names::{self, NameHarvest};
+use crate::shared::SharedText;
 use crate::state::{AppState, BackHook, Linking, Sprints, use_app};
 use crate::{platform, start, theme};
 
@@ -45,10 +46,12 @@ pub fn App() -> impl IntoView {
     app.load_settings();
     let sprint = Sprints::default();
     provide_context(sprint);
+    crate::shared::provide_held();
     sprint.preview(app);
     view! {
         <Router>
             <SessionGuard />
+            <SharedText />
             <Routes fallback=|| view! { <NotFound /> }>
                 <Route path=path!("/unlock") view=Unlock />
                 <ParentRoute path=path!("") view=AppShell>

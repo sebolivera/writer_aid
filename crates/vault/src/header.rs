@@ -9,6 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
 use wa_domain::{Timestamp, VaultId};
 
 use crate::error::VaultError;
@@ -161,6 +162,19 @@ impl Header {
         let mut json = serde_json::to_vec_pretty(self).map_err(|_err| VaultError::BadHeader)?;
         json.push(b'\n');
         Ok(json)
+    }
+
+    /// SHA-256 of the vault id, profile, key check and every keyslot: it changes with any
+    /// new passphrase, recovery or vault key, and binds device slots to this header.
+    pub(crate) fn stamp(&self) -> Result<[u8; 32], VaultError> {
+        let slots = serde_json::to_vec(&self.keyslots).map_err(|_err| VaultError::BadHeader)?;
+        let mut hash = Sha256::new();
+        hash.update(b"writer-aid/v2/header-stamp");
+        hash.update(self.vault_id.as_bytes());
+        hash.update([self.profile.byte()]);
+        hash.update(self.key_check.0);
+        hash.update(&slots);
+        Ok(hash.finalize().into())
     }
 
     fn binding(&self) -> Vec<u8> {

@@ -1,4 +1,5 @@
-//! The locked vault: passphrase and Unlock, or the way to the recovery words.
+//! The locked vault: passphrase and Unlock, the fingerprint when it is on (Android), or the
+//! way to the recovery words.
 
 use leptos::ev::SubmitEvent;
 use leptos::prelude::{
@@ -6,7 +7,7 @@ use leptos::prelude::{
     GlobalAttributes, IntoView, OnAttribute, RwSignal, Set, Show, Signal, Track, component, view,
 };
 use leptos::task::spawn_local;
-use wa_api::{ApiError, UnlockVault};
+use wa_api::{ApiError, BiometricOutcome, GetBiometrics, UnlockBiometrics, UnlockVault};
 
 use super::flow::{Flow, Step};
 use crate::components::{Button, ButtonStyle, FieldKind, TextField};
@@ -24,6 +25,7 @@ pub fn Locked(
     let passphrase = RwSignal::new(String::new());
     let wrong = RwSignal::new(false);
     let busy = RwSignal::new(false);
+    let (finger, note) = offer_fingerprint(app);
     Effect::new(move |_| {
         passphrase.track();
         wrong.set(false);
@@ -54,7 +56,10 @@ pub fn Locked(
                 support=Signal::derive(support)
                 error=Signal::derive(move || wrong.get())
             />
+            {move || note.get().map(|text| view! { <p class="wa-unlock__text">{text}</p> })}
+            <HeldNote />
             <div class="wa-unlock__actions">
+                <FingerprintButton finger=finger note=note />
                 <Button submit=true icon="lock_open" attr:disabled=move || busy.get()>
                     {move || if busy.get() { "Unlocking…" } else { "Unlock" }}
                 </Button>
@@ -91,5 +96,80 @@ fn unlock(
             Err(error) => app.toasts.error(&error),
         }
         busy.set(false);
+    });
+}
+
+/// Says that text shared from another app waits, in memory only, for the unlock.
+#[component]
+fn HeldNote() -> impl IntoView {
+    let shared = crate::shared::use_held();
+    move || {
+        let held = shared.0.get();
+        (held > 0).then(|| {
+            let text = if held == 1 {
+                "Shared text waits in memory only: unlock to add it to the Inbox. Closing the app first loses it."
+            } else {
+                "Shared texts wait in memory only: unlock to add them to the Inbox. Closing the app first loses them."
+            };
+            view! {
+                <p class="wa-unlock__text" role="status">
+                    {text}
+                </p>
+            }
+        })
+    }
+}
+
+/// "Use fingerprint", while fingerprint unlock is on.
+#[component]
+fn FingerprintButton(
+    finger: RwSignal<bool>,
+    note: RwSignal<Option<&'static str>>,
+) -> impl IntoView {
+    let app = use_app();
+    view! {
+        <Show when=move || finger.get()>
+            <Button variant=ButtonStyle::Tonal icon="lock_open" on:click=move |_| fingerprint(app, finger, note)>
+                "Use fingerprint"
+            </Button>
+        </Show>
+    }
+}
+
+/// Whether to show the fingerprint button, and a note under the field. When fingerprint
+/// unlock is on, the button shows and the prompt opens at once.
+fn offer_fingerprint(app: AppState) -> (RwSignal<bool>, RwSignal<Option<&'static str>>) {
+    let finger = RwSignal::new(false);
+    let note = RwSignal::new(None::<&'static str>);
+    spawn_local(async move {
+        if app
+            .call(&GetBiometrics)
+            .await
+            .is_ok_and(|found| found.enabled)
+        {
+            finger.set(true);
+            fingerprint(app, finger, note);
+        }
+    });
+    (finger, note)
+}
+
+/// Asks for the fingerprint; whatever goes wrong, the passphrase field stays.
+fn fingerprint(app: AppState, finger: RwSignal<bool>, note: RwSignal<Option<&'static str>>) {
+    spawn_local(async move {
+        match app.call(&UnlockBiometrics).await {
+            Ok(BiometricOutcome::Done) => app.refresh_session(),
+            Ok(BiometricOutcome::Cancelled) => {},
+            Ok(BiometricOutcome::Unavailable) => note.set(Some(
+                "Fingerprint unlock is not available right now. Use your passphrase.",
+            )),
+            Ok(BiometricOutcome::Retired) => {
+                finger.set(false);
+                note.set(Some(
+                    "Fingerprint unlock was turned off because the passphrase or your fingerprints changed. Unlock with your passphrase, then turn it on again in Settings.",
+                ));
+            },
+            Err(error) => app.toasts.error(&error),
+        }
     });
 }

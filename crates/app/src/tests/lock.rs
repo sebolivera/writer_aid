@@ -1,8 +1,8 @@
 //! Auto-lock on idle time and after time in the background.
 
-use wa_api::{Binder, GetSettings, SessionState, SetSettings};
+use wa_api::{Binder, GetSettings, SessionState, SetSettings, UnlockVault};
 
-use super::Device;
+use super::{Device, PASSPHRASE};
 use crate::session::{Event, check_idle};
 
 fn auto_lock_after(device: &Device, minutes: u16) {
@@ -67,4 +67,26 @@ fn a_minute_in_the_background_locks() {
     device.manager.clock.advance(61_000);
     check_idle(&device.manager);
     assert_eq!(device.state(), SessionState::Locked, "locked while away");
+}
+
+#[test]
+fn quick_lock_locks_after_thirty_seconds_or_when_away() {
+    let (device, _words) = Device::created();
+    let mut settings = device.ask(&GetSettings).unwrap();
+    settings.quick_lock = true;
+    device.ask(&SetSettings { settings }).unwrap();
+    device.manager.clock.advance(29_000);
+    check_idle(&device.manager);
+    assert_eq!(device.state(), SessionState::Unlocked, "not yet");
+    device.manager.clock.advance(1_000);
+    check_idle(&device.manager);
+    assert_eq!(device.state(), SessionState::Locked, "thirty seconds");
+    let unlock = UnlockVault {
+        passphrase: PASSPHRASE.to_owned(),
+    };
+    device.ask(&unlock).unwrap();
+    device.manager.backgrounded();
+    device.manager.clock.advance(1);
+    device.manager.foregrounded();
+    assert_eq!(device.state(), SessionState::Locked, "away even briefly");
 }

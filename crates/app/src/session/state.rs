@@ -21,6 +21,8 @@ use crate::typed_path::{absolute, is_within};
 const MINUTE_MS: i64 = 60_000;
 /// How long the app may stay in the background (mobile) before it locks.
 const AWAY_MS: i64 = 60_000;
+/// Quick lock (`Settings::quick_lock`): idle time before locking; the background locks at once.
+const QUICK_MS: i64 = 30_000;
 
 /// `session.status`: what the UI may show before unlocking.
 pub(crate) fn status(manager: &SessionManager) -> SessionStatus {
@@ -79,7 +81,8 @@ pub(crate) fn touch(manager: &SessionManager) {
     manager.lock().activity = now;
 }
 
-/// Locks after `auto_lock_minutes` without calls, or a minute in the background; also
+/// Locks after `auto_lock_minutes` without calls, or a minute in the background (quick
+/// lock: 30 seconds, or as soon as it is in the background); also
 /// drops an expired Dropbox sign-in.
 pub(crate) fn check_idle(manager: &SessionManager) {
     let now = manager.clock.now();
@@ -183,9 +186,14 @@ fn expired(inner: &mut Inner, now: Timestamp) -> bool {
         inner.activity = now;
     }
     let idle = now.millis().saturating_sub(inner.activity.millis());
-    let limit = i64::from(inner.settings.auto_lock_minutes).saturating_mul(MINUTE_MS);
+    let quick = inner.settings.quick_lock;
+    let limit = if quick {
+        QUICK_MS
+    } else {
+        i64::from(inner.settings.auto_lock_minutes).saturating_mul(MINUTE_MS)
+    };
     let away = inner
         .background
-        .is_some_and(|since| now.millis().saturating_sub(since.millis()) > AWAY_MS);
+        .is_some_and(|since| quick || now.millis().saturating_sub(since.millis()) > AWAY_MS);
     (limit > 0 && idle >= limit) || away
 }

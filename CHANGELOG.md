@@ -8,6 +8,15 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ### Added
 
+- **Fingerprint unlock** on Android (Settings → Security, off by default; WB-01): turning it on
+  asks for the passphrase, then a finger. The passphrase always works too. It turns itself off
+  after a new passphrase, a recovery or a newly enrolled fingerprint; once on, **Lock sooner**
+  locks after 30 seconds and as soon as you leave the app
+  ([ADR 0023](docs/adr/0023-fingerprint-unlock.md)).
+- **Share to Writer Aid** on Android (WB-03): text and links shared from any app become Inbox
+  captures. While the vault is locked they wait in memory only until you unlock, and the lock
+  screen says so. Long-press the app icon for **New capture**
+  ([ADR 0024](docs/adr/0024-shared-text-in-memory.md)).
 - **Roomier desktop layout** (WB-33): fold the Details panel to a thin strip (its arrow, or
   Ctrl+Shift+D) and drag the edges of the page list and Details to resize them; double-click
   an edge to reset, or use the arrow keys on it. Remembered on each device; phones unchanged.
