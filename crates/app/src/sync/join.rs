@@ -65,17 +65,23 @@ pub(super) fn check_remote(
     paths: &Paths,
     fence: Fence,
 ) -> Result<bool, AppError> {
-    let vault_dir = &paths.vault();
-    let mut remote = Versioned::scoped(remote, rekeyed::scope(paths));
     if let Err(err @ (VaultError::OldFormat | VaultError::NewerFormat | VaultError::Moved)) =
         rekeyed::local_header(paths)
     {
         return Err(err.into());
     }
-    match remote.get(HEADER_FILE) {
-        Ok((bytes, _rev)) => check_header(&bytes, paths, fence).map(|_id| true),
+    let vault_dir = &paths.vault();
+    let header = Versioned::scoped(&mut *remote, rekeyed::scope(paths)).get(HEADER_FILE);
+    match header {
+        Ok((bytes, _rev)) => match check_header(&bytes, paths, fence) {
+            Err(AppError::Vault(VaultError::Moved)) if rekeyed::adopt(paths, remote, fence)? => {
+                check_remote(remote, paths, fence)
+            },
+            checked => checked.map(|_id| true),
+        },
         Err(SyncError::NotFound(_)) if Vault::exists(vault_dir) => Ok(false),
         Err(SyncError::NotFound(_)) => {
+            let mut remote = Versioned::scoped(remote, rekeyed::scope(paths));
             let empty = remote.list()?.is_empty();
             let why = if empty && remote.others() {
                 OLDER_ONLY

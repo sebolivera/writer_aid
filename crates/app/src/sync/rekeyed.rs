@@ -5,9 +5,12 @@ use core::cmp::Ordering;
 
 use wa_domain::{Id, VaultId};
 use wa_sync::{FORMAT3_DIR, Remote, Scope, SyncError};
-use wa_vault::{Format, HEADER_FILE, Header, Vault, VaultError, fsx};
+use wa_vault::{
+    Format, HEADER_FILE, Header, Vault, VaultError, fsx, has_foreign_objects, has_objects,
+};
 
 use crate::error::AppError;
+use crate::fence::Fence;
 use crate::paths::Paths;
 
 /// The part of the place the format in use syncs.
@@ -58,17 +61,19 @@ pub(crate) fn staged(paths: &Paths) -> Option<Header> {
 ///
 /// # Errors
 /// The remote's or the disk's.
-pub(crate) fn notice(paths: &Paths, remote: &mut dyn Remote) -> Result<bool, AppError> {
+pub(crate) fn notice(
+    paths: &Paths,
+    remote: &mut dyn Remote,
+    fence: Fence,
+) -> Result<bool, AppError> {
     if paths.active() != Format::V2 {
         return Ok(false);
     }
+    if !Vault::exists(&paths.vault()) {
+        return adopt(paths, remote, fence);
+    }
     let ours = local_header(paths)?;
-    let bytes = match remote.get(&format!("{FORMAT3_DIR}/{HEADER_FILE}")) {
-        Ok((bytes, _rev)) => bytes,
-        Err(SyncError::NotFound(_)) => return Ok(false),
-        Err(err) => return Err(err.into()),
-    };
-    let Ok(theirs) = Header::parse_in(&bytes, Format::V3) else {
+    let Some((bytes, theirs)) = fetch(remote)? else {
         return Ok(false);
     };
     let follows = theirs.follows(ours.vault_id(), ours.key_check());
@@ -81,4 +86,48 @@ pub(crate) fn notice(paths: &Paths, remote: &mut dyn Remote) -> Result<bool, App
         log::info!("the vault was re-keyed on another device: staged to follow it");
     }
     Ok(true)
+}
+
+/// On a device holding no vault, nothing of its own: takes the re-keyed vault of a place
+/// as the one to join, and moves the device into `v3/`. True if it did.
+///
+/// # Errors
+/// The remote's or the disk's, and the fence's.
+pub(crate) fn adopt(
+    paths: &Paths,
+    remote: &mut dyn Remote,
+    fence: Fence,
+) -> Result<bool, AppError> {
+    let old = paths.vault();
+    let empty = !has_objects(&old)? || paths.join_marker().is_file();
+    if paths.active() != Format::V2 || Vault::exists(&old) || !empty {
+        return Ok(false);
+    }
+    let Some((bytes, theirs)) = fetch(remote)? else {
+        return Ok(false);
+    };
+    fence.check(theirs.profile())?;
+    let new = paths.of(Format::V3).vault();
+    if has_foreign_objects(&new, theirs.vault_id())? {
+        return Ok(false);
+    }
+    fsx::write_atomic(&new.join(HEADER_FILE), &bytes)?;
+    fsx::write_atomic(&paths.active_marker(), b"")?;
+    log::info!("joining a re-keyed vault: this device uses format 3");
+    Ok(true)
+}
+
+/// The bytes of the header in `v3/` of a place, and what they say.
+type Fetched = (Vec<u8>, Header);
+
+/// The header in `v3/` of a place, if there is a readable one.
+fn fetch(remote: &mut dyn Remote) -> Result<Option<Fetched>, AppError> {
+    let bytes = match remote.get(&format!("{FORMAT3_DIR}/{HEADER_FILE}")) {
+        Ok((bytes, _rev)) => bytes,
+        Err(SyncError::NotFound(_)) => return Ok(None),
+        Err(err) => return Err(err.into()),
+    };
+    Ok(Header::parse_in(&bytes, Format::V3)
+        .ok()
+        .map(|header| (bytes, header)))
 }

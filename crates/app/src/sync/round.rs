@@ -163,7 +163,7 @@ fn engine<'m>(
     }
     match (report, sink.refusal) {
         (Err(SyncError::Refused), Some(AppError::Vault(VaultError::Moved))) => {
-            if super::rekeyed::notice(&manager.paths, &mut guarded)? {
+            if super::rekeyed::notice(&manager.paths, &mut guarded, manager.fence)? {
                 Err(VaultError::Moved.into())
             } else {
                 Err(AppError::unsupported(join::OTHER_FORMAT))

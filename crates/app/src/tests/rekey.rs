@@ -169,3 +169,20 @@ fn an_unfinished_rekey_changes_nothing_for_anyone() {
     let folder = phone.manager.paths.of(Format::V3).vault();
     assert!(!folder.exists(), "nothing staged");
 }
+
+#[test]
+fn a_new_device_joins_a_rekeyed_vault() {
+    let cloud = Cloud::default();
+    let (laptop, phone) = pair(&cloud);
+    save(&laptop, PAGE, "Synced before the re-key.");
+    settle(&[&laptop, &phone]);
+    rekey_place(&cloud, &laptop, true);
+    let tablet = Device::new(Fence::Dev);
+    cloud.link(&tablet).unwrap();
+    assert_eq!(tablet.manager.paths.active(), Format::V3, "joined format 3");
+    let old = unlock(&tablet, PASSPHRASE).unwrap_err();
+    assert!(matches!(old, wa_api::ApiError::BadSecret), "{old:?}");
+    unlock(&tablet, NEW).unwrap();
+    sync(&tablet, &cloud);
+    assert_eq!(body(&tablet, PAGE), "Synced before the re-key.");
+}
