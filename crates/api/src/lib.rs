@@ -8,6 +8,7 @@
 
 mod biometric;
 mod continuity;
+mod devices;
 mod export;
 mod find;
 mod folder;
@@ -35,6 +36,7 @@ pub use biometric::{
     UnlockBiometrics,
 };
 pub use continuity::{Continuity, Finding, FindingKind, Severity, Why};
+pub use devices::{DeviceList, DeviceRow, ListDevices, LockAnswer, LockOthers};
 pub use export::{CompileManuscript, ExportBackup, ExportMarkdown, ExportToFolder, ExportedFiles};
 pub use find::{LooseEndRow, LooseEnds, SearchText, SearchTitles, TextHit, TitleHit};
 pub use folder::{OpenLink, PickFolder};

@@ -17,6 +17,12 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   captures. While the vault is locked they wait in memory only until you unlock, and the lock
   screen says so. Long-press the app icon for **New capture**
   ([ADR 0024](docs/adr/0024-shared-text-in-memory.md)).
+- **Settings › Devices** lists every device that wrote to the vault: its name, when it was last
+  active and its app version. **Lock others…** asks each one to save its open text, send it, and
+  lock at its next sync; the list shows which did, and which answered *still open* because
+  the app was closed and opened again after hearing it. An offline device, or one on 0.4.1 or older, cannot
+  hear it ([ADR 0020](docs/adr/0020-passphrase-change-and-rekey.md)).
+  Update every device: 0.4.1 keeps the new keys but neither shows nor obeys them.
 - **Roomier desktop layout** (WB-33): fold the Details panel to a thin strip (its arrow, or
   Ctrl+Shift+D) and drag the edges of the page list and Details to resize them; double-click
   an edge to reset, or use the arrow keys on it. Remembered on each device; phones unchanged.

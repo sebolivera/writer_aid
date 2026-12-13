@@ -1,12 +1,16 @@
 //! State owned by one device: writing stats, the "what happens next?" note, last position.
 //!
 //! Each device writes only its own [`DeviceState`] file, so two devices never
-//! edit the same file and sync never conflicts on it.
+//! edit the same file and sync never conflicts on it. That holds for lock requests and
+//! their answers too ([`lock`], ADR 0020).
+
+pub(crate) mod lock;
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use self::lock::{LockAck, LockRequest};
 use crate::ids::{DeviceId, PageId};
 use crate::page::Extra;
 use crate::time::{DayKey, Timestamp};
@@ -27,9 +31,39 @@ pub struct DeviceState {
     /// Where the writer stopped on this device.
     #[serde(default)]
     pub last_open: Option<LastOpen>,
+    /// The app version that last wrote this file; `None` for 0.4.1 and older.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<String>,
+    /// When this device last wrote this file: its last activity others can see.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen: Option<Timestamp>,
+    /// This device's latest request that every other device lock.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lock_request: Option<LockRequest>,
+    /// The latest request this device answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lock_ack: Option<LockAck>,
     /// Keys this version does not know; written back untouched.
     #[serde(flatten)]
     pub extra: Extra,
+}
+
+impl DeviceState {
+    /// A device's state before it recorded anything.
+    pub const fn new(device: DeviceId, name: String) -> Self {
+        Self {
+            device,
+            name,
+            days: BTreeMap::new(),
+            bridge: None,
+            last_open: None,
+            build: None,
+            seen: None,
+            lock_request: None,
+            lock_ack: None,
+            extra: Extra::new(),
+        }
+    }
 }
 
 /// The note answering "what happens next?" when a session ends.

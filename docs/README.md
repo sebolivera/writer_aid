@@ -21,7 +21,7 @@ flowchart LR
 | Architecture | [vault-format](architecture/vault-format.md) | Files, keyslots, encryption layout |
 | Architecture | [sync](architecture/sync.md) | Engine, remotes, conflicts |
 | Security | [threat-model](security/threat-model.md) | What we defend, what we do not |
-| Decisions | [adr/](adr/) | ADRs 0001 to 0019 and 0023 to 0024 (0020 to 0022 are on other branches) |
+| Decisions | [adr/](adr/) | ADRs 0001 to 0020, 0023 and 0024 (0021 and 0022 are on another branch) |
 | Research | [stack](research/2026-11-stack.md), [tooling](research/2026-11-tooling.md), [sync-crypto](research/2026-11-sync-crypto.md), [feature-debate](research/2026-11-feature-debate.md) | Evidence behind the ADRs |
 | Guides | [install](guides/install.md) | Install, first start, the warnings: for friends |
 | Guides | [getting-started](guides/getting-started.md) | Set up a Fedora/Nobara machine |
@@ -52,6 +52,7 @@ flowchart LR
 | [0015](adr/0015-plaintext-backup-format.md) | The plain-text backup is a stored format |
 | [0016](adr/0016-snapshot-tombstones.md) | Snapshot tombstones: a purge takes the page's snapshots |
 | [0018](adr/0018-relationship-records.md) | Relationships are records of their own |
+| [0020](adr/0020-passphrase-change-and-rekey.md) | Real passphrase change: lock other devices (built), re-key (planned) |
 | [0023](adr/0023-fingerprint-unlock.md) | Fingerprint unlock through the Android Keystore |
 | [0024](adr/0024-shared-text-in-memory.md) | Shared text waits in memory, never on disk |
 

@@ -108,6 +108,9 @@ pub(crate) fn lock_inner(inner: &mut Inner) -> bool {
     }
     inner.live = None;
     inner.background = None;
+    if let Some(obey) = inner.obey.take() {
+        inner.owed = Some(obey.order);
+    }
     inner.locks = inner.locks.wrapping_add(1);
     log::info!("vault locked");
     true

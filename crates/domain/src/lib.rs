@@ -30,6 +30,10 @@ pub use calendar::{
     CalendarDate, MAX_DAY, MAX_MONTH_DAYS, MAX_MONTHS, MAX_WEEKDAYS, Month, StoryCalendar,
     from_plain_day, plain_day,
 };
+pub use device::lock::{
+    LockAck, LockDue, LockOrder, LockRequest, MAX_EPOCH_JUMP, ack_order, answered, lock_due,
+    next_lock_epoch, request_order,
+};
 pub use device::{BridgeNote, DeviceState, LastOpen, WeekSummary, latest_bridge, week_summary};
 pub use export::{
     BackupMark, BackupOptions, EXPORT_FORMAT, ExportFile, ExportManifest, ExportScope,

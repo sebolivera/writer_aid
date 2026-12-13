@@ -8,7 +8,7 @@ folder export and import calls and hands every other call to `Workspace::handle`
 |---|---|
 | `shell/web.rs` | Opens the windows (only the app's origin, no new windows); Dropbox pages and `link.open` (http, https with no user name, mailto) in the system browser |
 | `shell.rs` | Tauri glue: plugins (log; opener and dialog from Rust only), `call` on `spawn_blocking`, folder pickers, events, exit and mobile background hooks |
-| `session.rs`, `session/` | `SessionManager` (one `impl`), dispatch; `inner.rs` `Inner`, `Session`; `reply.rs` typed replies, secret calls wiped; `vault.rs` create/unlock/recover/lock; `forget.rs` forget this device's copy; `state.rs` status, settings, idle, workspace calls, export, import; `unlocked.rs` the open workspace |
+| `session.rs`, `session/` | `SessionManager` (one `impl`), dispatch; `inner.rs` `Inner`, `Session`; `reply.rs` typed replies, secret calls wiped; `vault.rs` create/unlock/recover/lock; `forget.rs` forget this device's copy; `state.rs` status, settings, idle, workspace calls, export, import; `unlocked.rs` the open workspace (`opened`); `obey.rs` another device's request to lock (ADR 0020) |
 | `sync.rs`, `sync/` | `RemoteConfig`, status; `calls.rs` connect (`adopt_during`), disconnect; `dropbox.rs` sign-in; `join.rs` header checks, joining rules; `round.rs`; `outcome.rs` pending count, header refresh; `guard.rs` lock hand-off; `sink.rs` answers the engine; `keep.rs` conflict copies (`keep/relation.rs`: a relationship that lost is kept as one flagged `conflict`; `keep_mark.rs`: another mark); `import.rs` `local/conflicts/` to pages, then markers for snapshots, relationships and marks of purged pages (ADR 0016, 0018, 0019); `peek.rs` decrypting; `token.rs` sealed Dropbox token |
 | `store.rs`, `load.rs` | `VaultStore` (encrypting `Store`: stamps lineage, counts pending writes); reading objects, skipping unreadable ones |
 | `settings.rs` | `settings.json` with this build's defaults (Android debug: privacy shield off, as `PrivacyShield.kt`); auto-lock clamped to 1–60 min on read; `quick_lock` (30 s, background at once) in `session/state.rs` |
@@ -81,6 +81,12 @@ sequenceDiagram
   Only a sign-in stays (10 min, RAM; `check_idle` expires it). `dropbox_finish` answers `Locked`
   without using the code, and never restores a sign-in cleared during the exchange.
 - `vault.recover` holds the session lock while it replaces `vault.json`, as rounds do.
+- **Lock requests** ([ADR 0020](../../docs/adr/0020-passphrase-change-and-rekey.md)): before each round
+  `before_round` refreshes this device's file and answers `stayed_open` a request older than this
+  session (`Floor`: already in its files at unlock, never by clocks). A later one sets
+  `lock_asked_by`; `vault.lock` syncs, and the round that leaves nothing pending writes the answer
+  (`owed`, kept across locks), then it locks, also offline. Without the UI, the timer's
+  `check_idle` obeys after `GRACE_MS` (30 s); `foregrounded` never syncs on the main thread.
 - `vault.create` takes `creating`, then `rounds`, so it never overlaps a join; it is refused
   with a remote set or objects without `vault.json`. Joining rules: [sync](../../docs/architecture/sync.md).
 - `VaultStore` stamps each write with the version in memory as its parent, except stale saves

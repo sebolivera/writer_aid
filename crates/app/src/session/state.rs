@@ -43,6 +43,7 @@ pub(crate) fn status_of(manager: &SessionManager, inner: &mut Inner) -> SessionS
         synthetic: profile.unwrap_or_else(|| manager.fence.profile()) == Profile::Synthetic,
         device_name: inner.device.name.clone(),
         sync: sync::sync_status_of(manager, inner),
+        lock_asked_by: inner.obey.as_ref().map(|obey| obey.by.clone()),
     }
 }
 
@@ -82,16 +83,35 @@ pub(crate) fn touch(manager: &SessionManager) {
 }
 
 /// Locks after `auto_lock_minutes` without calls, or a minute in the background (quick
-/// lock: 30 seconds, or as soon as it is in the background); also
-/// drops an expired Dropbox sign-in.
+/// lock: 30 seconds, or as soon as it is in the background); obeys a request to lock the UI
+/// left unanswered; also drops an expired Dropbox sign-in.
 pub(crate) fn check_idle(manager: &SessionManager) {
+    idle(manager, true);
+}
+
+/// [`check_idle`] that returns at once (the app's main thread): a request to lock the
+/// UI left unanswered waits for the timer thread, since obeying syncs.
+#[cfg(any(mobile, test))]
+pub(crate) fn check_idle_now(manager: &SessionManager) {
+    idle(manager, false);
+}
+
+fn idle(manager: &SessionManager, may_sync: bool) {
     let now = manager.clock.now();
-    let locked = {
+    let (locked, overdue) = {
         let mut inner = manager.lock();
         sync::expire_login(&mut inner, now);
-        expired(&mut inner, now) && vault::lock_inner(&mut inner)
+        let overdue = super::obey::overdue(&inner, now);
+        (
+            !overdue && expired(&mut inner, now) && vault::lock_inner(&mut inner),
+            overdue,
+        )
     };
-    if locked {
+    if overdue {
+        if may_sync {
+            super::obey::obey(manager);
+        }
+    } else if locked {
         emit_session(manager);
     }
 }

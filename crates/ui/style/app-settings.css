@@ -239,3 +239,11 @@ ul.wa-paused__checks {
   font: 0.875rem / 1.5 var(--wa-font-mono);
   resize: vertical;
 }
+
+.wa-device__answer {
+  padding: 2px var(--wa-space-2);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font: var(--wa-type-label-large);
+}

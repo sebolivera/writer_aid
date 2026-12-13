@@ -1178,3 +1178,39 @@ name = "fingerprint-unlock-dark-phone"
 route = "/unlock?locked&fingerprint=on"
 theme = "dark"
 viewport = "phone"
+
+[[shot]]
+name = "devices-light-desktop"
+route = "/settings?asked"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "devices-dark-desktop"
+route = "/settings?asked"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "devices-light-phone"
+route = "/settings?asked"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "devices-dark-phone"
+route = "/settings?asked"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "lock-others-light-phone"
+route = "/settings?asked=dialog"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "lock-others-dark-desktop"
+route = "/settings?asked=dialog"
+theme = "dark"
+viewport = "desktop"

@@ -8,7 +8,10 @@ import { findRules } from "../src/rules";
 function rules(doc: string): string[] {
   const state = EditorState.create({ doc, extensions: proseMarkdown });
   ensureSyntaxTree(state, doc.length, 5000);
-  return findRules(state).map(([from, to]) => doc.slice(from, to));
+  // The finished parse reaches `syntaxTree` only through a transaction: without one, a
+  // slow first parse (cold start, busy machine) leaves the state's tree cut short.
+  const parsed = state.update({}).state;
+  return findRules(parsed).map(([from, to]) => doc.slice(from, to));
 }
 
 test("---, *** and ___ alone on a line are rules", () => {

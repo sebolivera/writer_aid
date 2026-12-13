@@ -7,7 +7,7 @@ use wa_domain::Timestamp;
 use wa_sync::Remote;
 use wa_sync::dropbox::{Pkce, RefreshToken};
 
-use super::Unlocked;
+use super::{Obey, Unlocked};
 use crate::files::DeviceInfo;
 use crate::sync::{RemoteConfig, SyncInfo};
 
@@ -37,6 +37,11 @@ pub(crate) struct Inner {
     pub(crate) live: Option<Box<dyn Remote + Send>>,
     /// How many times the vault was locked; a remote opened before a lock is dropped.
     pub(crate) locks: u64,
+    /// Another device asked this one to lock; dropped at lock (ADR 0020).
+    pub(crate) obey: Option<Obey>,
+    /// A request this device obeyed before its changes left: answered after the next
+    /// round that sends them all, even in a later session.
+    pub(crate) owed: Option<wa_domain::LockOrder>,
     /// Text shared from other apps, held in RAM until an unlock files it (ADR 0024).
     pub(crate) shared: crate::shared::Shared,
 }

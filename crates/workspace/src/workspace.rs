@@ -157,6 +157,11 @@ impl<S: Store> Workspace<S> {
         self.state.devices.insert(device.device, device);
     }
 
+    /// This device's state file and requests to lock, for the app (ADR 0020).
+    pub const fn devices(&mut self) -> crate::devices::Devices<'_, S> {
+        crate::devices::Devices { workspace: self }
+    }
+
     /// The reading marks, for sync and the app (ADR 0019).
     pub const fn marks(&mut self) -> Marks<'_, S> {
         Marks { workspace: self }

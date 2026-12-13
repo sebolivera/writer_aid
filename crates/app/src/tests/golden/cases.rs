@@ -96,7 +96,7 @@ fn story_time(all: &mut Vec<Value>) {
 }
 
 /// Fills a new vault: the pages, a snapshot, a snapshot of the purged page 12 replaced by
-/// its marker (from `format-2-b`), a device, relationships (from `format-2-d`), marks
+/// its marker (from `format-2-b`), two devices, relationships (from `format-2-d`), marks
 /// (from `format-2-e`), a conflict copy and a page written by three sessions, so its stamp
 /// names three chains.
 pub(super) fn fill(vault: &Arc<Vault>) {
@@ -113,15 +113,27 @@ pub(super) fn fill(vault: &Arc<Vault>) {
     store.put_snapshot(&snapshot).unwrap();
     gone_snapshot(&mut store);
     marks(&mut store);
-    let device = json!({"device": id(14), "name": "Test device", "days": {"20783": 12},
-        "bridge": {"text": "Next.", "written": 7, "page": id(1), "later": 7},
-        "last_open": {"page": id(1), "cursor": 3, "at": 8, "later": 8}, "later": 9});
-    let device: DeviceState = serde_json::from_value(device).unwrap();
-    store.put_device(&device).unwrap();
+    devices(&mut store);
     super::relations::fill(vault, &mut store);
     copy_of_first(vault, &mut store);
     chains(vault);
     stamp_with_more(vault);
+}
+
+/// Two devices: one asked the other to lock, which answered; each with its build and
+/// when it was last seen, and keys this version does not know (from `format-2-f`).
+fn devices(store: &mut VaultStore) {
+    let asking = json!({"device": id(14), "name": "Test device", "days": {"20783": 12},
+        "bridge": {"text": "Next.", "written": 7, "page": id(1), "later": 7},
+        "last_open": {"page": id(1), "cursor": 3, "at": 8, "later": 8}, "build": "0.5.0",
+        "seen": 9, "lock_request": {"epoch": 2, "at": 9, "later": 9}, "later": 9});
+    let answering = json!({"device": id(23), "name": "Second test device", "build": "0.5.0",
+        "seen": 10, "lock_request": {"epoch": 1, "at": 5},
+        "lock_ack": {"epoch": 2, "by": id(14), "at": 10, "later": 10}});
+    for device in [asking, answering] {
+        let device: DeviceState = serde_json::from_value(device).unwrap();
+        store.put_device(&device).unwrap();
+    }
 }
 
 /// Snapshot 18 of the purged page 12, then its marker, built on it (ADR 0016).
