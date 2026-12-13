@@ -77,9 +77,11 @@ sequenceDiagram
   without using the code, and never restores a sign-in cleared during the exchange.
 - `vault.recover` holds the session lock while it replaces `vault.json`, as rounds do.
 - **Lock requests** ([ADR 0020](../../docs/adr/0020-passphrase-change-and-rekey.md)): before each round
-  `before_round` refreshes this device's file and answers, without locking, a request made before
-  this unlock. After a round, a later one sets `lock_asked_by`; `vault.lock` then answers it, syncs
-  and locks (also when offline); without the UI, `check_idle` does so after `GRACE_MS` (30 s).
+  `before_round` refreshes this device's file and answers `stayed_open` a request older than this
+  session (`Floor`: here at unlock or brought by its first round; never clocks). A later one sets
+  `lock_asked_by`; `vault.lock` syncs, and the round that leaves nothing pending writes the answer
+  (`owed`, kept across locks), then it locks, also offline. Without the UI, the timer's
+  `check_idle` obeys after `GRACE_MS` (30 s); `foregrounded` never syncs on the main thread.
 - `vault.create` takes `creating`, then `rounds`, so it never overlaps a join; it is refused
   with a remote set or objects without `vault.json`. Joining rules: [sync](../../docs/architecture/sync.md).
 - `VaultStore` stamps each write with the version in memory as its parent, except stale saves

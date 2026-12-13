@@ -61,4 +61,6 @@ pub enum LockAnswer {
     Waiting,
     /// It saved its work and locked.
     Locked,
+    /// It answered without locking: the request came before its session opened.
+    StillOpen,
 }

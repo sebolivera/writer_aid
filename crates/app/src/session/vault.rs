@@ -102,7 +102,9 @@ pub(crate) fn lock_inner(inner: &mut Inner) -> bool {
     }
     inner.live = None;
     inner.background = None;
-    inner.obey = None;
+    if let Some(obey) = inner.obey.take() {
+        inner.owed = Some(obey.order);
+    }
     inner.locks = inner.locks.wrapping_add(1);
     log::info!("vault locked");
     true
@@ -131,7 +133,7 @@ fn open(manager: &SessionManager, vault: Arc<Vault>, extra: u32) -> Result<(), A
         let mut guard = manager.lock();
         let inner = &mut *guard;
         let pending = inner.sync.pending_locked.saturating_add(extra);
-        let unlocked = Unlocked::load(vault, &inner.device, pending, manager.clock.now())?;
+        let unlocked = Unlocked::load(vault, &inner.device, pending)?;
         inner.session = Session::Unlocked(Box::new(unlocked));
         inner.activity = manager.clock.now();
         inner.background = None;

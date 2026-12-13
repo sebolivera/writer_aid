@@ -54,6 +54,9 @@ fn row(mine: &DeviceState, device: &DeviceState) -> DeviceRow {
     let answer = match answered(mine, device) {
         None => LockAnswer::NotAsked,
         Some(false) => LockAnswer::Waiting,
+        Some(true) if device.lock_ack.as_ref().is_some_and(|ack| ack.stayed_open) => {
+            LockAnswer::StillOpen
+        },
         Some(true) => LockAnswer::Locked,
     };
     DeviceRow {
@@ -101,6 +104,7 @@ impl<S: Store> Devices<'_, S> {
                 epoch: order.epoch,
                 by: order.by,
                 at: now,
+                stayed_open: false,
                 extra: Extra::new(),
             });
         }
@@ -144,13 +148,14 @@ impl<S: Store> Devices<'_, S> {
         Some((due, name))
     }
 
-    /// Answers the request `order` in this device's own file.
+    /// Answers the request `order` in this device's own file: it locked, or `stayed_open`.
     ///
     /// # Errors
     /// Fails if the store refuses the write.
     pub fn answer_lock(
         &mut self,
         order: LockOrder,
+        stayed_open: bool,
         now: wa_domain::Timestamp,
     ) -> Result<(), ApiError> {
         self.workspace.cx(now).update_device(|device| {
@@ -158,6 +163,7 @@ impl<S: Store> Devices<'_, S> {
                 epoch: order.epoch,
                 by: order.by,
                 at: now,
+                stayed_open,
                 extra: Extra::new(),
             });
         })

@@ -83,6 +83,17 @@ pub(crate) fn touch(manager: &SessionManager) {
 /// Locks after `auto_lock_minutes` without calls, or a minute in the background; obeys
 /// a request to lock the UI left unanswered; also drops an expired Dropbox sign-in.
 pub(crate) fn check_idle(manager: &SessionManager) {
+    idle(manager, true);
+}
+
+/// [`check_idle`] that returns at once (the app's main thread): a request to lock the
+/// UI left unanswered waits for the timer thread, since obeying syncs.
+#[cfg(any(mobile, test))]
+pub(crate) fn check_idle_now(manager: &SessionManager) {
+    idle(manager, false);
+}
+
+fn idle(manager: &SessionManager, may_sync: bool) {
     let now = manager.clock.now();
     let (locked, overdue) = {
         let mut inner = manager.lock();
@@ -94,7 +105,9 @@ pub(crate) fn check_idle(manager: &SessionManager) {
         )
     };
     if overdue {
-        super::obey::obey(manager);
+        if may_sync {
+            super::obey::obey(manager);
+        }
     } else if locked {
         emit_session(manager);
     }

@@ -93,6 +93,7 @@ pub fn describe(device: &DeviceRow, now: Timestamp) -> (String, String, Option<&
         LockAnswer::NotAsked => None,
         LockAnswer::Waiting => Some("Waiting"),
         LockAnswer::Locked => Some("Locked"),
+        LockAnswer::StillOpen => Some("Answered, still open"),
     };
     (title, detail, answer)
 }
@@ -170,5 +171,7 @@ mod tests {
         assert_eq!(waiting, Some("Waiting"));
         let (_, _, locked) = describe(&row(false, None, LockAnswer::Locked), now);
         assert_eq!(locked, Some("Locked"));
+        let (_, _, open) = describe(&row(false, None, LockAnswer::StillOpen), now);
+        assert_eq!(open, Some("Answered, still open"));
     }
 }

@@ -1,4 +1,4 @@
-use super::{LockAck, LockOrder, LockRequest, answered, lock_due, next_lock_epoch};
+use super::{LockAck, LockOrder, LockRequest, MAX_EPOCH_JUMP, answered, lock_due, next_lock_epoch};
 use crate::device::DeviceState;
 use crate::ids::DeviceId;
 use crate::page::Extra;
@@ -16,7 +16,7 @@ fn asking(byte: u8, epoch: u64) -> DeviceState {
     let mut state = device(byte);
     state.lock_request = Some(LockRequest {
         epoch,
-        at: Timestamp::from_millis(i64::try_from(epoch).unwrap() * 10),
+        at: Timestamp::from_millis(i64::try_from(epoch).unwrap_or(1) * 10),
         extra: Extra::new(),
     });
     state
@@ -27,6 +27,7 @@ fn answer(state: &mut DeviceState, epoch: u64, by: u8) {
         epoch,
         by: id(by),
         at: Timestamp::from_millis(1),
+        stayed_open: false,
         extra: Extra::new(),
     });
 }
@@ -98,5 +99,27 @@ fn a_new_request_is_above_everything_seen() {
     assert!(
         lock_due([&later, &phone], id(2)).is_some(),
         "so it binds again"
+    );
+}
+
+#[test]
+fn a_huge_epoch_outranks_nothing() {
+    let forged = asking(9, u64::MAX);
+    let mut phone = device(2);
+    answer(&mut phone, 3, 1);
+    assert_eq!(
+        lock_due([&forged, &phone], id(2)),
+        None,
+        "a forged request binds no one"
+    );
+    let epoch = next_lock_epoch([&forged, &phone]);
+    assert_eq!(epoch, 4, "and later requests ignore it");
+    let laptop = asking(1, epoch);
+    let due = lock_due([&forged, &phone, &laptop], id(2)).unwrap();
+    assert_eq!(due.order.by, id(1), "so the owner's request binds again");
+    let far = asking(9, 3 + MAX_EPOCH_JUMP);
+    assert!(
+        lock_due([&far, &phone], id(2)).is_some(),
+        "a jump within bounds still counts"
     );
 }

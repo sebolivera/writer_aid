@@ -32,6 +32,10 @@ pub struct LockAck {
     pub by: DeviceId,
     /// When this device answered.
     pub at: Timestamp,
+    /// The request was made before this device's session opened, by what it had synced,
+    /// so it answered without locking.
+    #[serde(default, skip_serializing_if = "core::ops::Not::not")]
+    pub stayed_open: bool,
     /// Keys this version does not know; written back untouched.
     #[serde(flatten)]
     pub extra: Extra,
@@ -76,8 +80,30 @@ fn settled(device: &DeviceState) -> Option<LockOrder> {
     request_order(device).max(ack_order(device))
 }
 
-/// The request `me` has not answered and must obey: the highest one above everything it
-/// asked or answered. A device never obeys its own request.
+/// How far a device's epochs may run above every other device's: a damaged or forged
+/// file with a huge epoch is ignored instead of outranking every later request.
+pub const MAX_EPOCH_JUMP: u64 = 1_000;
+
+/// Whether `device`'s request and answer have believable epochs: at most
+/// [`MAX_EPOCH_JUMP`] above the highest of every other device's.
+fn believable(all: &[&DeviceState], device: &DeviceState) -> bool {
+    let others = all
+        .iter()
+        .filter(|other| other.device != device.device)
+        .flat_map(|other| [request_order(other), ack_order(other)])
+        .flatten()
+        .map(|order| order.epoch)
+        .max()
+        .unwrap_or(0);
+    let ceiling = others.saturating_add(MAX_EPOCH_JUMP);
+    [request_order(device), ack_order(device)]
+        .into_iter()
+        .flatten()
+        .all(|order| order.epoch <= ceiling)
+}
+
+/// The request `me` has not answered and must obey: the highest believable one above
+/// everything it asked or answered. A device never obeys its own request.
 pub fn lock_due<'a>(
     devices: impl IntoIterator<Item = &'a DeviceState>,
     me: DeviceId,
@@ -88,7 +114,7 @@ pub fn lock_due<'a>(
         .find(|device| device.device == me)
         .and_then(|device| settled(device));
     all.iter()
-        .filter(|device| device.device != me)
+        .filter(|device| device.device != me && believable(&all, device))
         .filter_map(|device| {
             let request = device.lock_request.as_ref()?;
             let order = request_order(device)?;
@@ -101,10 +127,12 @@ pub fn lock_due<'a>(
         .max_by_key(|due| due.order)
 }
 
-/// The epoch of a new request: above every request and answer seen.
+/// The epoch of a new request: above every believable request and answer seen.
 pub fn next_lock_epoch<'a>(devices: impl IntoIterator<Item = &'a DeviceState>) -> u64 {
-    let highest = devices
-        .into_iter()
+    let all: Vec<&DeviceState> = devices.into_iter().collect();
+    let highest = all
+        .iter()
+        .filter(|device| believable(&all, device))
         .flat_map(|device| [request_order(device), ack_order(device)])
         .flatten()
         .map(|order| order.epoch)

@@ -92,6 +92,7 @@ impl SessionManager {
             live: None,
             locks: 0,
             obey: None,
+            owed: None,
         };
         Ok(Self {
             paths,
@@ -199,7 +200,7 @@ impl SessionManager {
     /// The app came back (mobile): locks if it was away for more than a minute.
     #[cfg(any(mobile, test))]
     pub(crate) fn foregrounded(&self) {
-        check_idle(self);
+        state::check_idle_now(self);
         self.lock().background = None;
     }
 }

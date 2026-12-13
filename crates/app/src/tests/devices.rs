@@ -16,23 +16,23 @@ use crate::session::check_idle;
 use crate::session::obey::GRACE_MS;
 use crate::tests::PASSPHRASE;
 
-fn id(device: &Device) -> DeviceId {
+pub(super) fn id(device: &Device) -> DeviceId {
     device.manager.lock().device.id
 }
 
 /// How `other` answered `asking`'s last request, as `asking` lists it.
-fn answer(asking: &Device, other: &Device) -> LockAnswer {
+pub(super) fn answer(asking: &Device, other: &Device) -> LockAnswer {
     let list = asking.ask(&ListDevices).unwrap();
     let row = list.devices.iter().find(|row| row.id == id(other));
     row.map_or(LockAnswer::NotAsked, |row| row.answer)
 }
 
-fn asked(device: &Device) -> Option<String> {
+pub(super) fn asked(device: &Device) -> Option<String> {
     device.ask(&GetSession).unwrap().lock_asked_by
 }
 
 /// Two devices that each wrote and synced their own state, so each lists the other.
-fn two(cloud: &Cloud) -> (Device, Device) {
+pub(super) fn two(cloud: &Cloud) -> (Device, Device) {
     let (laptop, phone) = pair(cloud);
     let page = demo_page_id(PAGE);
     phone.ask(&SetLastOpen { page, cursor: 0 }).unwrap();
@@ -202,7 +202,7 @@ fn a_request_made_before_this_unlock_is_answered_without_locking() {
     assert_eq!(phone.state(), SessionState::Unlocked, "so it stays open");
     assert_eq!(
         answer(&laptop, &phone),
-        LockAnswer::Locked,
-        "yet it answers"
+        LockAnswer::StillOpen,
+        "yet it answers, saying so"
     );
 }

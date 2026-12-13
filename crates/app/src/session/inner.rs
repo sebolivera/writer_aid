@@ -39,6 +39,9 @@ pub(crate) struct Inner {
     pub(crate) locks: u64,
     /// Another device asked this one to lock; dropped at lock (ADR 0020).
     pub(crate) obey: Option<Obey>,
+    /// A request this device obeyed before its changes left: answered after the next
+    /// round that sends them all, even in a later session.
+    pub(crate) owed: Option<wa_domain::LockOrder>,
 }
 
 /// A Dropbox sign-in between `sync.dropbox_begin` and `sync.dropbox_finish`.

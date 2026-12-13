@@ -38,21 +38,22 @@ wrapped key); grows only), `predecessor` (`vault_id`, `key_check` of the replace
 ### 3. Devices and "Lock other devices" (built; additive in format 2)
 
 `DeviceState` (`devices/<id>.wa`, one writer per file) gains `build`, `seen`,
-`lock_request {epoch, at}` and `lock_ack {epoch, by, at}`, each with `extra` (PR 3 adds a
+`lock_request {epoch, at}` and `lock_ack {epoch, by, at, stayed_open}`, with `extra` (PR 3 adds a
 `purpose` there). Every write of the file stamps `build` and `seen`; before each sync round
 it is rewritten if older than an hour or another build's. A device that never wrote its file
 is not listed until it writes (opening a page does).
 
 - **Device list** (Settings › Devices): name, last active, version (none: *an older version
-  of the app*), and after a request *Waiting* or *Locked*.
-- **Signal:** `lock_request` with epoch = highest seen + 1, in the asker's **own** file,
-  sealed by the vault key. Requests are ordered by (epoch, device id); a device obeys the
-  highest one above all it asked or answered, never its own, so of two made at once exactly
-  one asker stays open. A request made **before** this session unlocked is answered at the
-  next round without locking. A later one: the UI hears `lock_asked_by`, saves the open text,
-  sends `vault.lock`; the app writes `lock_ack` in its own file, syncs, locks (also offline:
-  the answer leaves with the next round). Without the UI, it obeys alone after 30 s; text
-  the editor had not saved stays in the UI and is saved after the next unlock.
+  of the app*), and after a request *Waiting*, *Locked* or *Answered, still open*.
+- **Signal:** `lock_request` with epoch = highest seen + 1 (epochs over 1000 above every
+  other device's are ignored), in the asker's **own** file. Ordered by (epoch, device id); a
+  device obeys the highest one above all it asked or answered, never its own, so of two made
+  at once one asker stays open. One already here at unlock or brought by the first round
+  after it came **before** this session (rounds tell, never clocks): answered `stayed_open`.
+  A later one: the UI hears `lock_asked_by`, saves the open text, sends `vault.lock`; the app
+  syncs, writes `lock_ack` only once nothing waits to leave, syncs it, locks. Offline or cut
+  short, it locks anyway and answers after the next round that sends everything. Without the
+  UI, the timer thread obeys alone after 30 s (never the main thread).
 - **Honest limit:** cooperative. An offline, stolen, modified or v0.4.1 device never obeys.
   The lock is for **no lost writes**; the **security** comes from the re-key (the new key
   only ever travels wrapped under the new passphrase or as the new words).
