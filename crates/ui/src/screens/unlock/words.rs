@@ -58,9 +58,12 @@ pub fn Words(
     }
 }
 
-/// The words in a numbered grid, in order.
+/// The words in a numbered grid, in order (shared with the re-key).
 #[component]
-fn WordGrid(words: RwSignal<Vec<String>>) -> impl IntoView {
+pub fn WordGrid(
+    /// The words, in order.
+    words: RwSignal<Vec<String>>,
+) -> impl IntoView {
     let items = move || {
         words
             .get()

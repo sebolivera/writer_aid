@@ -1,4 +1,4 @@
-//! Security: auto-lock delay, fingerprint unlock and quick lock (Android), the privacy
+//! Security: auto-lock delay, the passphrase and its re-key, fingerprint unlock and quick lock (Android), the privacy
 //! shield, Lock now.
 
 use leptos::prelude::{
@@ -7,6 +7,7 @@ use leptos::prelude::{
 };
 
 use super::fingerprint::FingerprintRows;
+use super::passphrase::PassphraseRows;
 use super::row::{Row, Section, SwitchRow};
 use crate::components::{Button, ButtonStyle};
 use crate::state::use_app;
@@ -37,6 +38,7 @@ pub fn Security() -> impl IntoView {
                     {options}
                 </select>
             </Row>
+            <PassphraseRows />
             <FingerprintRows />
             <SwitchRow
                 title="Privacy shield"

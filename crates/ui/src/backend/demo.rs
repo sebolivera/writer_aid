@@ -7,11 +7,13 @@
 //! must link Dropbox again, `?join=paused` shows sync stopped at an empty location (and
 //! `?join=gone` the same during a join). `?others` shows a place that also holds a vault of
 //! another version of the app, `?failed` a file the last sync could not read.
-//! `?fingerprint[=on]` offers fingerprint unlock (off, or on); `?shared` holds shared text.
+//! `?fingerprint[=on]` offers fingerprint unlock (off, or on); `?shared` holds shared text;
+//! `?rekey=` previews a re-key (see [`rekey`]).
 //! Any non-empty passphrase unlocks. Nothing leaves the tab.
 
 pub mod device;
 pub mod fingerprint;
+pub mod rekey;
 pub mod shared;
 pub mod vault;
 
@@ -43,6 +45,8 @@ pub struct Demo {
     pending: Option<DropboxStart>,
     /// Fingerprint unlock: `None` hidden (desktop), else whether it is on.
     fingerprint: Option<bool>,
+    /// The faked re-key.
+    rekey: wa_api::RekeyStatus,
 }
 
 thread_local! {
@@ -114,6 +118,11 @@ impl Demo {
         {
             let _shown_anyway = world.devices().demo_asked(now);
         }
+        if rekey::after()
+            && let Some(world) = workspace.as_mut()
+        {
+            world.devices().demo_rekeyed();
+        }
         Self {
             workspace,
             sync: SyncStatus {
@@ -129,6 +138,7 @@ impl Demo {
             empty_remote: preview.as_deref() == Some("empty"),
             session,
             fingerprint: fingerprint::starting(),
+            rekey: rekey::starting(),
             settings: demo_settings(),
         }
     }
@@ -141,6 +151,9 @@ impl Demo {
             return reply;
         }
         if let Some(reply) = fingerprint::answer(self, request) {
+            return reply;
+        }
+        if let Some(reply) = rekey::answer(self, request) {
             return reply;
         }
         if let Some(reply) = shared::answer(self, request) {

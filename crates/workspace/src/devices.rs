@@ -118,6 +118,21 @@ impl<S: Store> Devices<'_, S> {
         Ok(())
     }
 
+    /// For the demo: the vault was re-keyed here, the phone followed, the old tablet did not
+    /// and left two late writes in the old folder.
+    #[cfg(feature = "demo")]
+    pub fn demo_rekeyed(&mut self) {
+        let vault = VaultId::from_bytes([7; 16]);
+        self.set_vault(vault, true);
+        self.set_old_waiting(Some(2));
+        let state = &mut self.workspace.state;
+        for device in state.devices.values_mut() {
+            if device.name == "Phone" || device.device == state.me {
+                device.vault = Some(vault);
+            }
+        }
+    }
+
     /// Before a sync round: rewrites this device's file if it does not name this build yet,
     /// or was written more than an hour ago, so the others see it current. A device that
     /// never wrote its file (it only read) is left alone: it appears once it writes. True

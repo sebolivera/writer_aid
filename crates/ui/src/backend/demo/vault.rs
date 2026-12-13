@@ -10,7 +10,7 @@ use wa_api::{
 use super::Demo;
 
 /// The recovery words the demo "creates". Synthetic: they open nothing.
-const WORDS: [&str; 24] = [
+pub(super) const WORDS: [&str; 24] = [
     "anchor", "basket", "candle", "drift", "ember", "fabric", "garden", "harbor", "island",
     "jacket", "kitten", "ladder", "meadow", "needle", "orbit", "pepper", "quiet", "river",
     "saddle", "timber", "uncle", "velvet", "willow", "zebra",
