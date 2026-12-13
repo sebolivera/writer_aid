@@ -64,7 +64,7 @@ pub struct DeviceSlot {
 /// cannot be serialized.
 pub fn device_slot(vault: &Vault) -> Result<DeviceSlot, VaultError> {
     let secret = DeviceSecret(Zeroizing::new(keys::random_bytes::<KEY_LEN>()?));
-    let stamp = vault.header.stamp()?;
+    let stamp = crate::header::stamp::stamp(&vault.header)?;
     let nonce = keys::random_bytes::<NONCE_LEN>()?;
     let mut key = Zeroizing::new(*vault.master.as_bytes());
     let tag = keys::cipher(secret.as_bytes())
@@ -91,7 +91,7 @@ pub fn device_slot(vault: &Vault) -> Result<DeviceSlot, VaultError> {
 /// # Errors
 /// The errors of [`Vault::read_header`].
 pub fn header_stamp(dir: &Path) -> Result<[u8; 32], VaultError> {
-    Vault::read_header(dir)?.stamp()
+    crate::header::stamp::stamp(&Vault::read_header(dir)?)
 }
 
 /// Unlocks the vault in `dir` with a device slot.
@@ -122,7 +122,7 @@ fn open(header: &Header, secret: &DeviceSecret, sealed: &[u8]) -> Result<MasterK
     keys::cipher(secret.as_bytes())
         .decrypt_inout_detached(
             nonce.into(),
-            &aad(header.format(), &header.stamp()?),
+            &aad(header.format(), &crate::header::stamp::stamp(header)?),
             key.as_mut_slice().into(),
             tag,
         )

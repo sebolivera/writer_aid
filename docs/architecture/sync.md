@@ -6,7 +6,8 @@ remote revision and the **base** recorded in `SyncState` when both sides last ag
 Every file has one writer except pages, relationships ([ADR 0018](../adr/0018-relationship-records.md)), marks ([ADR 0019](../adr/0019-reading-marks.md)) and snapshot tombstones, so real conflicts are those edited on two devices (the story calendar is a page: [ADR 0017](../adr/0017-story-dates-and-calendar.md)). Code: [`crates/sync`](../../crates/sync/AGENTS.md). The vault sits in the place's format folder `v2/` (`Versioned`, [ADR 0014](../adr/0014-vault-format-2.md)); nothing outside it is used or changed.
 
 **A missing file is never proof of a deletion** ([ADR 0012](../adr/0012-missing-is-not-deleted.md)):
-the app deletes no vault file; a purged page and its snapshots become tombstones, changed files ([ADR 0016](../adr/0016-snapshot-tombstones.md)).
+the app deletes no vault file but the old folder of a re-key, on the writer's explicit
+request once every device followed ([ADR 0020](../adr/0020-passphrase-change-and-rekey.md)); a purged page and its snapshots become tombstones, changed files ([ADR 0016](../adr/0016-snapshot-tombstones.md)).
 **Text is replaced without a copy only with proof** that the new version is built on it,
 by [lineage](../adr/0013-page-lineage.md), never by clocks or the base.
 
@@ -75,7 +76,7 @@ built on it. A file goes only after that; unreadable ones stay (`sync.unreadable
 | Missing or damaged here | Restored from the remote, unless objects here name another vault |
 | Other vault id, key check or profile, or malformed | Refused, ours stays. The round is bound to one vault id, and every object must name it |
 | Changed on one side | That change travels |
-| Changed on both sides | Keyslots are merged: **both passphrases work** until the next change |
+| Changed on both sides | Format 2: keyslots merged, **both passphrases work** until the next change. Format 3: the join (retired slots stay out); a header that lost known slots or retired ids, ours unedited, is answered with the join |
 
 ## Conflict files of sync tools
 

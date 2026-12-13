@@ -93,6 +93,13 @@ sequenceDiagram
   rounds stop (`rekeyed::blocked`), never the unlock: the old passphrase opens `v2/`. The new one
   follows once `open_previous` proves the chain: token re-sealed, then `active`; `v2/` is never
   changed. After a full round every old version is imported (`stale.json`). Empty devices join `v3/`.
+- **Change and re-key from here** (`rekey/`, ADR 0020): `rekey.change_passphrase` (format 3
+  only) retires every other slot, then syncs. `rekey.start` (format 2 only) holds `rounds`, sends
+  what waits, stages in `v3/local/rekey/`, journals (`rekey.json`, no key), sends with
+  `Expect::Absent`, switches, writes the stub, then renames the stage and writes `active` last;
+  `rekey.resume` needs the new passphrase. Both turn fingerprint unlock off. After each format 3
+  round `after_round` rewrites a lost stub and counts late v2 writes; `rekey.remove_old` is
+  refused until every listed device followed.
 - `vault.create` takes `creating`, then `rounds`, so it never overlaps a join; it is refused
   with a remote set or objects without `vault.json`. Joining rules: [sync](../../docs/architecture/sync.md).
 - `VaultStore` stamps each write with the version in memory as its parent, except stale saves

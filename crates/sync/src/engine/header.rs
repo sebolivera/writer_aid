@@ -91,7 +91,9 @@ fn send(round: &mut Round<'_>, bytes: &[u8], expect: &Expect) -> Result<(), Sync
     Ok(())
 }
 
-/// Both sides have a header: a one-sided change travels, two changes are combined.
+/// Both sides have a header: a one-sided change travels, two changes are combined. A
+/// format 3 header that would bring back a retired passphrase is never installed: the
+/// join goes back instead (the rollback guard, ADR 0020); ours is joined before it leaves.
 fn both(round: &mut Round<'_>, ours: &[u8], theirs: &[u8], rev: String) -> Result<(), SyncError> {
     let base = round.state.base(HEADER);
     let same_rev = base.is_some_and(|base| base.rev == rev);
@@ -103,13 +105,35 @@ fn both(round: &mut Round<'_>, ours: &[u8], theirs: &[u8], rev: String) -> Resul
             agree(round, HEADER, theirs, rev)
         };
     }
-    if round.sink.inspect(HEADER, ours) == Content::Unreadable || (!edited && !same_rev) {
+    if round.sink.inspect(HEADER, ours) == Content::Unreadable {
         return install(round, theirs, rev);
     }
-    if edited && same_rev {
+    if !edited && !same_rev {
+        return match round.sink.rolled_back(ours, theirs) {
+            Ok(Some(joined)) => {
+                write(round, &joined)?;
+                send(round, &joined, &Expect::Rev(rev))
+            },
+            Ok(None) => install(round, theirs, rev),
+            Err(SyncError::Conflict(_)) => {
+                skip(round, HEADER);
+                Ok(())
+            },
+            Err(err) => Err(err),
+        };
+    }
+    let format_3 = wa_vault::Header::parse(ours).is_ok_and(|h| h.format() == wa_vault::Format::V3);
+    if edited && same_rev && !format_3 {
         return send(round, ours, &Expect::Rev(rev));
     }
-    match round.sink.merge_header(ours, theirs)? {
+    let merged = match round.sink.merge_header(ours, theirs) {
+        Err(SyncError::Conflict(_)) => {
+            skip(round, HEADER);
+            return Ok(());
+        },
+        merged => merged?,
+    };
+    match merged {
         HeaderMerge::Ours => send(round, ours, &Expect::Rev(rev)),
         HeaderMerge::Theirs => install(round, theirs, rev),
         HeaderMerge::Both(merged) => {

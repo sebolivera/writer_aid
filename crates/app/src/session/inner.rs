@@ -44,6 +44,8 @@ pub(crate) struct Inner {
     pub(crate) owed: Option<wa_domain::LockOrder>,
     /// Text shared from other apps, held in RAM until an unlock files it (ADR 0024).
     pub(crate) shared: crate::shared::Shared,
+    /// How far a re-key running now got (ADR 0020).
+    pub(crate) rekey: crate::rekey::Progress,
 }
 
 /// A Dropbox sign-in between `sync.dropbox_begin` and `sync.dropbox_finish`.

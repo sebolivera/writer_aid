@@ -8,6 +8,14 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ### Added
 
+- **Change passphrase** (Settings → Security; WB-20, ADR 0020): type the current passphrase and
+  the new one twice. **Also protect against old copies** re-keys the vault: the other devices
+  are asked to lock (or you go without them), the vault is copied under a new key with its
+  progress shown (resumable after a crash or a lost connection), and you confirm 24 new
+  recovery words. Old copies already taken stay readable with the old passphrase; devices on
+  0.4.1 must update; the vault takes twice the space until **Remove the old folder**, which
+  waits until every device has followed. The device list shows devices not re-keyed yet.
+  Fingerprint unlock turns off after a change.
 - **Ready for a re-key** (ADR 0020, part 2; no button yet): when another device re-keys the vault,
   this one stops syncing and says so; the old passphrase still opens it. The new one follows,
   and what it never sent comes back as conflict copies. 0.4.1 and older stop and change nothing.
@@ -110,40 +118,7 @@ has no release. Everything below is new since 0.3.0.
 - Story dates and the calendar are new optional keys: 0.3.0 keeps them through its edits and lists the calendar as a page "Story calendar" (leave it); a calendar changed on two devices at once keeps both versions; fixture `format-2-c`.
 - Marks (`marks/`) are left alone by 0.3.0, which does not show or pass them on (`format-2-e`).
 
-## 0.3.0 — 2026-12-07
-
-### Added
-
-- A shared Writer Aid Dropbox app: builds made with `WA_DROPBOX_APP_KEY` (a public key, set
-  at build time) offer **Connect Dropbox** with no App key to create or paste. **Use my own
-  Dropbox app** keeps the old way. Without the variable, the app asks for a key as before.
-- Releases for every desktop: a Windows installer (`-setup.exe`, and an `.msi`), a macOS
-  `.dmg` for Intel and Apple silicon, a Linux AppImage, and DEB and RPM for ARM Linux.
-  Windows and macOS are not signed yet: each warns once at the first start ([what to
-  click](docs/guides/releases.md#install-for-friends)). A by-hand **Package check**
-  workflow builds the same packages before a tag.
-
-### Changed
-
-- Windows and macOS desktop: the code is ready for them and a CI workflow
-  (`cross-platform.yml`, on every push to `main`) builds, lints and tests both. On Windows
-  the app keeps its data in the local, never-roaming profile folder (`%LOCALAPPDATA%`).
-- Devices linked with their own Dropbox app keep it after the update, and linking again
-  uses it too. The Dropbox guide now covers connecting, your own app, and registering the
-  shared app.
-
-### Fixed
-
-- Windows: creating a vault no longer fails (a folder cannot be locked there); a file held
-  open by a virus scanner or sync client no longer fails a save at once; folder paths may
-  start with `~\` or a drive letter; export and sync never write device names (`CON`) or
-  streams (`a:b`); the dev scripts no longer need a Unix shell.
-- Windows and macOS: checks that a folder lies outside the app's data and the sync folder
-  ignore case, as those disks do.
-- Exports never skip a file: a page named like a Windows device (`Con`, `Nul`, `Com1`…) is
-  exported as `Con_.md` on every system; a name the system still refuses stops the export.
-- `cookie` 0.18.3 (GHSA-8wcq-xq25-7fhm, medium); the affected private-cookie feature is not used.
-
 ## Older versions
 
-0.1.0 to 0.2.1: [docs/changelog/0.1-0.2.md](docs/changelog/0.1-0.2.md).
+0.3.0: [docs/changelog/0.3.md](docs/changelog/0.3.md). 0.1.0 to 0.2.1:
+[docs/changelog/0.1-0.2.md](docs/changelog/0.1-0.2.md).

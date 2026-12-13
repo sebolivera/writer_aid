@@ -37,6 +37,10 @@ pub(crate) struct State {
     pub(crate) gone: BTreeMap<PageId, Page>,
     pub(crate) index: Index,
     pub(crate) derived: Derived,
+    /// The open vault and whether it came from a re-key: stamped in this device's file.
+    pub(crate) vault: Option<(wa_domain::VaultId, bool)>,
+    /// Files changed in the old folder since the re-key, as the app last counted them.
+    pub(crate) old_waiting: Option<u32>,
 }
 
 impl State {
@@ -56,6 +60,8 @@ impl State {
             gone: BTreeMap::new(),
             index: Index::new(),
             derived: Derived::default(),
+            vault: None,
+            old_waiting: None,
         };
         for page in loaded.pages {
             if !state.tombstones.contains_key(&page.id) {

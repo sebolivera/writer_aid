@@ -1,0 +1,69 @@
+/* Change passphrase and re-key dialog (Settings › Security). */
+
+.wa-dialog:has(.wa-rekey__limits, .wa-rekey__devices, .wa-words) {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.wa-rekey__limits {
+  display: grid;
+  gap: var(--wa-space-2);
+  margin: 0;
+  padding-inline-start: var(--wa-space-5);
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-rekey__devices {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wa-rekey__device {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wa-space-2) var(--wa-space-3);
+  min-height: var(--wa-size-target);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.wa-rekey__name {
+  flex: 1 1 8rem;
+  font: var(--wa-type-body-large);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+.wa-rekey__warning {
+  padding: var(--wa-space-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  font: var(--wa-type-body-medium);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+}
+
+.wa-rekey__bar {
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  overflow: hidden;
+  appearance: none;
+
+  &::-webkit-progress-bar {
+    background: var(--md-sys-color-secondary-container);
+  }
+
+  &::-webkit-progress-value {
+    background: var(--md-sys-color-primary);
+  }
+
+  &::-moz-progress-bar {
+    background: var(--md-sys-color-primary);
+  }
+}

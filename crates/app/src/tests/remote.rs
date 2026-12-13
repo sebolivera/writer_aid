@@ -32,6 +32,7 @@ pub(crate) struct Cloud(Arc<Mutex<State>>);
 struct State {
     files: MemoryRemote,
     calls_left: Option<usize>,
+    cut_after_put: Option<String>,
 }
 
 impl Cloud {
@@ -42,7 +43,14 @@ impl Cloud {
 
     /// The remote works again.
     pub(crate) fn heal(&self) {
-        self.0.lock().unwrap().calls_left = None;
+        let mut state = self.0.lock().unwrap();
+        state.calls_left = None;
+        state.cut_after_put = None;
+    }
+
+    /// The remote goes offline right after a put to `path` succeeds.
+    pub(crate) fn cut_after_put(&self, path: &str) {
+        self.0.lock().unwrap().cut_after_put = Some(path.to_owned());
     }
 
     /// Every file of this format's folder, by vault path.
@@ -121,7 +129,12 @@ impl Remote for Cloud {
     }
 
     fn put(&mut self, path: &str, bytes: &[u8], expect: &Expect) -> Result<String, RemoteError> {
-        self.call(|files| files.put(path, bytes, expect))
+        let rev = self.call(|files| files.put(path, bytes, expect))?;
+        let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if state.cut_after_put.as_deref() == Some(path) {
+            state.calls_left = Some(0);
+        }
+        Ok(rev)
     }
 
     fn delete(&mut self, path: &str, rev: &str) -> Result<(), RemoteError> {

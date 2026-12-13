@@ -36,7 +36,7 @@ flowchart TD
 | `is_copy_of`, `take_copies()` | Whether a copy still holds a version; copies made by saves |
 | `bury(id, now)` | Writes the tombstone again for a purged page that came back |
 | `apply_page`, `apply_snapshot`, `apply_device` | Sync already stored a newer file: update memory only (`apply_snapshot` takes a `SnapshotRecord`) |
-| `devices()` → `Devices`: `note_seen`, `lock_due`, `answer_lock` | Before a round: refresh this device's `build`/`seen` (hourly; never creates the file); the request to lock it has not answered; answer it in its own file ([ADR 0020](../../docs/adr/0020-passphrase-change-and-rekey.md)) |
+| `devices()` → `Devices`: `note_seen`, `lock_due`, `answer_lock`, `list`, `set_vault`, `set_old_waiting` | Before a round: refresh this device's `build`/`seen`/`vault` (hourly, or once the vault changed; never creates the file); after a re-key, who followed and the late writes; the request to lock it has not answered; answer it in its own file ([ADR 0020](../../docs/adr/0020-passphrase-change-and-rekey.md)) |
 | `forget_snapshot(id)` | A snapshot file can no longer be read: drop it from memory, write nothing |
 | `purge_leftover_snapshots(now)` | Markers for snapshots of purged pages that arrived later or a failed write left ([ADR 0016](../../docs/adr/0016-snapshot-tombstones.md)) |
 | `relations()` → `Relations` | `apply`, `forget`, `get`, `add_copy` (flagged `conflict`), `flagged` (open copies), `bury`, `sweep` (markers for relationships of purged pages, never for flagged copies; [ADR 0018](../../docs/adr/0018-relationship-records.md)) |

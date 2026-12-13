@@ -122,7 +122,8 @@ pub fn settled() -> LocalFuture<()> {
     })
 }
 
-fn sleep(millis: i32) -> JsFuture {
+/// Resolves after `millis` milliseconds (never outside a browser).
+pub fn sleep(millis: i32) -> JsFuture {
     let promise = Promise::new(&mut |resolve, _reject| {
         if let Some(window) = web_sys::window() {
             let _timer: Result<i32, JsValue> =

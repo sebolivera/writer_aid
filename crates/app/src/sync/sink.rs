@@ -6,8 +6,8 @@ use wa_domain::{MarkRecord, PageRecord, RelationRecord, SnapshotRecord, VaultId}
 use wa_sync::lineage::{Lineage, Relation};
 use wa_sync::{ConflictSink, Content, SyncError};
 use wa_vault::{
-    HEADER_FILE, Header, HeaderMerge, ObjectKind, Vault, VaultError, is_other_format,
-    merge_headers, named_vault,
+    Format, HEADER_FILE, Header, HeaderMerge, ObjectKind, Vault, VaultError, is_other_format,
+    merge_header, merge_headers, named_vault, rolled_back, widened,
 };
 
 use super::guard::Held;
@@ -54,6 +54,25 @@ impl<'a, 'm> Sink<'a, 'm> {
         }
         self.bound = Some(id);
         Ok(())
+    }
+
+    /// `run` with the open vault; `None` without a key.
+    fn with_vault<T>(&self, run: impl FnOnce(&Vault) -> T) -> Option<T> {
+        let mut slot = self.held.borrow_mut();
+        let unlocked = slot.as_mut()?.session.unlocked_mut()?;
+        Some(run(unlocked.vault()))
+    }
+
+    /// Without a key: adds what `theirs` brings to this device's header, removing nothing,
+    /// and leaves the join for a round with the key.
+    fn widen(&self, ours: &[u8], theirs: &[u8]) -> SyncError {
+        if let Some(wide) = widened(ours, theirs) {
+            let file = self.manager.paths.vault().join(HEADER_FILE);
+            if let Err(err) = wa_vault::fsx::write_atomic(&file, &wide) {
+                log::warn!("the header could not be widened: {err}");
+            }
+        }
+        SyncError::Conflict(HEADER_FILE.to_owned())
     }
 
     /// Reads `version` with the open vault; `None` without a key.
@@ -177,7 +196,21 @@ impl ConflictSink for Sink<'_, '_> {
     }
 
     fn merge_header(&self, ours: &[u8], theirs: &[u8]) -> Result<HeaderMerge, SyncError> {
-        merge_headers(ours, theirs).map_err(|_err| SyncError::Refused)
+        if !format_3(ours) {
+            return merge_headers(ours, theirs).map_err(|_err| SyncError::Refused);
+        }
+        match self.with_vault(|vault| merge_header(vault, ours, theirs)) {
+            Some(merged) => merged.map_err(|_err| SyncError::Refused),
+            None => Err(self.widen(ours, theirs)),
+        }
+    }
+
+    fn rolled_back(&self, ours: &[u8], theirs: &[u8]) -> Result<Option<Vec<u8>>, SyncError> {
+        if !format_3(ours) {
+            return Ok(None);
+        }
+        self.with_vault(|vault| rolled_back(vault, ours, theirs))
+            .ok_or_else(|| self.widen(ours, theirs))
     }
 
     fn only_downloads(&self) -> bool {
@@ -203,4 +236,9 @@ fn refused(path: &str) -> SyncError {
         path: path.to_owned(),
         source: io::Error::other("the version could not be kept"),
     }
+}
+
+/// Whether `header` is of format 3, whose join needs the vault key.
+fn format_3(header: &[u8]) -> bool {
+    Header::parse(header).is_ok_and(|header| header.format() == Format::V3)
 }

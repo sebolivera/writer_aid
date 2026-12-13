@@ -10,6 +10,10 @@
 # `?lens` opens the page with the edit lens on; `/page/demo:fr_essai` is a short French note.
 # `?fingerprint` offers fingerprint unlock (Android), `?fingerprint=on` with it turned on;
 # `?shared` holds two shared texts while locked.
+# `/settings?rekey=form|lock|copying|stopped|words|confirm` opens Change passphrase at a step
+# (`lock` with `&asked`: the phone answered); `?rekey=done` lists a device not re-keyed yet
+# (`&section=devices`) and offers to remove the old folder (`&section=security`);
+# `?rekey=remove` asks to remove the old folder.
 # `/page/1pj6se48sc43j6kvzvt5g08jrt` is `wa_workspace::demo_page_id("s_arrival")`, and
 # `04gevj4wy51zrem2mxz5zj5r6v` is chapter 1 (`ch1`). `/read?…&mark` opens the mark dialog.
 
@@ -1274,5 +1278,221 @@ viewport = "phone"
 [[shot]]
 name = "unlock-rekeyed-dark-desktop"
 route = "/unlock?locked&rekeyed"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-form-light-phone"
+route = "/settings?rekey=form"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-form-light-desktop"
+route = "/settings?rekey=form"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-form-dark-phone"
+route = "/settings?rekey=form"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-form-dark-desktop"
+route = "/settings?rekey=form"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-lock-light-phone"
+route = "/settings?rekey=lock&asked"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-lock-light-desktop"
+route = "/settings?rekey=lock&asked"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-lock-dark-phone"
+route = "/settings?rekey=lock&asked"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-lock-dark-desktop"
+route = "/settings?rekey=lock&asked"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-copying-light-phone"
+route = "/settings?rekey=copying"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-copying-light-desktop"
+route = "/settings?rekey=copying"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-copying-dark-phone"
+route = "/settings?rekey=copying"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-copying-dark-desktop"
+route = "/settings?rekey=copying"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-stopped-light-phone"
+route = "/settings?rekey=stopped"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-stopped-light-desktop"
+route = "/settings?rekey=stopped"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-stopped-dark-phone"
+route = "/settings?rekey=stopped"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-stopped-dark-desktop"
+route = "/settings?rekey=stopped"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-words-light-phone"
+route = "/settings?rekey=words"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-words-light-desktop"
+route = "/settings?rekey=words"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-words-dark-phone"
+route = "/settings?rekey=words"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-words-dark-desktop"
+route = "/settings?rekey=words"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-confirm-light-phone"
+route = "/settings?rekey=confirm"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-confirm-light-desktop"
+route = "/settings?rekey=confirm"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-confirm-dark-phone"
+route = "/settings?rekey=confirm"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-confirm-dark-desktop"
+route = "/settings?rekey=confirm"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-devices-light-phone"
+route = "/settings?rekey=done&section=devices"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-devices-light-desktop"
+route = "/settings?rekey=done&section=devices"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-devices-dark-phone"
+route = "/settings?rekey=done&section=devices"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-devices-dark-desktop"
+route = "/settings?rekey=done&section=devices"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-remove-light-phone"
+route = "/settings?rekey=remove"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-remove-light-desktop"
+route = "/settings?rekey=remove"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-remove-dark-phone"
+route = "/settings?rekey=remove"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-remove-dark-desktop"
+route = "/settings?rekey=remove"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-security-light-phone"
+route = "/settings?rekey=done&section=security"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-security-light-desktop"
+route = "/settings?rekey=done&section=security"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rekey-security-dark-phone"
+route = "/settings?rekey=done&section=security"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "rekey-security-dark-desktop"
+route = "/settings?rekey=done&section=security"
 theme = "dark"
 viewport = "desktop"

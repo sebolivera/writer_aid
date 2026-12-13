@@ -13,7 +13,8 @@ to it. The byte format is the contract: [vault format](../../docs/architecture/v
 | `vault/recover.rs` | header to keep or rebuild when unlocking with the phrase |
 | `vault/device.rs` | device slots ([ADR 0023](../../docs/adr/0023-fingerprint-unlock.md)): `device_slot`, `header_stamp`, `unlock_with_device`; the vault key sealed under a `DeviceSecret`, bound to the header stamp (`Header::stamp`: key check + keyslots) |
 | `format.rs` | `Format` (2, or 3 for a re-keyed vault): labels, magic; one folder layout ([ADR 0020](../../docs/adr/0020-passphrase-change-and-rekey.md)) |
-| `vault/rekey.rs` | `rekey` (new key and id, every object copied and compared, one `vault.json` write), `open_previous` (an older generation, read-only), `moved_stub` |
+| `vault/rekey.rs` | `rekey` (new key and id, every object copied and compared, one `vault.json` write), `open_previous` (an older generation, read-only), `moved_stub`, `moved_stub_of`, `recovery_phrase` |
+| `header/join.rs` | format 3 slot removal: tombstones tagged by the vault key, `retire_all`, the keyed `join` behind `merge_header` and `rolled_back` (the sync guard), keyless `widened` |
 | `header/v3.rs` | format 3 `predecessor`, `previous_keys` (older keys wrapped under the current one), the `Moved` stub |
 | `envelope.rs` | `ObjectKind`, envelope seal/open (magic from the key's format), address checks |
 | `padding.rs` | Padmé sizes, `MAX_PAYLOAD` |

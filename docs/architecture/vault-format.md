@@ -4,9 +4,8 @@ One folder, synced as is; all but `vault.json` is encrypted. It is always the fo
 `v2/`: of a sync place, and `v2/vault/` in the app's data folder (`v2/local/` next to it never
 syncs), so builds of other formats never see it. Before any change, read
 [the guide](../guides/change-the-vault-format.md) and [ADR 0014](../adr/0014-vault-format-2.md).
-Code: [`crates/vault`](../../crates/vault/AGENTS.md); every vector below is a test in
-`crates/vault/src/vectors.rs`, reproduced independently (Python, OpenSSL). Format 3 ([ADR 0020](../adr/0020-passphrase-change-and-rekey.md)):
-`v3` labels, `WAV3`, this layout, kept as `v3/vault.json` and `v3/<vault id>/`; `v2/vault.json` becomes the `moved` stub.
+Code: [`crates/vault`](../../crates/vault/AGENTS.md); vectors: `crates/vault/src/vectors.rs`, reproduced independently (Python, OpenSSL).
+Format 3 ([ADR 0020](../adr/0020-passphrase-change-and-rekey.md)): `v3` labels, `WAV3`, this layout in `v3/vault.json` and `v3/<vault id>/`; `v2/vault.json` becomes the `moved` stub.
 
 ## Folder
 
@@ -122,13 +121,14 @@ and the profile are taken from the first envelope the key opens.
 - **Dev-vault fence:** the profile is public, and part of every key. Editing it breaks
   unlocking and recovery. Debug builds must refuse `real` vaults.
 - **Offline guessing:** one Argon2id derivation per guess at ≥ 64 MiB, t ≥ 3.
-- **The words are the key:** whoever holds them and the folder reads everything;
-  format 2 cannot rotate the vault key without re-encrypting every object.
+- **The words are the key:** whoever holds them and the folder reads everything; only a
+  re-key (format 3, a new key and new words) changes them.
 - **Nonces:** random 192-bit per write, safe across devices without coordination.
 - **RAM:** keys and decrypted buffers are wiped on drop and never `Debug`-printed;
   Argon2 memory is wiped. Library-internal copies (cipher, HKDF state) are not.
-- **`vault.json` has many writers:** after two simultaneous passphrase changes sync merges
-  the keyslots, so both work until the next change; the recovery phrase always works.
+- **`vault.json` has many writers:** format 2 merges slots (both passphrases work). Format 3
+  `retired`: tombstones `{id: SHA-256(nonce ‖ wrapped)[..16], tag}`, tag from the vault key. A
+  change retires every other slot; sync joins headers with the key (forged tags retire nothing).
 
 ## Test vectors
 

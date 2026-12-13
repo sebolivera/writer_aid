@@ -1,4 +1,5 @@
-//! `cargo xtask shots [--only NAME]`: headless screenshots of the demo UI.
+//! `cargo xtask shots [--only PREFIX]`: headless screenshots of the demo UI (those whose
+//! name starts with PREFIX).
 
 use serde::Deserialize;
 
@@ -63,7 +64,7 @@ pub(crate) fn run(args: &[String]) -> Result<(), Failure> {
     let selected: Vec<&Shot> = config
         .shot
         .iter()
-        .filter(|shot| only.is_none_or(|name| *name == shot.name))
+        .filter(|shot| only.is_none_or(|name| shot.name.starts_with(name.as_str())))
         .collect();
     if selected.is_empty() {
         return Err(Failure::new("shots", "no matching shot"));

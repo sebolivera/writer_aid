@@ -136,7 +136,11 @@ fn seed(manager: &SessionManager, vault: &Arc<Vault>) -> Result<u32, AppError> {
 }
 
 /// Reads `vault` and makes it the session; `extra` counts writes not synced yet.
-fn open(manager: &SessionManager, vault: Arc<Vault>, extra: u32) -> Result<(), AppError> {
+pub(crate) fn open(
+    manager: &SessionManager,
+    vault: Arc<Vault>,
+    extra: u32,
+) -> Result<(), AppError> {
     manager.fence.check(vault.profile())?;
     if let Err(err) = sync::forget_join(&manager.paths) {
         log::warn!("the join marker could not be removed: {err}");
@@ -159,7 +163,7 @@ fn open(manager: &SessionManager, vault: Arc<Vault>, extra: u32) -> Result<(), A
 }
 
 /// The passphrase as a secret, if it has at least 4 words or 16 characters.
-fn strong(passphrase: String) -> Result<SecretString, AppError> {
+pub(crate) fn strong(passphrase: String) -> Result<SecretString, AppError> {
     let enough = passphrase.split_whitespace().count() >= 4 || passphrase.chars().count() >= 16;
     let secret = SecretString::from(passphrase);
     if enough {

@@ -22,14 +22,18 @@ pub fn same_vault(ours: &Header, theirs: &Header) -> bool {
         && ours.profile == theirs.profile
 }
 
-/// Combines two headers of one vault so that no passphrase stops working.
+/// Combines two format 2 headers of one vault so that no passphrase stops working.
+/// Format 3 needs the vault key: [`merge_header`](super::join::merge_header).
 ///
 /// # Errors
-/// [`VaultError::BadHeader`] unless both are headers of the [`same_vault`], or if the
+/// [`VaultError::BadHeader`] unless both are format 2 headers of the [`same_vault`], or if the
 /// combined header would be too large to read back.
 pub fn merge_headers(ours: &[u8], theirs: &[u8]) -> Result<HeaderMerge, VaultError> {
     let (ours, theirs) = (Header::parse(ours)?, Header::parse(theirs)?);
     if !same_vault(&ours, &theirs) {
+        return Err(VaultError::BadHeader);
+    }
+    if ours.format() == crate::Format::V3 {
         return Err(VaultError::BadHeader);
     }
     let covers =

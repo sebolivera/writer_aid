@@ -30,6 +30,7 @@ mod vectors;
 pub use envelope::{ObjectKind, is_other_format};
 pub use error::VaultError;
 pub use format::Format;
+pub use header::join::{merge_header, rolled_back, widened};
 pub use header::merge::{HeaderMerge, merge_headers, same_vault};
 pub use header::v3::Moved;
 pub use header::{Header, Profile};
@@ -45,5 +46,5 @@ pub use vault::device::{
 };
 pub use vault::peek::open_object;
 pub use vault::peek::seal_object;
-pub use vault::rekey::{moved_stub, open_previous, rekey};
+pub use vault::rekey::{moved_stub, moved_stub_of, open_previous, recovery_phrase, rekey};
 pub use zeroize::Zeroizing;

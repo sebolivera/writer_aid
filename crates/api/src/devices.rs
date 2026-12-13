@@ -32,6 +32,10 @@ pub struct DeviceList {
     pub devices: Vec<DeviceRow>,
     /// When this device last asked the others to lock, if ever.
     pub asked: Option<Timestamp>,
+    /// After a re-key, while a device has not followed: files changed in the old folder
+    /// since, waiting for their device to update and follow.
+    #[serde(default)]
+    pub old_waiting: Option<u32>,
 }
 
 /// One device as the list shows it.
@@ -49,6 +53,9 @@ pub struct DeviceRow {
     pub seen: Option<Timestamp>,
     /// How it answered this device's last request to lock.
     pub answer: LockAnswer,
+    /// After a re-key: whether it writes in the new vault yet. `None` if never re-keyed.
+    #[serde(default)]
+    pub followed: Option<bool>,
 }
 
 /// How a device answered the last request to lock.

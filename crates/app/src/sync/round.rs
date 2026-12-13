@@ -137,6 +137,18 @@ fn execute(manager: &SessionManager, mut job: Job) -> bool {
     outcome.is_ok_and(|report| !report.conflicts.is_empty() || !report.merged.is_empty())
 }
 
+/// After a good round: the old folder's stub and its late writes, for the device list.
+fn old_folder(manager: &SessionManager, remote: &mut dyn Remote, held: &Held<'_>, good: bool) {
+    if !good {
+        return;
+    }
+    let waiting = crate::rekey::after_round(manager, remote);
+    let mut held = held.borrow_mut();
+    if let Some(open) = held.as_mut().and_then(|i| i.session.unlocked_mut()) {
+        open.workspace.devices().set_old_waiting(waiting);
+    }
+}
+
 /// One `sync_once`, with the lock handed back around every remote call. Once the remote
 /// holds the vault, an empty remote is never taken for a first upload again.
 fn engine<'m>(
@@ -167,6 +179,7 @@ fn engine<'m>(
     }
     let moved = matches!(sink.refusal, Some(AppError::Vault(VaultError::Moved)));
     look_for_rekey(manager, &mut guarded, others && !moved);
+    old_folder(manager, &mut guarded, held, report.is_ok());
     match (report, sink.refusal) {
         (Err(SyncError::Refused), Some(AppError::Vault(VaultError::Moved))) => {
             if rekeyed::notice(&manager.paths, &mut guarded, manager.fence)? {

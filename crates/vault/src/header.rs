@@ -1,6 +1,8 @@
 //! The vault header `vault.json`: identity, profile and keyslots, in plain JSON.
 
+pub(crate) mod join;
 pub(crate) mod merge;
+pub(crate) mod stamp;
 #[cfg(test)]
 mod tests;
 pub(crate) mod v3;
@@ -9,7 +11,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest as _, Sha256};
 use wa_domain::{Timestamp, VaultId};
 
 use crate::error::VaultError;
@@ -60,6 +61,9 @@ pub struct Header {
     /// Format 3: every older vault key, wrapped under this one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     previous_keys: Vec<v3::PreviousKey>,
+    /// Format 3: ids of the keyslots a change removed, never to come back.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    retired: Vec<join::Tombstone>,
 }
 
 #[derive(Deserialize)]
@@ -106,7 +110,9 @@ impl Header {
             });
         }
         let header: Self = serde_json::from_slice(bytes).map_err(|_err| VaultError::BadHeader)?;
-        let extras = header.predecessor.is_some() || !header.previous_keys.is_empty();
+        let extras = header.predecessor.is_some()
+            || !header.previous_keys.is_empty()
+            || !header.retired.is_empty();
         if header.keyslots.is_empty()
             || !header.keyslots.iter().all(Keyslot::is_valid)
             || (header.format() == Format::V2 && extras)
@@ -128,6 +134,11 @@ impl Header {
         self.previous_keys
             .iter()
             .any(|key| key.is(vault_id, key_check))
+    }
+
+    /// How many passphrases open this vault.
+    pub const fn passphrases(&self) -> usize {
+        self.keyslots.len()
     }
 
     /// What tells this vault's key from others, without revealing it.
@@ -181,10 +192,12 @@ impl Header {
             keyslots: Vec::new(),
             predecessor: None,
             previous_keys: Vec::new(),
+            retired: Vec::new(),
         })
     }
 
-    /// This header with one passphrase keyslot replacing all others.
+    /// This header with one passphrase keyslot replacing all others; in format 3 the
+    /// others are retired, so sync never brings them back.
     pub(crate) fn with_passphrase(
         &self,
         master: &MasterKey,
@@ -195,7 +208,10 @@ impl Header {
         let slot = Keyslot::wrap(master, passphrase, kdf, &self.binding())?;
         let mut header = self.clone();
         header.keyslots = vec![slot];
-        Ok(header)
+        Ok(match self.format() {
+            Format::V2 => header,
+            Format::V3 => join::retire_all(self, header, master)?,
+        })
     }
 
     /// Unwraps the vault key with a passphrase and confirms it against the key check.
@@ -225,19 +241,6 @@ impl Header {
         let mut json = serde_json::to_vec_pretty(self).map_err(|_err| VaultError::BadHeader)?;
         json.push(b'\n');
         Ok(json)
-    }
-
-    /// SHA-256 of the vault id, profile, key check and every keyslot: it changes with any
-    /// new passphrase, recovery or vault key, and binds device slots to this header.
-    pub(crate) fn stamp(&self) -> Result<[u8; 32], VaultError> {
-        let slots = serde_json::to_vec(&self.keyslots).map_err(|_err| VaultError::BadHeader)?;
-        let mut hash = Sha256::new();
-        hash.update(self.format().label("header-stamp"));
-        hash.update(self.vault_id.as_bytes());
-        hash.update([self.profile.byte()]);
-        hash.update(self.key_check.0);
-        hash.update(&slots);
-        Ok(hash.finalize().into())
     }
 
     fn binding(&self) -> Vec<u8> {

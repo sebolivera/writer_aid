@@ -57,6 +57,16 @@ pub fn rekey(
     Ok((new, phrase))
 }
 
+/// The vault key of `vault`, for the header bindings it checks.
+pub(crate) const fn master_of(vault: &Vault) -> &MasterKey {
+    &vault.master
+}
+
+/// The 24 words of `vault`'s key: after a re-key, the new ones to show.
+pub fn recovery_phrase(vault: &Vault) -> RecoveryPhrase {
+    RecoveryPhrase::from_key(&vault.master)
+}
+
 /// Opens, read-only, the older generation `vault_id` of `current` in `dir`, with the key
 /// `current` keeps for it: to read what a stale device wrote there.
 ///
@@ -79,7 +89,15 @@ pub fn open_previous(current: &Vault, dir: &Path, vault_id: VaultId) -> Result<V
 /// # Errors
 /// [`VaultError::BadHeader`] if it cannot be serialized.
 pub fn moved_stub(old: &Vault) -> Result<Vec<u8>, VaultError> {
-    Moved::of(&old.header).to_json()
+    moved_stub_of(&old.header)
+}
+
+/// [`moved_stub`] of the vault `header` describes, without its key.
+///
+/// # Errors
+/// [`VaultError::BadHeader`] if it cannot be serialized.
+pub fn moved_stub_of(header: &Header) -> Result<Vec<u8>, VaultError> {
+    Moved::of(header).to_json()
 }
 
 fn previous_keys(

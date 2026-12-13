@@ -21,6 +21,7 @@ mod mentions;
 mod organize;
 mod pages;
 mod progress;
+mod rekey;
 mod relations;
 pub mod saving;
 mod session;
@@ -59,6 +60,10 @@ pub use pages::{
     RefreshPage, SaveBody, SaveMeta, Saved, TreeNode, Wiki,
 };
 pub use progress::{GetBridge, SetBridge, SetLastOpen, WeekStats, WordTotal};
+pub use rekey::{
+    CancelRekey, ChangePassphrase, ConfirmNewWords, GetNewWords, GetRekey, RekeyStatus, RekeyStep,
+    RemoveOldVault, ResumeRekey, StartRekey,
+};
 pub use relations::{
     AllRelations, ListRelations, RelationDraft, RelationGroup, RelationRow, RemoveRelation,
     SaveRelation,
