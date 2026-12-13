@@ -13,6 +13,7 @@ pub mod devices;
 pub mod export;
 pub mod fingerprint;
 pub mod folder;
+pub mod forget;
 pub mod licenses;
 pub mod passphrase;
 pub mod rekey;

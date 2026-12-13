@@ -90,7 +90,7 @@ page shows how the pieces fit.
 | `welcome`, `create`, `words` | No vault, no remote |
 | `join` | "Join my existing vault": Dropbox, plus a folder on desktop |
 | `finish` | No vault but a remote: progress, or Try again / link again / recover / disconnect |
-| `locked`, `recover` | A vault; "Vault found" if it just arrived |
+| `locked`, `recover` | A vault; "Vault found" if it just arrived. "Not this vault? Forget it on this device…" opens `settings/forget.rs` without unlocking |
 
 - `flow.rs`: steps, `part()` (what shows) and `Flow`, the state that outlives each part, so a
   running create always delivers its words. Making a vault ignores session news.

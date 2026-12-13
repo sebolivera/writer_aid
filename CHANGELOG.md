@@ -11,6 +11,10 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - Page menu › **Reading marks** shows the marks again: they were fetched only when the page
   opened, so marks made on another device (synced after the page opened) never reached the
   editor and the toggle had nothing to show. Turning them on, and each sync, now fetches them.
+- The unlock screen offers **Not this vault? Forget it on this device…**: the same typed
+  "forget" as in Settings, without unlocking first. The sync place is never touched; while
+  locked, the warning counts this device's unsynced encrypted files and says that only they
+  could be counted. Afterwards the welcome screen shows, and a restart opens nothing.
 
 ## 0.5.1 — 2026-12-13
 
