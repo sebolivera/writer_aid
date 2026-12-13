@@ -12,6 +12,7 @@ use super::Device;
 use super::join::{body, save, unlock};
 use super::lineage::{PAGE, pair, settle};
 use super::remote::Cloud;
+use crate::fence::Fence;
 use crate::session::check_idle;
 use crate::session::obey::GRACE_MS;
 use crate::tests::PASSPHRASE;
@@ -188,13 +189,14 @@ fn of_two_requests_made_at_once_exactly_one_device_stays_open() {
 }
 
 #[test]
-fn a_request_made_before_this_unlock_is_answered_without_locking() {
+fn a_request_here_at_unlock_is_answered_without_locking() {
     let cloud = Cloud::default();
     let (laptop, phone) = two(&cloud);
-    phone.ask(&LockVault).unwrap();
     laptop.ask(&LockOthers).unwrap();
     laptop.ask(&SyncNow).unwrap();
-    phone.manager.clock.advance(1_000);
+    phone.ask(&SyncNow).unwrap();
+    assert!(asked(&phone).is_some(), "heard, then the app was closed");
+    let phone = phone.restart(Fence::Dev);
     unlock(&phone, PASSPHRASE).unwrap();
     cloud.link(&phone).unwrap();
     settle(&[&phone, &laptop]);

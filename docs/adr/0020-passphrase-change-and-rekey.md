@@ -48,8 +48,8 @@ is not listed until it writes (opening a page does).
 - **Signal:** `lock_request` with epoch = highest seen + 1 (epochs over 1000 above every
   other device's are ignored), in the asker's **own** file. Ordered by (epoch, device id); a
   device obeys the highest one above all it asked or answered, never its own, so of two made
-  at once one asker stays open. One already here at unlock or brought by the first round
-  after it came **before** this session (rounds tell, never clocks): answered `stayed_open`.
+  at once one asker stays open. One already in this device's files at unlock came **before**
+  this session (never clocks): answered `stayed_open`. Any a round brings later binds.
   A later one: the UI hears `lock_asked_by`, saves the open text, sends `vault.lock`; the app
   syncs, writes `lock_ack` only once nothing waits to leave, syncs it, locks. Offline or cut
   short, it locks anyway and answers after the next round that sends everything. Without the

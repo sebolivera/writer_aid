@@ -78,7 +78,7 @@ sequenceDiagram
 - `vault.recover` holds the session lock while it replaces `vault.json`, as rounds do.
 - **Lock requests** ([ADR 0020](../../docs/adr/0020-passphrase-change-and-rekey.md)): before each round
   `before_round` refreshes this device's file and answers `stayed_open` a request older than this
-  session (`Floor`: here at unlock or brought by its first round; never clocks). A later one sets
+  session (`Floor`: already in its files at unlock, never by clocks). A later one sets
   `lock_asked_by`; `vault.lock` syncs, and the round that leaves nothing pending writes the answer
   (`owed`, kept across locks), then it locks, also offline. Without the UI, the timer's
   `check_idle` obeys after `GRACE_MS` (30 s); `foregrounded` never syncs on the main thread.

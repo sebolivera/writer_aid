@@ -63,12 +63,13 @@ impl Unlocked {
         for (object, lineage) in lineages {
             store.holds(object, lineage);
         }
-        let workspace = Workspace::open(loaded, device.id, device.name.clone(), store);
+        let mut workspace = Workspace::open(loaded, device.id, device.name.clone(), store);
+        let floor = super::obey::Floor::at_unlock(&mut workspace);
         Ok(Self {
             workspace,
             conflicts,
             unreadable: 0,
-            floor: super::obey::Floor::default(),
+            floor,
             unread: skipped.into_iter().map(Object::key).collect(),
         })
     }

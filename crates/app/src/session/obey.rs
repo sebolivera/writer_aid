@@ -4,10 +4,11 @@
 //! Without an answer from the UI within [`GRACE_MS`], the auto-lock timer obeys alone:
 //! text the editor had not saved yet stays in the UI and is saved after the next unlock.
 //!
-//! Which requests came before this session opened is told by sync rounds, never by
-//! comparing clocks: those already here at unlock or brought by its first round.
+//! Which requests came before this session opened is told by what was here at unlock,
+//! never by comparing clocks: anything a round brings later binds, the first one too.
 
 use wa_domain::{LockOrder, Timestamp};
+use wa_workspace::{Store, Workspace};
 
 use super::{Inner, SessionManager, vault};
 use crate::sync;
@@ -26,18 +27,22 @@ pub(crate) struct Obey {
     pub(crate) order: LockOrder,
 }
 
-/// The requests to lock made before this session opened, as far as sync rounds tell.
+/// The requests to lock already in this device's files when this session opened.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Floor {
-    /// Whether a round succeeded since unlock; until then every request is older.
-    synced: bool,
-    /// The highest request due after that first round: it and those below are older.
+    /// The highest one due then: it and those below are older than this session.
     old: Option<LockOrder>,
 }
 
 impl Floor {
+    /// What `workspace`, just opened, holds.
+    pub(crate) fn at_unlock<S: Store>(workspace: &mut Workspace<S>) -> Self {
+        let old = workspace.devices().lock_due().map(|(due, _by)| due.order);
+        Self { old }
+    }
+
     fn is_old(self, order: LockOrder) -> bool {
-        !self.synced || self.old.is_some_and(|old| order <= old)
+        self.old.is_some_and(|old| order <= old)
     }
 }
 
@@ -90,15 +95,7 @@ pub(crate) fn notice(inner: &mut Inner, now: Timestamp) -> bool {
             Err(err) => log::warn!("a request to lock could not be answered: {err}"),
         }
     }
-    let due = open.workspace.devices().lock_due();
-    if !open.floor.synced {
-        open.floor = Floor {
-            synced: true,
-            old: due.map(|(due, _by)| due.order),
-        };
-        return false;
-    }
-    let Some((due, by)) = due else {
+    let Some((due, by)) = open.workspace.devices().lock_due() else {
         return false;
     };
     let known = inner.obey.is_some() || inner.owed == Some(due.order);

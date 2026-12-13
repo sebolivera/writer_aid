@@ -45,6 +45,25 @@ fn the_answer_never_leaves_before_the_changes() {
 }
 
 #[test]
+fn a_request_brought_by_the_first_round_after_unlock_binds() {
+    let cloud = Cloud::default();
+    let (laptop, phone) = two(&cloud);
+    phone.ask(&LockVault).unwrap();
+    laptop.ask(&LockOthers).unwrap();
+    laptop.ask(&SyncNow).unwrap();
+    unlock(&phone, PASSPHRASE).unwrap();
+    cloud.link(&phone).unwrap();
+    assert!(
+        asked(&phone).is_some(),
+        "made while it was locked: it binds"
+    );
+    phone.ask(&LockVault).unwrap();
+    assert_eq!(phone.state(), SessionState::Locked, "locked");
+    laptop.ask(&SyncNow).unwrap();
+    assert_eq!(answer(&laptop, &phone), LockAnswer::Locked, "answered");
+}
+
+#[test]
 fn clocks_that_disagree_change_nothing() {
     let cloud = Cloud::default();
     let (laptop, phone) = two(&cloud);
