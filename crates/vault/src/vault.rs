@@ -1,12 +1,13 @@
 //! The unlocked vault: the only way to read or write objects.
 
+mod debug;
 pub(crate) mod device;
 pub(crate) mod peek;
 mod recover;
+pub(crate) mod rekey;
 #[cfg(test)]
 mod tests;
 
-use core::fmt;
 use std::path::{Path, PathBuf};
 
 use secrecy::SecretString;
@@ -15,6 +16,7 @@ use zeroize::Zeroizing;
 
 use crate::envelope::{self, Address, MAX_ENVELOPE, ObjectKind};
 use crate::error::VaultError;
+use crate::format::Format;
 use crate::fsx;
 use crate::header::{Header, MAX_HEADER_LEN, Profile};
 use crate::kdf::KdfParams;
@@ -27,9 +29,12 @@ const SECRET_ID: [u8; 16] = [0; 16];
 /// An unlocked vault. Dropping it wipes its keys from RAM: that is how the app locks.
 pub struct Vault {
     dir: PathBuf,
+    objects_dir: PathBuf,
     header: Header,
     master: MasterKey,
     objects: ObjectKey,
+    /// An older key generation, opened only to read a stale device's writes.
+    retired: bool,
 }
 
 impl Vault {
@@ -113,7 +118,8 @@ impl Vault {
     /// [`VaultError::BadSecret`] if the new header belongs to another vault or key,
     /// plus the errors of [`Vault::read_header`].
     pub fn reread_header(&self) -> Result<Self, VaultError> {
-        let header = recover::same_vault(Self::read_header(&self.dir)?, self)?;
+        let header = rekey::header_in(&self.dir, self.format())?;
+        let header = recover::same_vault(header, self)?;
         let master = MasterKey::from_bytes(self.master.as_bytes());
         Self::assemble(&self.dir, header, master)
     }
@@ -145,9 +151,14 @@ impl Vault {
         self.header.vault_id()
     }
 
-    /// The vault folder.
+    /// The vault folder, holding `vault.json`.
     pub fn dir(&self) -> &Path {
         &self.dir
+    }
+
+    /// Format 2, or 3 for a re-keyed vault.
+    pub fn format(&self) -> Format {
+        self.header.format()
     }
 
     /// Encrypts `data` into the object file of `id`, replacing it atomically.
@@ -156,7 +167,10 @@ impl Vault {
     /// [`VaultError::NotStored`] for [`ObjectKind::Secret`], [`VaultError::TooLarge`]
     /// above [`MAX_PAYLOAD`](crate::MAX_PAYLOAD) bytes; I/O errors.
     pub fn write<K>(&self, kind: ObjectKind, id: &Id<K>, data: &[u8]) -> Result<(), VaultError> {
-        let path = layout::object_path(&self.dir, kind, id.as_bytes())?;
+        if self.retired {
+            return Err(VaultError::Retired);
+        }
+        let path = layout::object_path(&self.objects_dir, kind, id.as_bytes())?;
         let sealed = envelope::seal(&self.objects, &self.address(kind, id.as_bytes()), data)?;
         fsx::write_atomic(&path, &sealed)?;
         Ok(())
@@ -172,7 +186,7 @@ impl Vault {
         kind: ObjectKind,
         id: &Id<K>,
     ) -> Result<Option<Zeroizing<Vec<u8>>>, VaultError> {
-        let path = layout::object_path(&self.dir, kind, id.as_bytes())?;
+        let path = layout::object_path(&self.objects_dir, kind, id.as_bytes())?;
         let Some(bytes) = layout::read_limited(&path, MAX_ENVELOPE)? else {
             return Ok(None);
         };
@@ -181,7 +195,7 @@ impl Vault {
 
     /// Whether there is a file for the object `id`, readable or not.
     pub fn holds_file<K>(&self, kind: ObjectKind, id: &Id<K>) -> bool {
-        layout::object_path(&self.dir, kind, id.as_bytes())
+        layout::object_path(&self.objects_dir, kind, id.as_bytes())
             .is_ok_and(|path| path.symlink_metadata().is_ok())
     }
 
@@ -190,7 +204,7 @@ impl Vault {
     /// # Errors
     /// [`VaultError::NotStored`] for [`ObjectKind::Secret`]; I/O errors.
     pub fn list(&self, kind: ObjectKind) -> Result<Vec<[u8; 16]>, VaultError> {
-        layout::list(&self.dir, kind)
+        layout::list(&self.objects_dir, kind)
     }
 
     /// Encrypts a device-local secret, such as a remote's token, for storage outside the folder.
@@ -218,30 +232,19 @@ impl Vault {
     }
 
     fn assemble(dir: &Path, header: Header, master: MasterKey) -> Result<Self, VaultError> {
-        let objects = master.object_key(&header.vault_id(), header.profile())?;
+        let (format, id) = (header.format(), header.vault_id());
+        let objects = master.object_key_in(format, &id, header.profile())?;
         Ok(Self {
             dir: dir.to_path_buf(),
+            objects_dir: format.objects_dir(dir, id),
             header,
             master,
             objects,
+            retired: false,
         })
     }
 
     const fn address(&self, kind: ObjectKind, object: &[u8; 16]) -> Address {
-        Address {
-            kind,
-            vault: *self.header.vault_id().as_bytes(),
-            object: *object,
-        }
-    }
-}
-
-impl fmt::Debug for Vault {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Vault")
-            .field("dir", &self.dir)
-            .field("vault_id", &self.vault_id())
-            .field("profile", &self.profile())
-            .finish_non_exhaustive()
+        Address::of(kind, self.header.vault_id(), object)
     }
 }

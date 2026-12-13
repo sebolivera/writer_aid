@@ -16,7 +16,6 @@ use crate::error::VaultError;
 use crate::header::Header;
 use crate::keys::{self, KEY_LEN, MasterKey};
 
-const AAD_PREFIX: &[u8] = b"writer-aid/v2/device-slot";
 const NONCE_LEN: usize = 24;
 const TAG_LEN: usize = 16;
 /// Length of [`DeviceSlot::sealed`]: nonce, sealed key, tag.
@@ -69,7 +68,11 @@ pub fn device_slot(vault: &Vault) -> Result<DeviceSlot, VaultError> {
     let nonce = keys::random_bytes::<NONCE_LEN>()?;
     let mut key = Zeroizing::new(*vault.master.as_bytes());
     let tag = keys::cipher(secret.as_bytes())
-        .encrypt_inout_detached((&nonce).into(), &aad(&stamp), key.as_mut_slice().into())
+        .encrypt_inout_detached(
+            (&nonce).into(),
+            &aad(vault.header.format(), &stamp),
+            key.as_mut_slice().into(),
+        )
         .map_err(|_err| VaultError::Kdf)?;
     let mut sealed = Vec::with_capacity(SEALED_LEN);
     sealed.extend_from_slice(&nonce);
@@ -119,7 +122,7 @@ fn open(header: &Header, secret: &DeviceSecret, sealed: &[u8]) -> Result<MasterK
     keys::cipher(secret.as_bytes())
         .decrypt_inout_detached(
             nonce.into(),
-            &aad(&header.stamp()?),
+            &aad(header.format(), &header.stamp()?),
             key.as_mut_slice().into(),
             tag,
         )
@@ -132,9 +135,9 @@ fn open(header: &Header, secret: &DeviceSecret, sealed: &[u8]) -> Result<MasterK
     }
 }
 
-fn aad(stamp: &[u8; 32]) -> Vec<u8> {
-    let mut aad = Vec::with_capacity(AAD_PREFIX.len() + stamp.len());
-    aad.extend_from_slice(AAD_PREFIX);
+fn aad(format: crate::format::Format, stamp: &[u8; 32]) -> Vec<u8> {
+    let mut aad = format.label("device-slot");
+    aad.reserve(stamp.len());
     aad.extend_from_slice(stamp);
     aad
 }

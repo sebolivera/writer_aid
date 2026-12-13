@@ -24,6 +24,7 @@ mod lock;
 mod login;
 mod marks;
 mod missing;
+mod moved;
 mod newer;
 mod own_key;
 mod prefix;

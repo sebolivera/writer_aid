@@ -3,8 +3,8 @@
 pub(crate) mod merge;
 #[cfg(test)]
 mod tests;
+pub(crate) mod v3;
 
-use core::cmp::Ordering;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use secrecy::SecretString;
@@ -13,13 +13,11 @@ use sha2::{Digest as _, Sha256};
 use wa_domain::{Timestamp, VaultId};
 
 use crate::error::VaultError;
+use crate::format::Format;
 use crate::hex::Hex;
 use crate::kdf::KdfParams;
 use crate::keys::MasterKey;
 use crate::keyslot::{self, Keyslot};
-
-/// The one format this version reads and writes; see ADR 0014 before changing it.
-const FORMAT: u32 = 2;
 
 /// Largest `vault.json` accepted from disk.
 pub(crate) const MAX_HEADER_LEN: usize = 64 << 10;
@@ -56,32 +54,77 @@ pub struct Header {
     created_ms: i64,
     key_check: Hex<16>,
     keyslots: Vec<Keyslot>,
+    /// Format 3: the vault this key generation replaced.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    predecessor: Option<v3::Predecessor>,
+    /// Format 3: every older vault key, wrapped under this one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    previous_keys: Vec<v3::PreviousKey>,
 }
 
 #[derive(Deserialize)]
 struct FormatProbe {
     format: u32,
+    #[serde(default)]
+    moved: Option<String>,
 }
 
 impl Header {
-    /// Parses the bytes of `vault.json`.
+    /// Parses the bytes of a format 2 `vault.json`, the format of every `v2/` folder.
     ///
     /// # Errors
-    /// [`VaultError::OldFormat`] or [`VaultError::NewerFormat`] for another format,
-    /// [`VaultError::BadHeader`] for anything malformed.
+    /// [`VaultError::Moved`] for the stub of a re-keyed vault, [`VaultError::OldFormat`] or
+    /// [`VaultError::NewerFormat`] for another format, [`VaultError::BadHeader`] for
+    /// anything malformed.
     pub fn parse(bytes: &[u8]) -> Result<Self, VaultError> {
+        Self::parse_in(bytes, Format::V2)
+    }
+
+    /// Parses the bytes of a `vault.json` that must be of `format`.
+    ///
+    /// # Errors
+    /// As [`Header::parse`].
+    pub fn parse_in(bytes: &[u8], format: Format) -> Result<Self, VaultError> {
         let probe: FormatProbe =
             serde_json::from_slice(bytes).map_err(|_err| VaultError::BadHeader)?;
-        match probe.format.cmp(&FORMAT) {
-            Ordering::Less => return Err(VaultError::OldFormat),
-            Ordering::Greater => return Err(VaultError::NewerFormat),
-            Ordering::Equal => {},
+        if probe.moved.is_some() && probe.format == Format::V3.number() {
+            return Err(VaultError::Moved);
+        }
+        if probe.format != format.number() {
+            return Err(if probe.format > format.number() {
+                VaultError::NewerFormat
+            } else {
+                VaultError::OldFormat
+            });
         }
         let header: Self = serde_json::from_slice(bytes).map_err(|_err| VaultError::BadHeader)?;
-        if header.keyslots.is_empty() || !header.keyslots.iter().all(Keyslot::is_valid) {
+        let extras = header.predecessor.is_some() || !header.previous_keys.is_empty();
+        if header.keyslots.is_empty()
+            || !header.keyslots.iter().all(Keyslot::is_valid)
+            || (header.format() == Format::V2 && extras)
+        {
             return Err(VaultError::BadHeader);
         }
         Ok(header)
+    }
+
+    /// The format of this vault.
+    pub fn format(&self) -> Format {
+        Format::from_number(self.format).unwrap_or(Format::V2)
+    }
+
+    /// Whether the vault `vault_id` with the key `key_check` tells was re-keyed, once or
+    /// more, into this one, as the plain header claims: a device holding it may follow
+    /// here. Proven only once unlocked ([`open_previous`](crate::open_previous)).
+    pub fn follows(&self, vault_id: VaultId, key_check: [u8; 16]) -> bool {
+        self.previous_keys
+            .iter()
+            .any(|key| key.is(vault_id, key_check))
+    }
+
+    /// What tells this vault's key from others, without revealing it.
+    pub const fn key_check(&self) -> [u8; 16] {
+        self.key_check.0
     }
 
     /// The vault's id.
@@ -105,19 +148,31 @@ impl Header {
         profile: Profile,
         master: &MasterKey,
     ) -> Result<Self, VaultError> {
+        Self::fresh_in(Format::V2, vault_id, profile, master)
+    }
+
+    /// [`Header::fresh`] for a vault of `format`.
+    pub(crate) fn fresh_in(
+        format: Format,
+        vault_id: VaultId,
+        profile: Profile,
+        master: &MasterKey,
+    ) -> Result<Self, VaultError> {
         let created_ms = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |elapsed| {
                 i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX)
             });
-        let key_check = Hex(master.key_check(&vault_id, profile)?);
+        let key_check = Hex(master.key_check_in(format, &vault_id, profile)?);
         Ok(Self {
-            format: FORMAT,
+            format: format.number(),
             vault_id,
             profile,
             created_ms,
             key_check,
             keyslots: Vec::new(),
+            predecessor: None,
+            previous_keys: Vec::new(),
         })
     }
 
@@ -133,6 +188,18 @@ impl Header {
         let mut header = self.clone();
         header.keyslots = vec![slot];
         Ok(header)
+    }
+
+    /// This format 3 header as the successor of `before`, keeping `previous` keys.
+    pub(crate) fn succeeding(mut self, before: &Self, previous: Vec<v3::PreviousKey>) -> Self {
+        self.predecessor = Some(v3::Predecessor::of(before));
+        self.previous_keys = previous;
+        self
+    }
+
+    /// The older vault keys it keeps.
+    pub(crate) fn previous_keys(&self) -> &[v3::PreviousKey] {
+        &self.previous_keys
     }
 
     /// Unwraps the vault key with a passphrase and confirms it against the key check.
@@ -154,7 +221,7 @@ impl Header {
 
     /// Whether `master` and the profile are this vault's, according to the key check.
     pub(crate) fn accepts(&self, master: &MasterKey) -> Result<bool, VaultError> {
-        Ok(master.key_check(&self.vault_id, self.profile)? == self.key_check.0)
+        Ok(master.key_check_in(self.format(), &self.vault_id, self.profile)? == self.key_check.0)
     }
 
     /// The pretty-printed JSON written to `vault.json`.
@@ -169,7 +236,7 @@ impl Header {
     pub(crate) fn stamp(&self) -> Result<[u8; 32], VaultError> {
         let slots = serde_json::to_vec(&self.keyslots).map_err(|_err| VaultError::BadHeader)?;
         let mut hash = Sha256::new();
-        hash.update(b"writer-aid/v2/header-stamp");
+        hash.update(self.format().label("header-stamp"));
         hash.update(self.vault_id.as_bytes());
         hash.update([self.profile.byte()]);
         hash.update(self.key_check.0);
@@ -178,6 +245,6 @@ impl Header {
     }
 
     fn binding(&self) -> Vec<u8> {
-        keyslot::binding(&self.vault_id, self.profile)
+        keyslot::binding_in(self.format(), &self.vault_id, self.profile)
     }
 }

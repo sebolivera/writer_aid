@@ -140,8 +140,8 @@ a minute. Storage doubles until the writer removes old folders.
 
 ## Build order (each PR shippable and reviewed)
 1. ✓ **Devices and lock** (format 2, additive): list, request and answer, `format-2-f`.
-2. **Format 3 reader and stale-writer import:** format 3 in the vault crate (re-key as a
-   library function, tested from every fixture), `v3/` sync, stub, catch-up, fixtures.
+2. **Format 3 reader and stale-writer import:** format 3 in the vault crate (✓: re-key as a
+   library function, stub; to do: tested from every fixture), `v3/` sync, catch-up, fixtures.
    No UI starts a re-key yet: this release lets every device understand one.
 3. **Passphrase change and re-key flow:** Settings screens, journal and resume, slot join
    (A), new words, docs (`vault-format`, `sync`, `data-model`, guide table).

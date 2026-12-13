@@ -67,7 +67,7 @@ pub(super) fn check_remote(
     fence: Fence,
 ) -> Result<bool, AppError> {
     let mut remote = Versioned::new(remote);
-    if let Err(err @ (VaultError::OldFormat | VaultError::NewerFormat)) =
+    if let Err(err @ (VaultError::OldFormat | VaultError::NewerFormat | VaultError::Moved)) =
         Vault::read_header(vault_dir)
     {
         return Err(err.into());
@@ -96,7 +96,10 @@ pub(super) fn check_header(
     fence: Fence,
 ) -> Result<VaultId, AppError> {
     let theirs = Header::parse(bytes).map_err(|err| {
-        if matches!(err, VaultError::OldFormat | VaultError::NewerFormat) {
+        if matches!(
+            err,
+            VaultError::OldFormat | VaultError::NewerFormat | VaultError::Moved
+        ) {
             AppError::unsupported(OTHER_FORMAT)
         } else {
             AppError::invalid(BAD_HEADER)

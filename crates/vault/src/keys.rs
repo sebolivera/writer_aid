@@ -8,19 +8,17 @@ use wa_domain::VaultId;
 use zeroize::Zeroizing;
 
 use crate::error::VaultError;
+use crate::format::Format;
 use crate::header::Profile;
 
 /// Length of every symmetric key in this crate.
 pub(crate) const KEY_LEN: usize = 32;
 
-const OBJECTS_INFO: &[u8] = b"writer-aid/v2/objects";
-const CHECK_INFO: &[u8] = b"writer-aid/v2/check";
-
 /// The random 256-bit vault key; wiped from RAM on drop, deliberately not `Debug`.
 pub(crate) struct MasterKey(Zeroizing<[u8; KEY_LEN]>);
 
-/// The subkey that encrypts every envelope of one vault.
-pub(crate) struct ObjectKey(Zeroizing<[u8; KEY_LEN]>);
+/// The subkey that encrypts every envelope of one vault, and the format they are in.
+pub(crate) struct ObjectKey(Zeroizing<[u8; KEY_LEN]>, Format);
 
 impl MasterKey {
     /// A fresh key from the operating system's randomness.
@@ -47,19 +45,50 @@ impl MasterKey {
         vault: &VaultId,
         profile: Profile,
     ) -> Result<ObjectKey, VaultError> {
-        self.subkey(vault, OBJECTS_INFO, profile).map(ObjectKey)
+        self.object_key_in(Format::V2, vault, profile)
+    }
+
+    /// The envelope key of the vault `vault` of `format`.
+    pub(crate) fn object_key_in(
+        &self,
+        format: Format,
+        vault: &VaultId,
+        profile: Profile,
+    ) -> Result<ObjectKey, VaultError> {
+        let key = self.subkey(vault, &format.label("objects"), profile)?;
+        Ok(ObjectKey(key, format))
     }
 
     /// First 16 bytes of SHA-256 of the check subkey: tells a right key and
     /// profile from wrong ones.
+    #[cfg(test)]
     pub(crate) fn key_check(
         &self,
         vault: &VaultId,
         profile: Profile,
     ) -> Result<[u8; 16], VaultError> {
-        let check = self.subkey(vault, CHECK_INFO, profile)?;
+        self.key_check_in(Format::V2, vault, profile)
+    }
+
+    /// The key check of the vault `vault` of `format`.
+    pub(crate) fn key_check_in(
+        &self,
+        format: Format,
+        vault: &VaultId,
+        profile: Profile,
+    ) -> Result<[u8; 16], VaultError> {
+        let check = self.subkey(vault, &format.label("check"), profile)?;
         let digest: [u8; 32] = Sha256::digest(check.as_slice()).into();
         digest.first_chunk::<16>().copied().ok_or(VaultError::Kdf)
+    }
+
+    /// The key that wraps older vault keys in a format 3 header (`previous_keys`).
+    pub(crate) fn previous_wrap_key(
+        &self,
+        vault: &VaultId,
+        profile: Profile,
+    ) -> Result<Zeroizing<[u8; KEY_LEN]>, VaultError> {
+        self.subkey(vault, &Format::V3.label("previous-keys"), profile)
     }
 
     fn subkey(
@@ -80,6 +109,11 @@ impl ObjectKey {
     /// The raw key bytes.
     pub(crate) fn as_bytes(&self) -> &[u8; KEY_LEN] {
         &self.0
+    }
+
+    /// The format of the envelopes it seals.
+    pub(crate) const fn format(&self) -> Format {
+        self.1
     }
 }
 

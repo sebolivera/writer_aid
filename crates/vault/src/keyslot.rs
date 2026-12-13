@@ -8,12 +8,12 @@ use wa_domain::VaultId;
 use zeroize::Zeroizing;
 
 use crate::error::VaultError;
+use crate::format::Format;
 use crate::header::Profile;
 use crate::hex::Hex;
 use crate::kdf::KdfParams;
 use crate::keys::{self, KEY_LEN, MasterKey};
 
-const AAD_PREFIX: &[u8] = b"writer-aid/v2/keyslot";
 const ARGON2_VERSION: u32 = 19;
 const WRAPPED_LEN: usize = KEY_LEN + 16;
 
@@ -141,9 +141,15 @@ impl Keyslot {
 }
 
 /// The keyslot AAD: prefix, vault id and profile byte, so flipping the profile breaks unlock.
+#[cfg(test)]
 pub(crate) fn binding(vault: &VaultId, profile: Profile) -> Vec<u8> {
-    let mut aad = Vec::with_capacity(AAD_PREFIX.len() + 17);
-    aad.extend_from_slice(AAD_PREFIX);
+    binding_in(Format::V2, vault, profile)
+}
+
+/// The keyslot AAD of a vault of `format`.
+pub(crate) fn binding_in(format: Format, vault: &VaultId, profile: Profile) -> Vec<u8> {
+    let mut aad = format.label("keyslot");
+    aad.reserve(17);
     aad.extend_from_slice(vault.as_bytes());
     aad.push(profile.byte());
     aad
