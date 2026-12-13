@@ -22,6 +22,15 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   paragraphs are gone; sentences over 30 words get a faint tint instead, named in the legend.
 - Wiki pages can be exported on their own: the page menu has **Export as plain text…**, the
   binder row's dialog and Markdown files, for any page and what lies under it (not Android).
+- One card for everything the editor explains, styled like the app (rounded, raised, light
+  and dark). It opens at once when pointing, on a tap, or with the cursor on the spot; it
+  stays while the pointer moves onto it, and Escape or typing closes it. Reading marks and
+  missing links no longer use the system's plain tooltips.
+  - A **spelling** underline says "Not in the English dictionary" (or French), offers up to
+    three fixes to click and **Add to dictionary**. Right-click still lists every suggestion.
+  - A **reading mark** shows its kind and the note.
+  - A **`[[link]]`** shows the page's title, kind and synopsis (or its first lines), with
+    **Open**; a link to a page in the trash or not in this vault says so.
 
 ## 0.5.1 — 2026-12-13
 
@@ -84,67 +93,7 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 - Releases go through a pull request: `cargo xtask bump` makes a `release/vX.Y.Z` branch, and
   merging its PR tags the version and starts the release (still after your approval).
 
-## 0.4.1 — 2026-12-12
-
-The first release of 0.4: the `v0.4.0` tag was pushed before the version bump, so it
-has no release. Everything below is new since 0.3.0.
-
-### Added
-
-- **Edit lens** (page menu or Ctrl+Shift+E; off, never edits): repeated and filter words, sentence-length bars, average and longest; English or French, guessed or set per device.
-- An install guide for friends: which file, the one-time warnings, first start, sync and safety basics ([install](docs/guides/install.md)).
-- **French typography** (Settings → Writing, per device, off by default): as you type, `"`
-  becomes « guillemets » and `; : ! ?` get a no-break space before them (narrow U+202F
-  inside guillemets and before `; ! ?`, U+00A0 before `:`). Times like 10:30 and web
-  addresses are left alone; one undo keeps the plain character.
-- Writing sprints: **Writing sprint…** in the page menu starts a 10, 15, 25 or 45 minute
-  sprint. A small pill beside the word count shows the time left and the net words written
-  (deletions count, never below zero); tap it to pause or stop. When time is up: "Sprint
-  over: N words in M minutes", with **Again**. Nothing is stored; locking ends the sprint.
-- Wiki details list the scenes naming a page (link, title, alias), with **Link** / **Link all**;
-  **Names to look at** (Wiki) lists recurring names without a page: **Create page**, **Ignore** (WB-30).
-- **Relationships** ("Iris, sister of, Maren"): both ways in Details, all in Wiki › Relationships (WB-28).
-- **Story dates on your own calendar** (WB-27): name months, weekdays and years (Timeline › Calendar); give any page a date or range with a time of day in its details; the **Timeline** (binder bar) lists scenes in story order with the days between them, and a dated scene's details show its neighbours and the ages of linked characters ([ADR 0017](docs/adr/0017-story-dates-and-calendar.md)).
-- **Read & mark** (WB-29): paginated reading, marks that never change the text, a revision queue ([ADR 0019](docs/adr/0019-reading-marks.md)).
-- **Continuity** (Desk menu, or Timeline in the binder bar; WB-32): links to missing, trashed or conflict-copy pages, undated scenes, characters named after their death or before their birth, scenes dated before the one above (tag a scene `flashback` to allow it), and relationships with themselves or the trash. Each is "info" or "check", opens the right spot, and can be hidden until the vault locks.
-
-### Changed
-
-- Purging a page also removes its snapshots, on every device and on the remote. Each
-  snapshot file is replaced by a marker that holds no writing, including snapshots taken
-  on another device before it heard of the purge (WB-14,
-  [ADR 0016](docs/adr/0016-snapshot-tombstones.md)).
-
-### Fixed
-
-- A newer vault format in the sync place is no longer missed when Dropbox refuses to
-  describe its `vault.json` (for example `restricted_content`) or a synced folder cannot be
-  looked into: only a genuine "not found" means no other format is there (WB-22).
-- Menu items such as **Snapshot now**, **Freeze draft…**, **Focus mode** and **Move to
-  trash** work again: the menu closed itself before the action ran.
-- The × on tag, alias and sheet-link chips removes them again (saved and synced like any
-  detail): the chip's enlarged touch area sat on top of it.
-- `---`, `***` and `___` alone on a line show as a horizontal rule in the editor (the text
-  stays as written), and `---` under a line no longer turns that line into a heading. The
-  compiled manuscript puts a blank line before such a rule, so other tools agree.
-- Right-click (or long press) on a link in the editor offers **Open link** and **Copy link**
-  instead of the WebView's items, which did nothing. `[[links]]` open their page; web and mail
-  links open in the browser or mail app (never `file:` or `javascript:` ones).
-- A device can now let go of a vault: Settings → This device → **Forget this vault on this
-  device** removes its copy and settings after you type "forget", warns first about changes
-  that have not synced (or that it holds the only copy), and leaves the sync place alone.
-  A restart then shows the welcome screen.
-
-### Data safety
-
-- Relationships are new files in `relations/`, never deleted; 0.3.0 skips them unchanged: update every device ([ADR 0018](docs/adr/0018-relationship-records.md)).
-- Update every device: 0.3.0 and older cannot read a snapshot marker. They skip it and
-  never write over it, but keep showing that snapshot until updated. Nothing else in
-  the vault changes, and fixture `format-2-b` keeps this format open in every release.
-- Story dates and the calendar are new optional keys: 0.3.0 keeps them through its edits and lists the calendar as a page "Story calendar" (leave it); a calendar changed on two devices at once keeps both versions; fixture `format-2-c`.
-- Marks (`marks/`) are left alone by 0.3.0, which does not show or pass them on (`format-2-e`).
-
 ## Older versions
 
-0.3.0: [docs/changelog/0.3.md](docs/changelog/0.3.md). 0.1.0 to 0.2.1:
+0.4.1: [docs/changelog/0.4.md](docs/changelog/0.4.md). 0.3.0: [docs/changelog/0.3.md](docs/changelog/0.3.md). 0.1.0 to 0.2.1:
 [docs/changelog/0.1-0.2.md](docs/changelog/0.1-0.2.md).

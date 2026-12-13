@@ -12,14 +12,19 @@ import { horizontalRules } from "./hr";
 import { proseMarkdown } from "./language";
 import { editLens } from "./lens/lens";
 import { linkMenu } from "./linkmenu";
+import { linkTips } from "./linktip";
 import { markers } from "./marks";
+import { peekField } from "./peek";
 import { pills } from "./pills";
 import { readMarksField, showReadMarks } from "./readmarks";
 import { renderedMarkdown } from "./render/plugin";
 import { frenchTypography, smartTypography } from "./smart";
 import { spelling } from "./spell/plugin";
+import { spellTips } from "./spell/tip";
 import { type Emit, emitFacet } from "./state";
 import { appearance, editorTheme } from "./theme";
+import { editorTips } from "./tip/hover";
+import { tipSources } from "./tip/state";
 
 /** Space kept between the cursor and the edges when scrolling to it (above the thumb bar). */
 export const caretMargin = { top: 24, bottom: 32 };
@@ -46,6 +51,9 @@ export function baseExtensions(emit: Emit, onUpdate: (update: ViewUpdate) => voi
     editorTheme,
     pills,
     linkMenu,
+    editorTips,
+    peekField,
+    tipSources.of(linkTips),
     markers,
     readMarksField,
     linkCompletion,
@@ -76,6 +84,7 @@ export function configExtensions(config: Config): Extension {
       words: config.spellWords,
       base: config.dictionaries,
     }),
+    config.spelling === "off" ? [] : tipSources.of(spellTips),
     config.marks ? showReadMarks : [],
   ];
 }

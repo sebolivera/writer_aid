@@ -40,6 +40,7 @@ const checkers = new WeakMap<EditorView, SpellView>();
 class SpellView implements PluginValue {
   decorations: DecorationSet = Decoration.none;
   speller: Speller | null = null;
+  readonly language: SpellLanguage;
   private readonly view: EditorView;
   private readonly verdicts = new Map<string, boolean>();
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,6 +48,7 @@ class SpellView implements PluginValue {
 
   constructor(view: EditorView, settings: SpellSettings) {
     this.view = view;
+    this.language = settings.language;
     checkers.set(view, this);
     loadDictionaries(settings.base, settings.language)
       .then((dictionaries) => {
@@ -123,6 +125,12 @@ export function misspellingAt(view: EditorView, pos: number): Misspelling | null
     return null;
   }
   return { ...word, suggestions: suggest(word.text, checker.speller) };
+}
+
+/** The dictionaries this editor checks with, while they are loaded. */
+export function spellLanguage(view: EditorView): SpellLanguage | null {
+  const checker = checkers.get(view);
+  return checker?.speller ? checker.language : null;
 }
 
 /** Accepts `word` in this editor at once (the app keeps it for next time). */

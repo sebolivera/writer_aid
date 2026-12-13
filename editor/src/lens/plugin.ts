@@ -8,10 +8,9 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import { type Analysis, analyze, type LensLanguage, pageSummary, resolveLanguage } from "./analyze";
-import { issuesAt } from "./explain";
+import { type Found, issuesAt } from "./explain";
 import { groupAt, lensDecorations } from "./marks";
 import type { Summary } from "./sentences";
-import { lensTip, setLensTip } from "./tip";
 import type { Language } from "./words";
 
 /** Fresh lens results are ready to show. */
@@ -68,33 +67,21 @@ export class LensView implements PluginValue {
     clearTimeout(this.timer);
   }
 
-  /**
-   * Shows the card for the marks at `pos` and highlights the repeat chain there; `null` (or
-   * a spot with no marks) closes it. `tap`: a click or a tap, which always shows it again.
-   */
-  point(pos: number | null, tap = false): void {
+  /** What the marks at `pos` are, or null (also while the lens is reading again). */
+  found(pos: number): Found | null {
     const analysis = this.stale ? null : this.analysis;
     const { state } = this.view;
-    const found =
-      analysis && pos !== null ? issuesAt(analysis, pos, (a, b) => state.sliceDoc(a, b)) : null;
-    const group = analysis && found && pos !== null ? groupAt(analysis, pos) : null;
-    const open = state.field(lensTip, false)?.found.key ?? null;
-    const effects: StateEffect<unknown>[] = [];
-    if (tap || (found?.key ?? null) !== open) {
-      effects.push(setLensTip.of(found));
-    }
-    if (group !== this.hovered) {
-      this.hovered = group;
-      effects.push(lensTick.of(null));
-    }
-    if (effects.length > 0) {
-      this.view.dispatch({ effects });
-    }
+    return analysis ? issuesAt(analysis, pos, (a, b) => state.sliceDoc(a, b)) : null;
   }
 
-  /** Whether the lens card is open. */
-  isOpen(): boolean {
-    return this.view.state.field(lensTip, false) != null;
+  /** Highlights the repeat chain at `pos`; `null` (or a spot with no repeat) clears it. */
+  point(pos: number | null): void {
+    const analysis = this.stale ? null : this.analysis;
+    const group = analysis && pos !== null ? groupAt(analysis, pos) : null;
+    if (group !== this.hovered) {
+      this.hovered = group;
+      this.view.dispatch({ effects: lensTick.of(null) });
+    }
   }
 
   private head(): number {
@@ -142,8 +129,8 @@ function textAt(view: EditorView, event: MouseEvent): number | null {
 }
 
 /**
- * The lens plugin for a language setting. Pointing at a mark, or tapping it, opens a card
- * saying at once what it is, and highlights a repeated word's chain.
+ * The lens plugin for a language setting. Pointing at a repeated word, or tapping it,
+ * highlights its chain; the card comes from the editor's tips (`tip.ts`).
  */
 export function lensPlugin(setting: LensLanguage): ViewPlugin<LensView> {
   return ViewPlugin.define((view) => new LensView(view, setting), {
@@ -159,12 +146,7 @@ export function lensPlugin(setting: LensLanguage): ViewPlugin<LensView> {
         }
       },
       click(event, view) {
-        this.point(textAt(view, event), true);
-      },
-      keydown(event) {
-        if (event.key === "Escape" && this.isOpen()) {
-          this.point(null);
-        }
+        this.point(textAt(view, event));
       },
     },
   });

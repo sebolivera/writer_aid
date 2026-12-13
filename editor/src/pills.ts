@@ -35,9 +35,6 @@ class PillWidget extends WidgetType {
     pill.textContent = this.text;
     pill.setAttribute("role", "link");
     pill.setAttribute("data-page", this.page);
-    if (this.missing) {
-      pill.setAttribute("title", "Page not found");
-    }
     return pill;
   }
 

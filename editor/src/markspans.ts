@@ -15,7 +15,7 @@ export interface MarkSpan {
   note: string;
 }
 
-/** What the writer reads for each kind, in tooltips. */
+/** What the writer reads for each kind, on its card. */
 export const MARK_NAMES: Readonly<Record<MarkKind, string>> = {
   fix: "Fix",
   cut: "Cut",
@@ -58,10 +58,4 @@ export function parseMarks(json: string, doc: string): MarkSpan[] {
     }
   }
   return spans.sort((a, b) => a.from - b.from || a.to - b.to);
-}
-
-/** The tooltip of a mark: its kind, then its note if any. */
-export function markTitle(span: MarkSpan): string {
-  const name = MARK_NAMES[span.kind];
-  return span.note === "" ? name : `${name}: ${span.note}`;
 }
