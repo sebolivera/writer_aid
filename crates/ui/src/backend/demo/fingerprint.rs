@@ -1,6 +1,8 @@
-//! Demo answers to the fingerprint calls. `?fingerprint` makes it available (off),
-//! `?fingerprint=on` available and on; without either it is hidden, as on desktop. A browser
-//! has no sensor: the prompt always ends as if the writer closed it.
+//! Demo answers to the fingerprint calls.
+//!
+//! `?fingerprint` makes it available (off), `?fingerprint=on` available and on; without either
+//! it is hidden, as on desktop. A browser has no sensor: the prompt always ends as if the
+//! writer closed it.
 
 use serde_json::Value;
 use wa_api::{
