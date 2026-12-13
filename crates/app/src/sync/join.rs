@@ -80,6 +80,9 @@ pub(super) fn check_remote(
             checked => checked.map(|_id| true),
         },
         Err(SyncError::NotFound(_)) if Vault::exists(vault_dir) => Ok(false),
+        Err(SyncError::NotFound(_)) if rekeyed::adopt(paths, remote, fence)? => {
+            check_remote(remote, paths, fence)
+        },
         Err(SyncError::NotFound(_)) => {
             let mut remote = Versioned::scoped(remote, rekeyed::scope(paths));
             let empty = remote.list()?.is_empty();

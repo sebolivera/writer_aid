@@ -12,7 +12,7 @@ use wa_vault::{ObjectKind, SecretString, Vault, fsx};
 
 use super::super::join::{unlock, write};
 use super::super::{Device, files_under};
-use super::{Expected, copied, expected, fence_for, folder, root, vaults};
+use super::{Expected, copied, expected, fence_for, root, vaults, write_local};
 use crate::fence::Fence;
 use crate::load::{self, Object, Read};
 
@@ -38,7 +38,7 @@ const fn protect(_folder: &Path, _yes: bool) {}
 
 /// Checks that `vault` holds exactly the expected records, and that this version
 /// understands each of them, can write it back whole, and accepts its stamp.
-fn assert_records(vault: &Vault, expected: &Expected) {
+pub(super) fn assert_records(vault: &Vault, expected: &Expected) {
     let mut found = BTreeMap::new();
     for kind in ObjectKind::SYNCED {
         for id in vault.list(kind).unwrap() {
@@ -76,13 +76,11 @@ where
 fn every_fixture_opens_read_only_with_each_passphrase_and_says_exactly_what_it_did() {
     for name in vaults() {
         let expected = expected(&name);
-        let place = folder(&name);
+        let place = root().join(&name);
         let before = files_under(&place);
         let scratch = tempfile::tempdir().unwrap();
-        let copy = scratch.path().join("v2");
-        for (path, bytes) in &before {
-            fsx::write_atomic(&copy.join(path.strip_prefix(&place).unwrap()), bytes).unwrap();
-        }
+        let copy = scratch.path().join("vault");
+        write_local(&name, &copy);
         protect(&copy, true);
         assert_eq!(
             expected.test_only_passphrases.len(),
