@@ -1,13 +1,12 @@
-//! Appearance (theme, editor typeface and size) and Writing (focus mode, typewriter, French,
-//! edit lens language).
+//! Appearance: theme, editor typeface and size.
 
 use leptos::prelude::{
     AddAnyAttr, AriaAttributes, ClassAttribute, ElementChild, GlobalAttributes, IntoView, Signal,
     With, component, view,
 };
-use wa_api::{EditorFont, LensLanguage, Theme, Typography};
+use wa_api::{EditorFont, Theme};
 
-use super::row::{Row, Section, SwitchRow};
+use super::row::{Row, Section};
 use crate::components::{IconButton, IconButtonStyle, Segmented};
 use crate::state::use_app;
 
@@ -73,51 +72,5 @@ fn TextSize() -> impl IntoView {
             <span class="wa-stepper__value" aria-live="polite">{move || format!("{} px", size())}</span>
             <IconButton icon="add" label="Larger" variant=IconButtonStyle::Outlined on:click=move |_| step(1) />
         </div>
-    }
-}
-
-/// Focus mode, typewriter scrolling, French typography and the edit lens language.
-#[component]
-pub fn Writing() -> impl IntoView {
-    let app = use_app();
-    view! {
-        <Section id="writing" title="Writing">
-            <SwitchRow
-                title="Focus mode"
-                detail="Dim every paragraph except the one you are writing."
-                checked=Signal::derive(move || app.settings.with(|s| s.editor.focus_mode))
-                on_toggle=move |on| app.edit_settings(|s| s.editor.focus_mode = on)
-            />
-            <SwitchRow
-                title="Typewriter scrolling"
-                detail="Keep the line you are writing in the middle of the screen."
-                checked=Signal::derive(move || app.settings.with(|s| s.editor.typewriter))
-                on_toggle=move |on| app.edit_settings(|s| s.editor.typewriter = on)
-            />
-            <SwitchRow
-                title="French typography"
-                detail="As you type: «\u{202f}guillemets\u{202f}» and no-break spaces before ;\u{a0}:\u{a0}!\u{a0}?"
-                checked=Signal::derive(move || {
-                    app.settings.with(|s| s.editor.typography == Typography::French)
-                })
-                on_toggle=move |on| {
-                    app.edit_settings(|s| {
-                        s.editor.typography = if on { Typography::French } else { Typography::English };
-                    });
-                }
-            />
-            <Row title="Edit lens language" detail="Word lists for repeated and filter words." stack=true>
-                <Segmented
-                    label="Edit lens language"
-                    options=vec![
-                        (LensLanguage::Auto, "Auto"),
-                        (LensLanguage::English, "English"),
-                        (LensLanguage::French, "French"),
-                    ]
-                    selected=Signal::derive(move || app.settings.with(|s| s.editor.lens_language))
-                    on_select=move |chosen| app.edit_settings(|s| s.editor.lens_language = chosen)
-                />
-            </Row>
-        </Section>
     }
 }

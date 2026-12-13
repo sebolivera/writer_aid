@@ -2,7 +2,8 @@
 //!
 //! Writes `crates/ui/vendor/third-party-licenses.txt` (gitignored; Trunk copies it into
 //! the UI, Settings shows it) from the crates the app links, the editor's npm packages,
-//! the fonts and the icons. `cargo xtask editor`, Trunk's pre-build hook, runs it too.
+//! the fonts, the icons and the spelling dictionaries. `cargo xtask editor`, Trunk's
+//! pre-build hook, runs it too.
 
 use crate::failure::Failure;
 use crate::licenses_text::{APACHE_2, Component, group, render};
@@ -13,6 +14,7 @@ const GATE: &str = "licenses";
 /// Where the file is written, relative to the repository root.
 const OUTPUT: &str = "crates/ui/vendor/third-party-licenses.txt";
 const FONTS: &str = "crates/ui/assets/fonts";
+const DICTIONARIES: &str = "crates/ui/assets/dict";
 
 /// `AtkinsonHyperlegibleMono` → `Atkinson Hyperlegible Mono`.
 fn spaced(name: &str) -> String {
@@ -47,6 +49,28 @@ fn assets() -> Result<Vec<Component>, Failure> {
         label: "Material Symbols (icons)".to_owned(),
         texts: vec![APACHE_2.to_owned()],
     });
+    found.extend(dictionaries()?);
+    Ok(found)
+}
+
+/// The spelling dictionaries: one `LICENSE-<name>.txt` beside each.
+fn dictionaries() -> Result<Vec<Component>, Failure> {
+    let fail = |error: std::io::Error| Failure::new(GATE, &format!("{DICTIONARIES}: {error}"));
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(root().join(DICTIONARIES)).map_err(fail)? {
+        let path = entry.map_err(fail)?.path();
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+        let dictionary = name
+            .as_deref()
+            .and_then(|n| n.strip_prefix("LICENSE-")?.strip_suffix(".txt"));
+        if let Some(dictionary) = dictionary {
+            found.push(Component {
+                label: format!("{dictionary} (spelling dictionary)"),
+                texts: vec![std::fs::read_to_string(&path).map_err(fail)?],
+            });
+        }
+    }
+    found.sort_by(|a, b| a.label.cmp(&b.label));
     Ok(found)
 }
 

@@ -1,5 +1,5 @@
 //! What the page screen does with the editor's events: save, remember the cursor, follow
-//! and create links, open web links.
+//! and create links, open web links, add words to the vault's spelling dictionary.
 
 use std::rc::Rc;
 
@@ -11,13 +11,19 @@ use wa_domain::{KindKey, PageId, builtin};
 use super::editor::EditorEvent;
 use super::session::PageState;
 use super::{changes, lastopen, saver};
-use crate::state::AppState;
+use crate::state::{AppState, Dictionary};
 
 /// Goes to an address inside the app.
 pub type Go = Rc<dyn Fn(&str)>;
 
 /// Answers one editor event for the page on screen.
-pub fn handle(app: AppState, state: PageState, go: &Go, event: EditorEvent) {
+pub fn handle(
+    app: AppState,
+    state: PageState,
+    dictionary: Dictionary,
+    go: &Go,
+    event: EditorEvent,
+) {
     let Some(Some(id)) = state.id.try_get_untracked() else {
         return;
     };
@@ -35,6 +41,7 @@ pub fn handle(app: AppState, state: PageState, go: &Go, event: EditorEvent) {
                 app.toasts.error(&error);
             }
         }),
+        EditorEvent::AddWord(word) => dictionary.add(app, word),
     }
 }
 

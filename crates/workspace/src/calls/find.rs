@@ -1,7 +1,7 @@
 //! `search.titles`, `search.text` and `loose_ends.list`.
 
 use wa_api::{LooseEndRow, SearchText, SearchTitles, TextHit, TitleHit};
-use wa_domain::{Behavior, LooseEndKind, Page};
+use wa_domain::{Behavior, LooseEndKind, Page, is_hidden_kind};
 
 use crate::state::State;
 use crate::text::title_key;
@@ -48,7 +48,7 @@ pub(crate) fn loose_ends(state: &State) -> Vec<LooseEndRow> {
     let mut others: Vec<&Page> = state
         .pages
         .values()
-        .filter(|page| page.meta.trashed.is_none())
+        .filter(|page| page.meta.trashed.is_none() && !is_hidden_kind(&page.meta.kind))
         .filter(|page| {
             matches!(
                 state.behavior(&page.meta.kind),

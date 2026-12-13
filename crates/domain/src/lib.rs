@@ -47,7 +47,9 @@ pub use ids::{
 pub use import::{
     ReadBackup, ReadPage, ReadSnapshot, SkippedFile, read_backup, rebind, rebind_marks,
 };
-pub use kind::{Behavior, FieldDef, FieldType, TemplateSpec, builtin, template_for};
+pub use kind::{
+    Behavior, FieldDef, FieldType, TemplateSpec, builtin, is_hidden_kind, template_for,
+};
 pub use links::{Link, LinkTarget, find_links, link_markup};
 pub use mark::{Anchor, Mark, MarkKind, MarkRecord, MarkTombstone};
 pub use markers::{LooseEnd, LooseEndKind, loose_ends, strip_comments};

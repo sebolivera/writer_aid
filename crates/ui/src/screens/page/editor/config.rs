@@ -1,7 +1,7 @@
 //! The editor's settings, as the JSON `WaEditor.mount` and `setConfig` take.
 
 use serde::Serialize;
-use wa_api::{EditorFont, EditorPrefs, LensLanguage, MarksInEditor, Typography};
+use wa_api::{EditorFont, EditorPrefs, LensLanguage, MarksInEditor, Markup, Spelling, Typography};
 
 /// What the editor shows when the text is empty.
 const PLACEHOLDER: &str = "Start writing…";
@@ -19,6 +19,22 @@ pub enum Lens {
 impl From<Lens> for bool {
     fn from(lens: Lens) -> Self {
         lens == Lens::On
+    }
+}
+
+/// Whether rendered Markdown is on; sent as a JSON boolean.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(into = "bool")]
+pub enum Rendered {
+    /// Markup always shows.
+    Off,
+    /// Markup hides except on the lines being edited.
+    On,
+}
+
+impl From<Rendered> for bool {
+    fn from(rendered: Rendered) -> Self {
+        rendered == Rendered::On
     }
 }
 
@@ -59,6 +75,12 @@ pub struct EditorConfig {
     pub lens: Lens,
     /// Edit lens word lists: `auto`, `en` or `fr`.
     pub lens_language: &'static str,
+    /// Rendered Markdown: markup hidden except on the lines being edited.
+    pub rendered: Rendered,
+    /// Spelling dictionaries: `off`, `en`, `fr` or `both`.
+    pub spelling: &'static str,
+    /// Words added to the spelling dictionary (kept in the vault).
+    pub spell_words: Vec<String>,
     /// Reading marks highlighted on the text.
     pub marks: Marks,
     /// Shown while the text is empty.
@@ -88,12 +110,30 @@ impl EditorConfig {
                 LensLanguage::English => "en",
                 LensLanguage::French => "fr",
             },
+            rendered: match prefs.markup {
+                Markup::Rendered => Rendered::On,
+                Markup::Shown => Rendered::Off,
+            },
+            spelling: match prefs.spelling {
+                Spelling::Off => "off",
+                Spelling::English => "en",
+                Spelling::French => "fr",
+                Spelling::Both => "both",
+            },
+            spell_words: Vec::new(),
             marks: match prefs.marks {
                 MarksInEditor::Shown => Marks::Shown,
                 MarksInEditor::Hidden => Marks::Hidden,
             },
             placeholder: PLACEHOLDER,
         }
+    }
+
+    /// Checks spelling with these added words too.
+    #[must_use]
+    pub fn spelled(mut self, words: Vec<String>) -> Self {
+        self.spell_words = words;
+        self
     }
 
     /// Also dims while the screen's focus mode is on.
@@ -118,7 +158,9 @@ impl EditorConfig {
 
 #[cfg(test)]
 mod tests {
-    use wa_api::{EditorFont, EditorPrefs, LensLanguage, MarksInEditor, Typography};
+    use wa_api::{
+        EditorFont, EditorPrefs, LensLanguage, MarksInEditor, Markup, Spelling, Typography,
+    };
 
     use super::EditorConfig;
 
@@ -131,9 +173,14 @@ mod tests {
             typewriter: true,
             typography: Typography::English,
             lens_language: LensLanguage::Auto,
+            markup: Markup::Shown,
+            spelling: Spelling::Both,
             marks: MarksInEditor::Hidden,
         };
-        let json = EditorConfig::new(&prefs, true).focused(true).json();
+        let json = EditorConfig::new(&prefs, true)
+            .focused(true)
+            .spelled(vec!["Iris".to_owned()])
+            .json();
         for part in [
             "\"theme\":\"dark\"",
             "\"font\":\"mono\"",
@@ -141,6 +188,9 @@ mod tests {
             "\"focusMode\":true",
             "\"typewriter\":true",
             "\"typography\":\"en\"",
+            "\"rendered\":false",
+            "\"spelling\":\"both\"",
+            "\"spellWords\":[\"Iris\"]",
             "\"marks\":false",
         ] {
             assert!(json.contains(part), "{part} in {json}");

@@ -35,6 +35,14 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   Reading marks hides them on this device.
 - The plain-text backup now holds the marks of its pages (`writer-aid-marks.json`, open and
   done), and importing it brings them back. Older versions import such a backup without marks.
+- **Rendered Markdown** (Settings → Writing, per device, on by default; WB-35): `*`, `_`,
+  `**`, `#`, `>` and link brackets disappear except on the line you are editing, leaving
+  italic, bold, headings and quotes. The text stays exactly as you typed it.
+- **Spelling, offline** (Settings → Spelling: Off, English, French or Both; WB-36): misspelled
+  words get a wavy underline; right-click or long press for suggestions or **Add to
+  dictionary** (kept encrypted in the vault, on a hidden page, shared by your devices;
+  Settings can clear it). Bundled dictionaries, nothing sent anywhere; links, code and web
+  addresses are skipped ([ADR 0022](docs/adr/0022-offline-spelling.md)).
 
 ### Changed
 

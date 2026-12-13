@@ -15,7 +15,9 @@ import { linkMenu } from "./linkmenu";
 import { markers } from "./marks";
 import { pills } from "./pills";
 import { readMarksField, showReadMarks } from "./readmarks";
+import { renderedMarkdown } from "./render/plugin";
 import { frenchTypography, smartTypography } from "./smart";
+import { spelling } from "./spell/plugin";
 import { type Emit, emitFacet } from "./state";
 import { appearance, editorTheme } from "./theme";
 
@@ -25,7 +27,6 @@ export const caretMargin = { top: 24, bottom: 32 };
 const margins = EditorView.scrollMargins.of(() => caretMargin);
 
 const prose = EditorView.contentAttributes.of({
-  spellcheck: "true",
   autocorrect: "on",
   autocapitalize: "sentences",
   "aria-label": "Page text",
@@ -69,6 +70,12 @@ export function configExtensions(config: Config): Extension {
     config.typewriter ? typewriter : [],
     typography(config),
     config.lens ? editLens(config.lensLanguage) : [],
+    config.rendered ? renderedMarkdown : [],
+    spelling({
+      language: config.spelling,
+      words: config.spellWords,
+      base: config.dictionaries,
+    }),
     config.marks ? showReadMarks : [],
   ];
 }

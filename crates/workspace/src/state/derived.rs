@@ -3,7 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use wa_api::TitleEntry;
-use wa_domain::{FieldValue, KindKey, LinkTarget, Page, PageId, count_words, find_links};
+use wa_domain::{
+    FieldValue, KindKey, LinkTarget, Page, PageId, count_words, find_links, is_hidden_kind,
+};
 
 use crate::text::{fold, title_key};
 
@@ -31,6 +33,9 @@ pub(crate) struct Derived {
 impl Derived {
     /// Adds what `page` contributes.
     pub(crate) fn insert(&mut self, page: &Page) {
+        if is_hidden_kind(&page.meta.kind) {
+            return;
+        }
         self.words.insert(page.id, count_words(&page.body));
         let out = outgoing(page);
         for target in &out.ids {
@@ -54,6 +59,9 @@ impl Derived {
 
     /// Removes what `page` contributed; `page` must be the version that was inserted.
     pub(crate) fn remove(&mut self, page: &Page) {
+        if is_hidden_kind(&page.meta.kind) {
+            return;
+        }
         self.words.remove(&page.id);
         if let Some(out) = self.links.remove(&page.id) {
             for target in &out.ids {

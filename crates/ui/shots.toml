@@ -24,6 +24,8 @@
 # `?folded` starts with the Details panel folded, `?panes=wide` with wider list and Details.
 # `/page/demo:s_pane` has a Cut mark, `s_arrival` a Fix mark (reading marks in the editor).
 
+# `/settings?section=spelling` scrolls to that section.
+
 [[shot]]
 name = "home-light-desktop"
 route = "/"
@@ -1214,6 +1216,54 @@ name = "lock-others-dark-desktop"
 route = "/settings?asked=dialog"
 theme = "dark"
 viewport = "desktop"
+
+[[shot]]
+name = "spelling-light-desktop"
+route = "/settings?section=spelling"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "spelling-light-phone"
+route = "/settings?section=spelling"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "spelling-dark-desktop"
+route = "/settings?section=spelling"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "spelling-dark-phone"
+route = "/settings?section=spelling"
+theme = "dark"
+viewport = "phone"
+
+[[shot]]
+name = "rendered-light-desktop"
+route = "/page/demo:s_pane"
+theme = "light"
+viewport = "desktop"
+
+[[shot]]
+name = "rendered-light-phone"
+route = "/page/demo:s_pane"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "rendered-dark-desktop"
+route = "/page/demo:s_pane"
+theme = "dark"
+viewport = "desktop"
+
+[[shot]]
+name = "rendered-dark-phone"
+route = "/page/demo:s_pane"
+theme = "dark"
+viewport = "phone"
 
 [[shot]]
 name = "unlock-rekeyed-light-phone"
