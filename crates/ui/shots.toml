@@ -1214,3 +1214,15 @@ name = "lock-others-dark-desktop"
 route = "/settings?asked=dialog"
 theme = "dark"
 viewport = "desktop"
+
+[[shot]]
+name = "unlock-rekeyed-light-phone"
+route = "/unlock?locked&rekeyed"
+theme = "light"
+viewport = "phone"
+
+[[shot]]
+name = "unlock-rekeyed-dark-desktop"
+route = "/unlock?locked&rekeyed"
+theme = "dark"
+viewport = "desktop"

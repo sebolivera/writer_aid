@@ -119,14 +119,14 @@ fn notices_vaults_of_other_formats_without_touching_them() {
     for header in [
         "vault.json",
         "v1/vault.json",
-        "v3/vault.json",
-        "V3/vault.json",
+        "v4/vault.json",
+        "V4/vault.json",
         "v10/vault.json",
     ] {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join(header);
         write_atomic(&file, b"other").unwrap();
-        write_atomic(&dir.path().join("v3/pages/x.wa"), b"theirs").unwrap();
+        write_atomic(&dir.path().join("v4/pages/x.wa"), b"theirs").unwrap();
         fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).unwrap();
         let mut ours = Versioned::new(FolderRemote::new(dir.path()));
         let listed = ours.list();
@@ -136,7 +136,7 @@ fn notices_vaults_of_other_formats_without_touching_them() {
         assert_eq!(fs::read(&file).unwrap(), b"other", "{header}");
     }
     let dir = tempfile::tempdir().unwrap();
-    for not in ["V2", "vx", "v2x", "v02", "v3/v4", "v5/pages"] {
+    for not in ["V2", "vx", "v2x", "v02", "v4/v5", "v5/pages"] {
         write_atomic(&dir.path().join(not).join("vault.json"), b"x").unwrap();
     }
     write_atomic(&dir.path().join("v6/elsewhere.json"), b"x").unwrap();
@@ -158,14 +158,14 @@ fn only_this_formats_folder_is_read() {
     let root = dir.path();
     write_atomic(&root.join("v2/vault.json"), b"ours").unwrap();
     write_atomic(&root.join("vault.json"), b"format 1").unwrap();
-    for folder in ["pages", "v3/pages"] {
+    for folder in ["pages", "v4/pages"] {
         write_atomic(&root.join(folder).join("x.wa"), b"theirs").unwrap();
         fs::set_permissions(root.join(folder), fs::Permissions::from_mode(0o000)).unwrap();
     }
-    write_atomic(&root.join("v3/vault.json"), b"format 3").unwrap();
+    write_atomic(&root.join("v4/vault.json"), b"format 3").unwrap();
     let mut ours = Versioned::new(FolderRemote::new(root));
     let listed = ours.list();
-    for folder in ["pages", "v3/pages"] {
+    for folder in ["pages", "v4/pages"] {
         fs::set_permissions(root.join(folder), fs::Permissions::from_mode(0o700)).unwrap();
     }
     let paths: Vec<String> = listed.unwrap().into_iter().map(|e| e.path).collect();
@@ -204,7 +204,7 @@ fn a_linked_format_folder_is_refused_and_nothing_changes() {
 #[test]
 fn a_header_that_cannot_be_looked_at_counts_as_there() {
     let dir = tempfile::tempdir().unwrap();
-    let folder = dir.path().join("v3");
+    let folder = dir.path().join("v4");
     write_atomic(&folder.join("vault.json"), b"format 3").unwrap();
     fs::set_permissions(&folder, fs::Permissions::from_mode(0o000)).unwrap();
     let mut ours = Versioned::new(FolderRemote::new(dir.path()));

@@ -10,7 +10,7 @@ use crate::encode::content_hash;
 use crate::error::{RemoteError, SyncError};
 use crate::layout;
 use crate::remote::{Expect, Remote, RemoteEntry};
-use crate::versioned::{FORMAT_DIR, other_folder};
+use crate::versioned::{FORMAT_DIR, FORMAT3_DIR, other_folder};
 
 /// A [`Remote`] in a local folder. Revisions are SHA-256 content hashes.
 ///
@@ -37,12 +37,14 @@ impl FolderRemote {
     fn present(&self) -> Result<(), SyncError> {
         match fs::metadata(&self.root) {
             Ok(meta) if meta.is_dir() => {
-                let linked = fs::symlink_metadata(self.root.join(FORMAT_DIR))
-                    .is_ok_and(|link| link.is_symlink());
-                if linked {
-                    return Err(SyncError::Protocol(format!(
-                        "{FORMAT_DIR} is a link, which is not followed"
-                    )));
+                for dir in [FORMAT_DIR, FORMAT3_DIR] {
+                    let linked = fs::symlink_metadata(self.root.join(dir))
+                        .is_ok_and(|link| link.is_symlink());
+                    if linked {
+                        return Err(SyncError::Protocol(format!(
+                            "{dir} is a link, which is not followed"
+                        )));
+                    }
                 }
                 Ok(())
             },
@@ -132,6 +134,32 @@ fn plain_file(file: &Path) -> bool {
     }
 }
 
+/// Format 3: `v3/vault.json` and the layout folders of every key generation in `v3/`.
+fn generations(folder: &Path, out: &mut Vec<RemoteEntry>) -> Result<(), SyncError> {
+    let prefix = format!("{FORMAT3_DIR}/");
+    collect(folder, &prefix, out)?;
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(err) => return Err(SyncError::io(folder, err)),
+    };
+    for entry in entries {
+        let entry = entry.map_err(|err| SyncError::io(folder, err))?;
+        let Ok(name) = entry.file_name().into_string() else {
+            continue;
+        };
+        let real = entry.file_type().is_ok_and(|kind| kind.is_dir());
+        if !real || !layout::is_generation(&name) {
+            continue;
+        }
+        for dir in layout::DIRS {
+            let inside = entry.path().join(dir);
+            collect(&inside, &format!("{prefix}{name}/{dir}/"), out)?;
+        }
+    }
+    Ok(())
+}
+
 /// The headers of other formats: `vault.json` at the root, and in other formats' folders
 /// (`v1/`, `v3/`…). Looked for, never read; links are not followed.
 fn other_formats(root: &Path, out: &mut Vec<RemoteEntry>) -> Result<(), SyncError> {
@@ -145,7 +173,12 @@ fn other_formats(root: &Path, out: &mut Vec<RemoteEntry>) -> Result<(), SyncErro
             continue;
         };
         let folder = entry.file_type().is_ok_and(|kind| kind.is_dir());
-        if folder && other_folder(&name) && plain_file(&entry.path().join(layout::HEADER)) {
+        let listed = name.eq_ignore_ascii_case(FORMAT3_DIR);
+        if folder
+            && !listed
+            && other_folder(&name)
+            && plain_file(&entry.path().join(layout::HEADER))
+        {
             out.push(RemoteEntry::unreadable(format!(
                 "{name}/{}",
                 layout::HEADER
@@ -165,6 +198,7 @@ impl Remote for FolderRemote {
         for dir in layout::DIRS {
             collect(&folder.join(dir), &format!("{prefix}{dir}/"), &mut entries)?;
         }
+        generations(&self.root.join(FORMAT3_DIR), &mut entries)?;
         other_formats(&self.root, &mut entries)?;
         Ok(entries)
     }

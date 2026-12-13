@@ -3,6 +3,7 @@
 //! [`SessionManager`] answers the calls the shell handles itself and hands the rest to the
 //! workspace. It never touches Tauri, so tests drive it on temporary folders.
 
+mod follow;
 pub(crate) mod forget;
 mod inner;
 pub(crate) mod obey;
@@ -23,6 +24,7 @@ use wa_api::{
 };
 use wa_vault::Vault;
 
+pub(crate) use self::follow::import_stale;
 pub(crate) use self::inner::{Inner, Login, Session};
 pub(crate) use self::obey::{Obey, before_round, notice};
 pub(crate) use self::reply::{reply, secret};

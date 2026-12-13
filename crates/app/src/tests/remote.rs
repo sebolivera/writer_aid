@@ -60,6 +60,16 @@ impl Cloud {
         self.0.lock().unwrap().files.store(&placed(path), bytes);
     }
 
+    /// Writes a file at a place path, outside any format folder's helpers.
+    pub(crate) fn store_raw(&self, path: &str, bytes: &[u8]) {
+        self.0.lock().unwrap().files.store(path, bytes);
+    }
+
+    /// Every file of the place, by place path.
+    pub(crate) fn raw(&self) -> BTreeMap<String, Vec<u8>> {
+        self.0.lock().unwrap().files.snapshot()
+    }
+
     /// Removes the file at a vault path.
     pub(crate) fn discard(&self, path: &str) {
         self.0.lock().unwrap().files.discard(&placed(path));

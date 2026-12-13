@@ -30,6 +30,7 @@ mod own_key;
 mod prefix;
 mod purge;
 mod purge_snapshots;
+mod rekey;
 mod relations;
 mod remote;
 mod rescue;

@@ -57,7 +57,7 @@ pub(super) fn adopt_during(
     (mut config, token): (RemoteConfig, Option<RefreshToken>),
     mut remote: Box<dyn Remote + Send>,
 ) -> Result<SyncStatus, AppError> {
-    let held = check_remote(&mut *remote, &manager.paths.vault(), manager.fence)?;
+    let held = check_remote(&mut *remote, &manager.paths, manager.fence)?;
     let old = manager.lock().remote.clone();
     let same_place =
         old.kind == config.kind && old.folder == config.folder && old.app_key == config.app_key;

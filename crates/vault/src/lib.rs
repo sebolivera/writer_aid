@@ -44,5 +44,6 @@ pub use vault::device::{
     DeviceSecret, DeviceSlot, SEALED_LEN, device_slot, header_stamp, unlock_with_device,
 };
 pub use vault::peek::open_object;
-pub use vault::rekey::{moved_stub, open_previous, read_rekeyed_header, rekey, unlock_rekeyed};
+pub use vault::peek::seal_object;
+pub use vault::rekey::{moved_stub, open_previous, rekey};
 pub use zeroize::Zeroizing;

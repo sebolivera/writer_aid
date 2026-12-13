@@ -1,5 +1,5 @@
 //! Re-key: a new vault key and id, every object copied under it into a format 3 folder,
-//! then one write of `vault.json` switches to it
+//! whose `vault.json` is written last
 //! ([ADR 0020](../../../../docs/adr/0020-passphrase-change-and-rekey.md)).
 //!
 //! The old vault is never changed. Objects are copied payload for payload, so records of
@@ -15,17 +15,19 @@ use crate::envelope::ObjectKind;
 use crate::error::VaultError;
 use crate::format::Format;
 use crate::header::Header;
-use crate::header::v3::{Moved, PreviousKey};
+use crate::header::v3::{self, Moved, PreviousKey};
 use crate::kdf::KdfParams;
 use crate::keys::MasterKey;
 use crate::recovery::RecoveryPhrase;
 
-/// Re-keys `old` into the format 3 folder `root` under `passphrase`: answers the new vault
-/// and its new recovery phrase. `root` is `old`'s own folder if `old` is format 3.
+/// Re-keys `old` into the empty folder `root` under `passphrase`: the new format 3 vault.
+///
+/// Answers it with its new recovery phrase. `vault.json` is written last, so a folder
+/// without it holds an unfinished re-key, never a vault.
 ///
 /// # Errors
-/// [`VaultError::Retired`] for an older generation, [`VaultError::RekeyPlace`] for a
-/// format 2 folder, [`VaultError::AlreadyExists`] if another re-key switched `root` first,
+/// [`VaultError::Retired`] for an older generation, [`VaultError::RekeyPlace`] for `old`'s
+/// own folder, [`VaultError::AlreadyExists`] if `root` holds a vault or objects,
 /// [`VaultError::Damaged`] for an object that cannot be read or did not copy exactly;
 /// [`VaultError::KdfSettings`] as for [`Vault::create`]; I/O errors.
 pub fn rekey(
@@ -37,47 +39,22 @@ pub fn rekey(
     if old.retired {
         return Err(VaultError::Retired);
     }
-    if old.format() == Format::V2 && root == old.dir {
+    if root == old.dir {
         return Err(VaultError::RekeyPlace);
+    }
+    if Vault::exists(root) || crate::layout::has_objects(root)? {
+        return Err(VaultError::AlreadyExists);
     }
     let master = MasterKey::random()?;
     let vault_id = VaultId::random().map_err(|_err| VaultError::Random)?;
     let header = Header::fresh_in(Format::V3, vault_id, old.profile(), &master)?
         .with_passphrase(&master, passphrase, kdf)?;
     let previous = previous_keys(old, &master, &header)?;
-    let new = Vault::assemble(root, header.succeeding(&old.header, previous), master)?;
-    if new.objects_dir.exists() {
-        return Err(VaultError::AlreadyExists);
-    }
+    let new = Vault::assemble(root, v3::succeeding(header, &old.header, previous), master)?;
     copy_all(old, &new)?;
-    switch(old, &new)?;
+    recover::save_new(&new.dir, &new.header)?;
     let phrase = RecoveryPhrase::from_key(&new.master);
     Ok((new, phrase))
-}
-
-/// Reads the header of the format 3 vault in `root` (a `v3/` folder).
-///
-/// # Errors
-/// As [`Vault::read_header`].
-pub fn read_rekeyed_header(root: &Path) -> Result<Header, VaultError> {
-    header_in(root, Format::V3)
-}
-
-/// Unlocks the format 3 vault in `root` with its passphrase.
-///
-/// # Errors
-/// As [`Vault::unlock`].
-pub fn unlock_rekeyed(root: &Path, passphrase: &SecretString) -> Result<Vault, VaultError> {
-    let header = header_in(root, Format::V3)?;
-    let master = header.unlock(passphrase)?;
-    Vault::assemble(root, header, master)
-}
-
-/// The header of `format` in `dir`.
-pub(crate) fn header_in(dir: &Path, format: Format) -> Result<Header, VaultError> {
-    let path = crate::layout::header_path(dir);
-    let bytes = crate::layout::read_limited(&path, crate::header::MAX_HEADER_LEN)?;
-    Header::parse_in(&bytes.ok_or(VaultError::NotFound)?, format)
 }
 
 /// Opens, read-only, the older generation `vault_id` of `current` in `dir`, with the key
@@ -87,9 +64,7 @@ pub(crate) fn header_in(dir: &Path, format: Format) -> Result<Header, VaultError
 /// [`VaultError::BadSecret`] if `current` keeps no key for it, [`VaultError::BadHeader`]
 /// if that key does not match.
 pub fn open_previous(current: &Vault, dir: &Path, vault_id: VaultId) -> Result<Vault, VaultError> {
-    let key = current
-        .header
-        .previous_keys()
+    let key = v3::previous_keys(&current.header)
         .iter()
         .find(|key| key.vault_id() == vault_id)
         .ok_or(VaultError::BadSecret)?;
@@ -113,7 +88,7 @@ fn previous_keys(
     header: &Header,
 ) -> Result<Vec<PreviousKey>, VaultError> {
     let mut keys = vec![PreviousKey::wrap(master, header, &old.header, &old.master)?];
-    for older in old.header.previous_keys() {
+    for older in v3::previous_keys(&old.header) {
         let (key, before) = older.unwrap(&old.master, &old.header)?;
         keys.push(PreviousKey::wrap(master, header, &before, &key)?);
     }
@@ -132,19 +107,6 @@ fn copy_all(old: &Vault, new: &Vault) -> Result<(), VaultError> {
         }
     }
     Ok(())
-}
-
-/// One write of `vault.json`: a new one, or replacing `old`'s in its own format 3 folder.
-fn switch(old: &Vault, new: &Vault) -> Result<(), VaultError> {
-    let replaces = old.format() == Format::V3 && old.dir == new.dir;
-    if !replaces {
-        return recover::save_new(&new.dir, &new.header);
-    }
-    let current = header_in(&new.dir, Format::V3)?;
-    if current.vault_id() != old.vault_id() {
-        return Err(VaultError::AlreadyExists);
-    }
-    recover::save(&new.dir, &new.header)
 }
 
 #[cfg(test)]

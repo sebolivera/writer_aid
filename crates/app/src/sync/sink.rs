@@ -48,8 +48,7 @@ impl<'a, 'm> Sink<'a, 'm> {
     }
 
     fn check_header(&mut self, theirs: &[u8]) -> Result<(), AppError> {
-        let dir = self.manager.paths.vault();
-        let id = join::check_header(theirs, &dir, self.manager.fence)?;
+        let id = join::check_header(theirs, &self.manager.paths, self.manager.fence)?;
         if self.bound.is_some_and(|bound| bound != id) {
             return Err(AppError::invalid(OTHER_VAULT));
         }
@@ -75,10 +74,11 @@ impl ConflictSink for Sink<'_, '_> {
         let checked = if path == HEADER_FILE {
             self.check_header(theirs)
         } else {
+            let format = self.manager.paths.active();
             match named_vault(theirs) {
+                _ if is_other_format(theirs, format) => Err(AppError::unsupported(OTHER_FORMAT)),
                 Some(id) if self.bound == Some(id) => Ok(()),
                 Some(_) => Err(AppError::invalid(OTHER_VAULT)),
-                None if is_other_format(theirs) => Err(AppError::unsupported(OTHER_FORMAT)),
                 None if self.manager.paths.vault().join(path).exists() => {
                     log::warn!("a damaged remote file was left alone");
                     return Err(SyncError::unreadable(path, "damaged"));

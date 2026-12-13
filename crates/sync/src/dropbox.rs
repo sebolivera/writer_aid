@@ -19,7 +19,7 @@ pub use secret::{AccessToken, RefreshToken, Tokens};
 use crate::error::{RemoteError, SyncError};
 use crate::http::{Http, HttpResponse};
 use crate::remote::{Expect, Remote, RemoteEntry};
-use crate::versioned::FORMAT_DIR;
+use crate::versioned::{FORMAT_DIR, FORMAT3_DIR};
 use secret::Secret;
 
 /// Listing pages followed before the server counts as misbehaving.
@@ -143,9 +143,14 @@ impl<H> fmt::Debug for DropboxRemote<H> {
 impl<H: Http> Remote for DropboxRemote<H> {
     fn list(&mut self) -> Result<Vec<RemoteEntry>, RemoteError> {
         let mut found = api::files(self.entries(&format!("/{FORMAT_DIR}"), true)?);
+        found.extend(api::files(self.entries(&format!("/{FORMAT3_DIR}"), true)?));
         let (root_header, headers) = api::others(self.entries("", false)?);
         found.extend(root_header);
-        for header in headers {
+        let listed = format!("{FORMAT3_DIR}/");
+        for header in headers
+            .into_iter()
+            .filter(|header| !header.starts_with(&listed))
+        {
             if self.exists(&format!("/{header}"))? {
                 found.push(RemoteEntry::unreadable(header));
             }

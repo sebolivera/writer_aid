@@ -46,7 +46,12 @@ fn json_round_trips() {
 
 #[test]
 fn rejects_other_formats_and_garbage() {
-    let newer = Header::parse(b"{\"format\": 3, \"anything\": []}");
+    let newer = Header::parse(b"{\"format\": 4, \"anything\": []}");
+    let v2 = Header::parse_in(b"{\"format\": 3, \"anything\": []}", crate::Format::V2);
+    assert!(
+        matches!(v2, Err(VaultError::NewerFormat)),
+        "format 3 is not format 2"
+    );
     let v3 = Header::parse_in(b"{\"format\": 3, \"anything\": []}", crate::Format::V3);
     assert!(
         matches!(v3, Err(VaultError::BadHeader)),

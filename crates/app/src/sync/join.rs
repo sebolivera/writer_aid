@@ -4,8 +4,6 @@
 //! the 24 words open them. The join marker says they all came from joining, so none holds
 //! edits made here. It is set before the first download and gone before a vault opens.
 
-use std::path::Path;
-
 use wa_api::RemoteKind;
 use wa_domain::VaultId;
 use wa_sync::{Remote, SyncError, Versioned};
@@ -13,6 +11,7 @@ use wa_vault::{
     HEADER_FILE, Header, Vault, VaultError, fsx, has_foreign_objects, has_objects, same_vault,
 };
 
+use super::rekeyed;
 use crate::error::AppError;
 use crate::fence::Fence;
 use crate::paths::Paths;
@@ -63,17 +62,18 @@ pub(crate) fn refuse_create(manager: &SessionManager) -> Result<(), AppError> {
 /// again themselves, on the bytes they use.
 pub(super) fn check_remote(
     remote: &mut dyn Remote,
-    vault_dir: &Path,
+    paths: &Paths,
     fence: Fence,
 ) -> Result<bool, AppError> {
-    let mut remote = Versioned::new(remote);
+    let vault_dir = &paths.vault();
+    let mut remote = Versioned::scoped(remote, rekeyed::scope(paths));
     if let Err(err @ (VaultError::OldFormat | VaultError::NewerFormat | VaultError::Moved)) =
-        Vault::read_header(vault_dir)
+        rekeyed::local_header(paths)
     {
         return Err(err.into());
     }
     match remote.get(HEADER_FILE) {
-        Ok((bytes, _rev)) => check_header(&bytes, vault_dir, fence).map(|_id| true),
+        Ok((bytes, _rev)) => check_header(&bytes, paths, fence).map(|_id| true),
         Err(SyncError::NotFound(_)) if Vault::exists(vault_dir) => Ok(false),
         Err(SyncError::NotFound(_)) => {
             let empty = remote.list()?.is_empty();
@@ -89,25 +89,21 @@ pub(super) fn check_remote(
 }
 
 /// Checks the exact bytes of a remote header against this build and what is here; a
-/// damaged header here counts as missing. Answers the vault id.
-pub(super) fn check_header(
-    bytes: &[u8],
-    vault_dir: &Path,
-    fence: Fence,
-) -> Result<VaultId, AppError> {
-    let theirs = Header::parse(bytes).map_err(|err| {
-        if matches!(
-            err,
-            VaultError::OldFormat | VaultError::NewerFormat | VaultError::Moved
-        ) {
-            AppError::unsupported(OTHER_FORMAT)
-        } else {
-            AppError::invalid(BAD_HEADER)
-        }
-    })?;
+/// damaged header here counts as missing. Answers the vault id. The stub of a re-keyed
+/// vault is [`VaultError::Moved`], which a round may follow (ADR 0020).
+pub(super) fn check_header(bytes: &[u8], paths: &Paths, fence: Fence) -> Result<VaultId, AppError> {
+    let vault_dir = &paths.vault();
+    let theirs = match Header::parse(bytes) {
+        Ok(header) if header.format() == paths.active() => header,
+        Err(VaultError::Moved) => return Err(VaultError::Moved.into()),
+        Ok(_) | Err(VaultError::OldFormat | VaultError::NewerFormat) => {
+            return Err(AppError::unsupported(OTHER_FORMAT));
+        },
+        Err(_) => return Err(AppError::invalid(BAD_HEADER)),
+    };
     fence.check(theirs.profile())?;
     let id = theirs.vault_id();
-    match Vault::read_header(vault_dir) {
+    match rekeyed::local_header(paths) {
         Ok(ours) if !same_vault(&ours, &theirs) => Err(AppError::invalid(OTHER_VAULT)),
         Err(VaultError::NotFound | VaultError::BadHeader)
             if has_foreign_objects(vault_dir, id)? =>

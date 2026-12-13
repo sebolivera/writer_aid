@@ -15,6 +15,22 @@ use crate::keys::{self, KEY_LEN, MasterKey};
 
 const WRAPPED_LEN: usize = KEY_LEN + 16;
 
+/// `header`, a new format 3 header, as the successor of `before`, keeping `previous` keys.
+pub(crate) fn succeeding(
+    mut header: Header,
+    before: &Header,
+    previous: Vec<PreviousKey>,
+) -> Header {
+    header.predecessor = Some(Predecessor::of(before));
+    header.previous_keys = previous;
+    header
+}
+
+/// The older vault keys `header` keeps.
+pub(crate) fn previous_keys(header: &Header) -> &[PreviousKey] {
+    &header.previous_keys
+}
+
 /// The vault a re-key replaced: who a stale device was.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

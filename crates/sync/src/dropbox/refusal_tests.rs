@@ -16,10 +16,10 @@ fn a_plain_text_refusal_is_kept_short_and_harmless() {
     assert_eq!(said.chars().count(), 160, "kept short");
 }
 
-const OTHER_HEADER: &str = "/v3/vault.json";
+const OTHER_HEADER: &str = "/v4/vault.json";
 
 /// Whether a place holding `stored` notices another format when Dropbox answers the
-/// metadata of `v3/vault.json` with the error `refusal` (none: it is simply looked at).
+/// metadata of `v4/vault.json` with the error `refusal` (none: it is simply looked at).
 fn other_format_noticed(stored: &str, refusal: Option<&str>) -> bool {
     let fake = Fake::new();
     fake.server()
@@ -38,7 +38,7 @@ fn other_format_noticed(stored: &str, refusal: Option<&str>) -> bool {
         [OTHER_HEADER],
         "the header was looked for"
     );
-    let header = RemoteEntry::unreadable("v3/vault.json".to_owned());
+    let header = RemoteEntry::unreadable("v4/vault.json".to_owned());
     assert_eq!(
         listed.contains(&header),
         !listed.is_empty(),
@@ -68,7 +68,7 @@ fn a_header_dropbox_will_not_describe_counts_as_there_never_as_absent() {
 #[test]
 fn only_a_genuine_not_found_means_no_other_format() {
     let not_found = Some("path/not_found/..");
-    assert!(!other_format_noticed("/v3/pages/x.wa", None), "no header");
+    assert!(!other_format_noticed("/v4/pages/x.wa", None), "no header");
     assert!(
         !other_format_noticed(OTHER_HEADER, not_found),
         "said absent"

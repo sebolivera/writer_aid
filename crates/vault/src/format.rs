@@ -1,19 +1,15 @@
 //! The vault formats this build reads: 2, and 3 for a re-keyed vault
 //! ([ADR 0020](../../../docs/adr/0020-passphrase-change-and-rekey.md)).
 //!
-//! Format 3 is format 2's cryptography with `v3` labels and magic `WAV3`; its objects live
-//! in a folder named after the vault id, next to the `vault.json` that names it.
-
-use std::path::{Path, PathBuf};
-
-use wa_domain::{Id, VaultId};
+//! Format 3 is format 2's cryptography with `v3` labels and magic `WAV3`. A vault folder
+//! looks the same in both; a sync place keeps format 3 objects under `v3/<vault id>/`.
 
 /// A vault format.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Format {
     /// One vault key for the vault's whole life, objects next to `vault.json`.
     V2,
-    /// One key generation per vault id, objects in `<vault id>/`.
+    /// One key generation per vault id: a re-key makes a new vault.
     V3,
 }
 
@@ -53,14 +49,6 @@ impl Format {
     /// The domain-separation label of `purpose`: `writer-aid/v<n>/<purpose>`.
     pub(crate) fn label(self, purpose: &str) -> Vec<u8> {
         format!("writer-aid/v{}/{purpose}", self.number()).into_bytes()
-    }
-
-    /// Where the objects of `vault` live, `dir` holding its `vault.json`.
-    pub(crate) fn objects_dir(self, dir: &Path, vault: VaultId) -> PathBuf {
-        match self {
-            Self::V2 => dir.to_path_buf(),
-            Self::V3 => dir.join(Id::<()>::from_bytes(*vault.as_bytes()).to_string()),
-        }
     }
 }
 

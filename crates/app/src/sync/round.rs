@@ -6,7 +6,7 @@ use std::sync::{MutexGuard, PoisonError, TryLockError};
 
 use wa_api::{RemoteKind, SyncPhase, SyncStatus};
 use wa_sync::{Remote, SyncError, SyncReport, SyncState, Versioned, sync_once};
-use wa_vault::fsx;
+use wa_vault::{VaultError, fsx};
 
 use super::guard::{Guarded, Held};
 use super::join;
@@ -149,7 +149,7 @@ fn engine<'m>(
         .as_ref()
         .is_some_and(|inner| inner.remote.fresh);
     let mut guarded = Guarded::new(remote, &manager.inner, held);
-    let mut versioned = Versioned::new(&mut guarded);
+    let mut versioned = Versioned::scoped(&mut guarded, super::rekeyed::scope(&manager.paths));
     let mut sink = Sink::new(held, manager, fresh);
     let report = sync_once(
         &manager.paths.vault(),
@@ -162,6 +162,13 @@ fn engine<'m>(
         inner.sync.other_versions = others;
     }
     match (report, sink.refusal) {
+        (Err(SyncError::Refused), Some(AppError::Vault(VaultError::Moved))) => {
+            if super::rekeyed::notice(&manager.paths, &mut guarded)? {
+                Err(VaultError::Moved.into())
+            } else {
+                Err(AppError::unsupported(join::OTHER_FORMAT))
+            }
+        },
         (Err(SyncError::Refused), Some(why)) => Err(why),
         (Err(SyncError::Vanished), _) => Err(join::vanished(&manager.paths)),
         (Err(err), _) => Err(err.into()),

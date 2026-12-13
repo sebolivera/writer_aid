@@ -29,7 +29,6 @@ const SECRET_ID: [u8; 16] = [0; 16];
 /// An unlocked vault. Dropping it wipes its keys from RAM: that is how the app locks.
 pub struct Vault {
     dir: PathBuf,
-    objects_dir: PathBuf,
     header: Header,
     master: MasterKey,
     objects: ObjectKey,
@@ -118,8 +117,7 @@ impl Vault {
     /// [`VaultError::BadSecret`] if the new header belongs to another vault or key,
     /// plus the errors of [`Vault::read_header`].
     pub fn reread_header(&self) -> Result<Self, VaultError> {
-        let header = rekey::header_in(&self.dir, self.format())?;
-        let header = recover::same_vault(header, self)?;
+        let header = recover::same_vault(Self::read_header(&self.dir)?, self)?;
         let master = MasterKey::from_bytes(self.master.as_bytes());
         Self::assemble(&self.dir, header, master)
     }
@@ -170,7 +168,7 @@ impl Vault {
         if self.retired {
             return Err(VaultError::Retired);
         }
-        let path = layout::object_path(&self.objects_dir, kind, id.as_bytes())?;
+        let path = layout::object_path(&self.dir, kind, id.as_bytes())?;
         let sealed = envelope::seal(&self.objects, &self.address(kind, id.as_bytes()), data)?;
         fsx::write_atomic(&path, &sealed)?;
         Ok(())
@@ -186,7 +184,7 @@ impl Vault {
         kind: ObjectKind,
         id: &Id<K>,
     ) -> Result<Option<Zeroizing<Vec<u8>>>, VaultError> {
-        let path = layout::object_path(&self.objects_dir, kind, id.as_bytes())?;
+        let path = layout::object_path(&self.dir, kind, id.as_bytes())?;
         let Some(bytes) = layout::read_limited(&path, MAX_ENVELOPE)? else {
             return Ok(None);
         };
@@ -195,7 +193,7 @@ impl Vault {
 
     /// Whether there is a file for the object `id`, readable or not.
     pub fn holds_file<K>(&self, kind: ObjectKind, id: &Id<K>) -> bool {
-        layout::object_path(&self.objects_dir, kind, id.as_bytes())
+        layout::object_path(&self.dir, kind, id.as_bytes())
             .is_ok_and(|path| path.symlink_metadata().is_ok())
     }
 
@@ -204,7 +202,7 @@ impl Vault {
     /// # Errors
     /// [`VaultError::NotStored`] for [`ObjectKind::Secret`]; I/O errors.
     pub fn list(&self, kind: ObjectKind) -> Result<Vec<[u8; 16]>, VaultError> {
-        layout::list(&self.objects_dir, kind)
+        layout::list(&self.dir, kind)
     }
 
     /// Encrypts a device-local secret, such as a remote's token, for storage outside the folder.
@@ -232,11 +230,10 @@ impl Vault {
     }
 
     fn assemble(dir: &Path, header: Header, master: MasterKey) -> Result<Self, VaultError> {
-        let (format, id) = (header.format(), header.vault_id());
-        let objects = master.object_key_in(format, &id, header.profile())?;
+        let format = header.format();
+        let objects = master.object_key_in(format, &header.vault_id(), header.profile())?;
         Ok(Self {
             dir: dir.to_path_buf(),
-            objects_dir: format.objects_dir(dir, id),
             header,
             master,
             objects,

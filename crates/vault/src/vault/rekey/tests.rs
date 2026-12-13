@@ -4,7 +4,7 @@ use std::path::Path;
 use secrecy::SecretString;
 use wa_domain::PageId;
 
-use super::{moved_stub, open_previous, read_rekeyed_header, rekey, unlock_rekeyed};
+use super::{moved_stub, open_previous, rekey};
 use crate::envelope::ObjectKind;
 use crate::error::VaultError;
 use crate::format::Format;
@@ -28,18 +28,21 @@ fn page(byte: u8) -> PageId {
 /// A format 2 vault in `dir/v2` with two pages and a device state.
 fn written(dir: &Path) -> Vault {
     let (vault, _) = Vault::create(&dir.join("v2"), &pass(OLD), Profile::Synthetic, FAST).unwrap();
-    vault
-        .write(ObjectKind::Page, &page(1), b"Synthetic chapter one.")
-        .unwrap();
-    vault.write(ObjectKind::Page, &page(2), &[7; 5000]).unwrap();
-    vault
-        .write(ObjectKind::Device, &page(3), b"{\"unknown\":true}")
-        .unwrap();
+    let pages = [(1, b"Synthetic chapter one.".to_vec()), (2, vec![7; 5000])];
+    for (byte, body) in pages {
+        vault.write(ObjectKind::Page, &page(byte), &body).unwrap();
+    }
+    let device = b"{\"unknown\":true}";
+    vault.write(ObjectKind::Device, &page(3), device).unwrap();
     vault
 }
 
 fn read(vault: &Vault, kind: ObjectKind, byte: u8) -> Vec<u8> {
     vault.read(kind, &page(byte)).unwrap().unwrap().to_vec()
+}
+
+fn file(vault: &Vault, byte: u8) -> std::path::PathBuf {
+    vault.dir().join("pages").join(format!("{}.wa", page(byte)))
 }
 
 #[test]
@@ -50,41 +53,39 @@ fn a_rekey_copies_every_object_under_a_new_key_and_leaves_the_old_vault() {
     let (new, phrase) = rekey(&old, &root, &pass(NEW), FAST).unwrap();
     assert_eq!(new.format(), Format::V3);
     assert_ne!(new.vault_id(), old.vault_id(), "a vault of its own");
-    assert_ne!(
-        phrase.to_master_key().as_bytes(),
-        old.master.as_bytes(),
-        "new words"
-    );
-    for (kind, byte) in [
+    let words = phrase.to_master_key();
+    assert_ne!(words.as_bytes(), old.master.as_bytes(), "new words");
+    let all = [
         (ObjectKind::Page, 1),
         (ObjectKind::Page, 2),
         (ObjectKind::Device, 3),
-    ] {
+    ];
+    for (kind, byte) in all {
         assert_eq!(
             read(&new, kind, byte),
             read(&old, kind, byte),
             "copied exactly"
         );
     }
-    let file = new
-        .objects_dir
-        .join("pages")
-        .join(format!("{}.wa", page(1)));
-    assert!(fs::read(file).unwrap().starts_with(b"WAV3"), "in format 3");
-    let unlocked = unlock_rekeyed(&root, &pass(NEW)).unwrap();
+    assert!(
+        fs::read(file(&new, 1)).unwrap().starts_with(b"WAV3"),
+        "format 3"
+    );
+    let unlocked = Vault::unlock(&root, &pass(NEW)).unwrap();
     assert_eq!(
         read(&unlocked, ObjectKind::Page, 1),
         b"Synthetic chapter one."
     );
-    assert!(matches!(
-        unlock_rekeyed(&root, &pass(OLD)),
-        Err(VaultError::BadSecret)
-    ));
+    let refused = Vault::unlock(&root, &pass(OLD));
+    assert!(
+        matches!(refused, Err(VaultError::BadSecret)),
+        "old passphrase"
+    );
     let again = Vault::unlock(&dir.path().join("v2"), &pass(OLD)).unwrap();
     assert_eq!(
         read(&again, ObjectKind::Page, 1),
         b"Synthetic chapter one.",
-        "old untouched"
+        "kept"
     );
 }
 
@@ -101,16 +102,11 @@ fn the_stub_tells_where_the_vault_went() {
     );
     let moved = Moved::parse(&stub).unwrap();
     assert_eq!(moved.vault_id(), old.vault_id());
-    assert!(
-        moved.leads_to(&read_rekeyed_header(&root).unwrap()),
-        "followed"
-    );
+    let header = Vault::read_header(&root).unwrap();
+    assert!(moved.leads_to(&header), "followed");
     let other = written(&dir.path().join("other"));
-    assert!(
-        !Moved::parse(&moved_stub(&other).unwrap())
-            .unwrap()
-            .leads_to(&read_rekeyed_header(&root).unwrap())
-    );
+    let theirs = Moved::parse(&moved_stub(&other).unwrap()).unwrap();
+    assert!(!theirs.leads_to(&header), "another vault's stub");
     assert!(
         Moved::parse(b"{\"format\": 2}").is_none(),
         "a header is no stub"
@@ -121,80 +117,61 @@ fn the_stub_tells_where_the_vault_went() {
 fn every_older_generation_stays_readable_and_never_written() {
     let dir = tempfile::tempdir().unwrap();
     let first = written(dir.path());
-    let root = dir.path().join("v3");
-    let (second, _) = rekey(&first, &root, &pass(NEW), FAST).unwrap();
+    let (second, _) = rekey(&first, &dir.path().join("b"), &pass(NEW), FAST).unwrap();
     first
         .write(ObjectKind::Page, &page(9), b"A stale device's late line.")
         .unwrap();
-    let (third, _) = rekey(&second, &root, &pass(OLD), FAST).unwrap();
+    let (third, _) = rekey(&second, &dir.path().join("c"), &pass(OLD), FAST).unwrap();
     let stale = open_previous(&third, &dir.path().join("v2"), first.vault_id()).unwrap();
     assert_eq!(
         read(&stale, ObjectKind::Page, 9),
         b"A stale device's late line."
     );
-    let middle = open_previous(&third, &root, second.vault_id()).unwrap();
+    let middle = open_previous(&third, &dir.path().join("b"), second.vault_id()).unwrap();
     assert_eq!(read(&middle, ObjectKind::Page, 2), vec![7; 5000]);
-    assert!(matches!(
-        stale.write(ObjectKind::Page, &page(9), b"x"),
-        Err(VaultError::Retired)
-    ));
-    assert!(matches!(
-        rekey(&stale, &root, &pass(NEW), FAST),
-        Err(VaultError::Retired)
-    ));
-    let header = read_rekeyed_header(&root).unwrap();
+    let write = stale.write(ObjectKind::Page, &page(9), b"x");
+    assert!(matches!(write, Err(VaultError::Retired)), "never written");
+    let again = rekey(&stale, &dir.path().join("d"), &pass(NEW), FAST);
+    assert!(matches!(again, Err(VaultError::Retired)), "nor re-keyed");
+    let header = third.header.clone();
     assert!(
         header.follows(first.vault_id(), first.header.key_check()),
-        "two steps back"
+        "two back"
     );
-    assert!(matches!(
-        open_previous(&first, &root, third.vault_id()),
-        Err(VaultError::BadSecret)
-    ));
+    let backwards = open_previous(&first, &dir.path().join("c"), third.vault_id());
+    assert!(
+        matches!(backwards, Err(VaultError::BadSecret)),
+        "never forwards"
+    );
 }
 
 #[test]
-fn a_damaged_object_stops_the_rekey_before_the_switch() {
+fn a_damaged_object_stops_the_rekey_before_vault_json() {
     let dir = tempfile::tempdir().unwrap();
     let old = written(dir.path());
-    let file = old
-        .objects_dir
-        .join("pages")
-        .join(format!("{}.wa", page(2)));
-    let mut bytes = fs::read(&file).unwrap();
+    let mut bytes = fs::read(file(&old, 2)).unwrap();
     if let Some(last) = bytes.last_mut() {
         *last ^= 1;
     }
-    crate::fsx::write_atomic(&file, &bytes).unwrap();
+    crate::fsx::write_atomic(&file(&old, 2), &bytes).unwrap();
     let root = dir.path().join("v3");
-    assert!(matches!(
-        rekey(&old, &root, &pass(NEW), FAST),
-        Err(VaultError::Damaged)
-    ));
-    assert!(!Vault::exists(&root), "nothing switched");
+    let stopped = rekey(&old, &root, &pass(NEW), FAST);
+    assert!(matches!(stopped, Err(VaultError::Damaged)), "stopped");
+    assert!(!Vault::exists(&root), "no vault there");
 }
 
 #[test]
-fn of_two_rekeys_of_one_generation_only_the_first_switches() {
+fn a_rekey_needs_a_folder_of_its_own() {
     let dir = tempfile::tempdir().unwrap();
     let old = written(dir.path());
-    assert!(matches!(
-        rekey(&old, &dir.path().join("v2"), &pass(NEW), FAST),
-        Err(VaultError::RekeyPlace)
-    ));
+    let own = rekey(&old, &dir.path().join("v2"), &pass(NEW), FAST);
+    assert!(matches!(own, Err(VaultError::RekeyPlace)), "never in place");
     let root = dir.path().join("v3");
-    let (middle, _) = rekey(&old, &root, &pass(NEW), FAST).unwrap();
-    assert!(matches!(
-        rekey(&old, &root, &pass(NEW), FAST),
-        Err(VaultError::AlreadyExists)
-    ));
-    rekey(&middle, &root, &pass(OLD), FAST).unwrap();
-    assert!(matches!(
-        rekey(&middle, &root, &pass(NEW), FAST),
-        Err(VaultError::AlreadyExists)
-    ));
+    rekey(&old, &root, &pass(NEW), FAST).unwrap();
+    let twice = rekey(&old, &root, &pass(NEW), FAST);
     assert!(
-        unlock_rekeyed(&root, &pass(OLD)).is_ok(),
-        "the winner stays"
+        matches!(twice, Err(VaultError::AlreadyExists)),
+        "never over one"
     );
+    assert!(Vault::unlock(&root, &pass(NEW)).is_ok(), "the first stays");
 }

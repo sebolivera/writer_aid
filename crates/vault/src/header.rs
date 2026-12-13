@@ -70,14 +70,22 @@ struct FormatProbe {
 }
 
 impl Header {
-    /// Parses the bytes of a format 2 `vault.json`, the format of every `v2/` folder.
+    /// Parses the bytes of a `vault.json` of format 2 or 3; the caller checks that the
+    /// format is the one of its folder ([`Header::format`]).
     ///
     /// # Errors
     /// [`VaultError::Moved`] for the stub of a re-keyed vault, [`VaultError::OldFormat`] or
     /// [`VaultError::NewerFormat`] for another format, [`VaultError::BadHeader`] for
     /// anything malformed.
     pub fn parse(bytes: &[u8]) -> Result<Self, VaultError> {
-        Self::parse_in(bytes, Format::V2)
+        let probe: FormatProbe =
+            serde_json::from_slice(bytes).map_err(|_err| VaultError::BadHeader)?;
+        let format = Format::from_number(probe.format).unwrap_or(if probe.format < 2 {
+            Format::V2
+        } else {
+            Format::V3
+        });
+        Self::parse_in(bytes, format)
     }
 
     /// Parses the bytes of a `vault.json` that must be of `format`.
@@ -188,18 +196,6 @@ impl Header {
         let mut header = self.clone();
         header.keyslots = vec![slot];
         Ok(header)
-    }
-
-    /// This format 3 header as the successor of `before`, keeping `previous` keys.
-    pub(crate) fn succeeding(mut self, before: &Self, previous: Vec<v3::PreviousKey>) -> Self {
-        self.predecessor = Some(v3::Predecessor::of(before));
-        self.previous_keys = previous;
-        self
-    }
-
-    /// The older vault keys it keeps.
-    pub(crate) fn previous_keys(&self) -> &[v3::PreviousKey] {
-        &self.previous_keys
     }
 
     /// Unwraps the vault key with a passphrase and confirms it against the key check.

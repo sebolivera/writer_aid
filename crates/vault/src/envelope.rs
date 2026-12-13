@@ -107,17 +107,22 @@ impl Address {
         }
     }
 
-    /// Reads the address of a format 2 envelope without decrypting it.
+    /// Reads the address of an envelope of format 2 or 3 without decrypting it.
     pub(crate) fn peek(envelope: &[u8]) -> Option<Self> {
         let (header, _) = envelope.split_first_chunk::<HEADER_LEN>()?;
-        let (address, format, _) = parse_header(header)?;
-        (format == Format::V2).then_some(address)
+        parse_header(header).map(|(address, _, _)| address)
     }
 }
 
-/// Whether `bytes` are an envelope of a format other than 2, the format of `v2/`.
-pub fn is_other_format(bytes: &[u8]) -> bool {
-    bytes.starts_with(FAMILY) && !bytes.starts_with(&Format::V2.magic())
+/// Whether `bytes` are an envelope of a format other than `format`, the one of its folder.
+pub fn is_other_format(bytes: &[u8], format: Format) -> bool {
+    bytes.starts_with(FAMILY) && !bytes.starts_with(&format.magic())
+}
+
+/// Whether `bytes` are an envelope of a format this build does not read at all.
+pub(crate) fn is_unknown_format(bytes: &[u8]) -> bool {
+    let magic = bytes.first_chunk::<4>().copied();
+    bytes.starts_with(FAMILY) && magic.and_then(Format::from_magic).is_none()
 }
 
 fn parse_header(header: &[u8; HEADER_LEN]) -> Option<(Address, Format, [u8; NONCE_LEN])> {

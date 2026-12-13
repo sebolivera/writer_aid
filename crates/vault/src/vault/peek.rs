@@ -24,6 +24,24 @@ pub fn open_object<K>(
     envelope::open(&vault.objects, &vault.address(kind, id.as_bytes()), sealed)
 }
 
+/// Encrypts `data` as the object `id` of `kind` in `vault`, without writing any file: a
+/// version to set aside, such as a stale device's write carried into a re-keyed vault.
+///
+/// # Errors
+/// [`VaultError::NotStored`] for [`ObjectKind::Secret`], [`VaultError::TooLarge`] above
+/// [`MAX_PAYLOAD`](crate::MAX_PAYLOAD) bytes.
+pub fn seal_object<K>(
+    vault: &Vault,
+    kind: ObjectKind,
+    id: &Id<K>,
+    data: &[u8],
+) -> Result<Vec<u8>, VaultError> {
+    if kind.folder().is_none() {
+        return Err(VaultError::NotStored);
+    }
+    envelope::seal(&vault.objects, &vault.address(kind, id.as_bytes()), data)
+}
+
 #[cfg(test)]
 mod tests {
     use proptest::prelude::{ProptestConfig, proptest};

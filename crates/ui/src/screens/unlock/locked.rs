@@ -4,7 +4,8 @@
 use leptos::ev::SubmitEvent;
 use leptos::prelude::{
     AddAnyAttr, AriaAttributes, ClassAttribute, Effect, ElementChild, Get, GetUntracked,
-    GlobalAttributes, IntoView, OnAttribute, RwSignal, Set, Show, Signal, Track, component, view,
+    GlobalAttributes, IntoView, OnAttribute, RwSignal, Set, Show, Signal, Track, With, component,
+    view,
 };
 use leptos::task::spawn_local;
 use wa_api::{ApiError, BiometricOutcome, GetBiometrics, UnlockBiometrics, UnlockVault};
@@ -57,6 +58,7 @@ pub fn Locked(
                 error=Signal::derive(move || wrong.get())
             />
             {move || note.get().map(|text| view! { <p class="wa-unlock__text">{text}</p> })}
+            <RekeyedNote />
             <HeldNote />
             <div class="wa-unlock__actions">
                 <FingerprintButton finger=finger note=note />
@@ -97,6 +99,24 @@ fn unlock(
         }
         busy.set(false);
     });
+}
+
+/// Says that another device re-keyed the vault: the new passphrase opens it now (ADR 0020).
+#[component]
+fn RekeyedNote() -> impl IntoView {
+    let app = use_app();
+    move || {
+        let when = app.session.with(|status| status.as_ref()?.rekeyed)?;
+        let ago = crate::clock::ago(crate::clock::now(), when);
+        Some(view! {
+            <p class="wa-unlock__text" role="status">
+                {format!(
+                    "This vault was re-keyed on another device {ago}. Unlock with the new \
+                     passphrase. What this device wrote and never sent comes back as copies."
+                )}
+            </p>
+        })
+    }
 }
 
 /// Says that text shared from another app waits, in memory only, for the unlock.

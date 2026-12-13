@@ -62,6 +62,16 @@ fn unsynced_preview() -> bool {
     crate::start::pairs(&search).any(|pair| pair == ("forget", "unsynced"))
 }
 
+/// `?rekeyed`: another device re-keyed the vault two hours ago.
+fn rekeyed_preview() -> Option<wa_domain::Timestamp> {
+    let search = crate::start::search();
+    let asked = crate::start::pairs(&search).any(|(key, _)| key == "rekeyed");
+    asked.then(|| {
+        let now = crate::clock::now();
+        wa_domain::Timestamp::from_millis(now.millis().saturating_sub(2 * 3_600_000))
+    })
+}
+
 fn status(demo: &Demo) -> SessionStatus {
     let has_remote = demo.sync.remote != wa_api::RemoteKind::None;
     SessionStatus {
@@ -70,6 +80,7 @@ fn status(demo: &Demo) -> SessionStatus {
         device_name: "Browser demo".to_owned(),
         sync: has_remote.then(|| demo.sync.clone()),
         lock_asked_by: None,
+        rekeyed: rekeyed_preview(),
     }
 }
 
