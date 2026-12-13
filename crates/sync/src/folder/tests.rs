@@ -213,3 +213,24 @@ fn a_header_that_cannot_be_looked_at_counts_as_there() {
     assert_eq!(listed.unwrap(), [], "nothing of ours");
     assert!(ours.others(), "may hide a newer format");
 }
+
+#[test]
+fn of_racing_creates_exactly_one_wins() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir_all(dir.path().join("v3")).unwrap();
+    let won: Vec<bool> = std::thread::scope(|scope| {
+        let mut racers = Vec::new();
+        for n in 0..8_u8 {
+            let root = dir.path().to_path_buf();
+            racers.push(scope.spawn(move || {
+                let mut remote = FolderRemote::new(&root);
+                remote.put("v3/vault.json", &[n], &Expect::Absent).is_ok()
+            }));
+        }
+        racers
+            .into_iter()
+            .map(|racer| racer.join().unwrap())
+            .collect()
+    });
+    assert_eq!(won.iter().filter(|won| **won).count(), 1, "{won:?}");
+}

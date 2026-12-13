@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use wa_vault::fsx::{plain_name, read_optional, remove_optional, write_existing};
+use wa_vault::fsx::{plain_name, read_optional, remove_optional, write_existing, write_new};
 
 use crate::encode::content_hash;
 use crate::error::{RemoteError, SyncError};
@@ -220,8 +220,17 @@ impl Remote for FolderRemote {
             return Err(SyncError::conflict(path));
         }
         make_parent(&self.root, &file)?;
-        write_existing(&file, bytes).map_err(|err| SyncError::io(&file, err))?;
-        Ok(content_hash(bytes))
+        let written = match expect {
+            Expect::Absent => write_new(&file, bytes),
+            Expect::Rev(_) => write_existing(&file, bytes),
+        };
+        match written {
+            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
+                Err(SyncError::conflict(path))
+            },
+            Err(err) => Err(SyncError::io(&file, err)),
+            Ok(()) => Ok(content_hash(bytes)),
+        }
     }
 
     fn delete(&mut self, path: &str, rev: &str) -> Result<(), RemoteError> {
