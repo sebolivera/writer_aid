@@ -27,7 +27,7 @@ flowchart LR
 | `writer-aid-X.Y.Z.apk` | Android 10 or newer |
 | `SHA256SUMS`, `writer-aid.cdx.json` | Checksums of every file; list of components (SBOM) |
 
-Every package is attested (`gh attestation verify FILE --repo sebolivera/writer_aid`).
+Every package is attested (`gh attestation verify FILE --repo trucs-et-machins/Writer-Aid`).
 To try the packages before tagging: Actions → **Package check** → *Run workflow* (from
 any branch; nothing signed or published; downloads kept 3 days).
 
@@ -81,7 +81,7 @@ then install it over the newer one.
 ```sh
 gh release download v0.1.1 --pattern '*.rpm' --pattern SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify ./*.rpm --repo sebolivera/writer_aid   # releases built since it is public
+gh attestation verify ./*.rpm --repo trucs-et-machins/Writer-Aid   # releases built since it is public
 sudo dnf downgrade ./*.rpm
 ```
 

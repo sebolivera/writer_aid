@@ -54,6 +54,6 @@ A new action in a workflow fails until it is added to the list: that is intended
 
 - Delete old Actions artifacts if you like (they hold only builds of public code).
 - Releases built from now on carry build attestations:
-  `gh attestation verify <file> --repo sebolivera/writer_aid`.
+  `gh attestation verify <file> --repo trucs-et-machins/Writer-Aid`.
 - About: description, and topics such as `writing`, `rust`, `tauri`, `leptos`, `android`,
   `linux`, `end-to-end-encryption`, `local-first`.
