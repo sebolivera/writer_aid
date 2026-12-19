@@ -6,6 +6,11 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Fixed
+
+- A **Fix** mark now has a line above and below its words, in the editor and the reading
+  view, so it no longer looks like a misspelling's wavy underline on the same word.
+
 ## 0.5.2 — 2026-12-13
 
 ### Fixed

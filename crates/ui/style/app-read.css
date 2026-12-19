@@ -6,7 +6,7 @@
    editor, editor/src/readmarks.ts) and its own dot shape. */
 .wa-markkind--fix {
   --wa-mark-ink: var(--wa-color-mark-fix);
-  --wa-mark-line: underline wavy;
+  --wa-mark-line: underline overline solid;
   --wa-mark-dot: circle(50%);
 }
 .wa-markkind--cut {
