@@ -11,6 +11,7 @@ pub mod changes;
 pub mod details;
 pub mod editor;
 pub mod events;
+pub mod hat;
 pub mod highlights;
 pub mod lastopen;
 pub mod menu;
@@ -63,6 +64,7 @@ pub fn PageScreen() -> impl IntoView {
     follow_address(app, state, editor);
     focus_mode(shell);
     edit_lens(shell);
+    hat::shortcut(app, shell);
     inspector(app, state, editor, scroller);
     view! {
         <PageBar state=state editor=editor info=info>
@@ -172,7 +174,11 @@ fn edit_lens(shell: Shell) {
         let held = (event.ctrl_key() || event.meta_key()) && event.shift_key() && !event.alt_key();
         if is_lens_key(&event.key(), held) && !event.default_prevented() {
             event.prevent_default();
-            shell.lens.set(!shell.lens.get_untracked());
+            let on = !shell.lens.get_untracked();
+            shell.lens.set(on);
+            if on {
+                hat::edit(shell);
+            }
         }
     });
     on_cleanup(move || keys.remove());

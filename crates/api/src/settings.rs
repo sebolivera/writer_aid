@@ -107,6 +107,20 @@ pub struct EditorPrefs {
     /// Reading marks on the editor's text. Missing in files written before 0.5: shown.
     #[serde(default)]
     pub marks: MarksInEditor,
+    /// The hat each session starts in. Missing in files written before 0.6: Edit.
+    #[serde(default)]
+    pub hat: Hat,
+}
+
+/// Draft (only the text and its links) or Edit (every aid the writer turned on).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Hat {
+    /// Writing without distractions: lens, spelling, marks and cards hidden.
+    Draft,
+    /// Every aid shows, as the writer set it.
+    #[default]
+    Edit,
 }
 
 /// Whether the editor highlights reading marks.
@@ -132,6 +146,7 @@ impl Default for EditorPrefs {
             markup: Markup::Rendered,
             spelling: Spelling::English,
             marks: MarksInEditor::Shown,
+            hat: Hat::Edit,
         }
     }
 }

@@ -20,7 +20,7 @@ use leptos::prelude::{
 };
 use leptos_router::components::Outlet;
 use leptos_router::hooks::use_location;
-use wa_api::LayoutPrefs;
+use wa_api::{Hat, LayoutPrefs};
 use wa_domain::builtin;
 
 use self::fold::FoldedStrip;
@@ -57,6 +57,8 @@ pub struct Shell {
     pub focus: RwSignal<bool>,
     /// The edit lens on the page editor (memory only; off at start).
     pub lens: RwSignal<bool>,
+    /// The hat picked on a page this session; `None` wears `EditorPrefs.hat` (memory only).
+    pub hat: RwSignal<Option<Hat>>,
     /// Pane widths and the folded Details panel; live while dragging, then kept in settings.
     pub sizes: RwSignal<LayoutPrefs>,
 }
@@ -70,6 +72,7 @@ impl Shell {
             inspector: RwSignal::new(None),
             focus: RwSignal::new(false),
             lens: RwSignal::new(false),
+            hat: RwSignal::new(None),
             sizes: RwSignal::new(LayoutPrefs::default()),
         }
     }

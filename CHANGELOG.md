@@ -6,6 +6,14 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Added
+
+- **Two hats**: a **Draft | Edit** switch in the page bar (one button on phones), or
+  Ctrl+Shift+H. Draft shows only the text and its links: no edit lens, spelling underlines,
+  reading marks or cards; rendered Markdown and French typography stay. Edit shows every aid
+  as you set it; your own toggles never change. Settings › Writing › **Start in** picks the
+  hat each session opens in, per device.
+
 ## 0.5.2 — 2026-12-13
 
 ### Fixed

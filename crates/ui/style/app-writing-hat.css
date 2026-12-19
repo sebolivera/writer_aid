@@ -1,0 +1,45 @@
+/* The Draft | Edit switch in the page bar. Imported by app-writing.css.
+   Wider windows: a small segmented control beside the word count. Phones: one chip with
+   the hat worn; a tap switches. */
+.wa-page-hat {
+  display: none;
+  align-items: center;
+  margin-inline: var(--wa-space-1) var(--wa-space-2);
+}
+
+.wa-page-hat .wa-segmented__btn {
+  min-width: 0;
+  height: 30px;
+  padding-inline: var(--wa-space-3);
+  font: var(--wa-type-label-medium);
+  letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+}
+
+.wa-page-hat .wa-segmented__btn > .wa-icon {
+  --wa-size-icon: 16px;
+}
+
+.wa-page-hat-chip {
+  height: 32px;
+  padding-inline: var(--wa-space-3);
+  color: var(--md-sys-color-on-surface);
+  font: var(--wa-type-label-medium);
+}
+
+@media (min-width: 600px) {
+  .wa-page-hat {
+    display: inline-flex;
+  }
+
+  .wa-page-hat-chip {
+    display: none;
+  }
+}
+
+/* Phones show one crumb: it gives up all the room the chip takes, so the word count shows
+   whole (a flex-shrink sum under 1 absorbs only part of the overflow). */
+@media (max-width: 599px) {
+  .wa-page-crumbs .wa-page-crumbs__item:last-of-type {
+    flex-shrink: 1;
+  }
+}

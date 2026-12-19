@@ -1,7 +1,9 @@
 //! The editor's settings, as the JSON `WaEditor.mount` and `setConfig` take.
 
 use serde::Serialize;
-use wa_api::{EditorFont, EditorPrefs, LensLanguage, MarksInEditor, Markup, Spelling, Typography};
+use wa_api::{
+    EditorFont, EditorPrefs, Hat, LensLanguage, MarksInEditor, Markup, Spelling, Typography,
+};
 
 /// What the editor shows when the text is empty.
 const PLACEHOLDER: &str = "Start writing…";
@@ -54,6 +56,22 @@ impl From<Marks> for bool {
     }
 }
 
+/// Whether the Draft hat is on; sent as a JSON boolean.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(into = "bool")]
+pub enum Draft {
+    /// Edit hat: the aids show as set.
+    Off,
+    /// Draft hat: the editor hides them.
+    On,
+}
+
+impl From<Draft> for bool {
+    fn from(draft: Draft) -> Self {
+        draft == Draft::On
+    }
+}
+
 /// Theme, typeface, size and writing modes of the editor.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -83,6 +101,8 @@ pub struct EditorConfig {
     pub spell_words: Vec<String>,
     /// Reading marks highlighted on the text.
     pub marks: Marks,
+    /// Draft hat: the editor hides the lens, spelling, marks and cards, keeping these settings.
+    pub draft: Draft,
     /// Shown while the text is empty.
     pub placeholder: &'static str,
 }
@@ -125,6 +145,7 @@ impl EditorConfig {
                 MarksInEditor::Shown => Marks::Shown,
                 MarksInEditor::Hidden => Marks::Hidden,
             },
+            draft: Draft::Off,
             placeholder: PLACEHOLDER,
         }
     }
@@ -150,6 +171,16 @@ impl EditorConfig {
         self
     }
 
+    /// Worn under `hat`: Draft is a layer over the other settings, which stay as they are.
+    #[must_use]
+    pub const fn hatted(mut self, hat: Hat) -> Self {
+        self.draft = match hat {
+            Hat::Draft => Draft::On,
+            Hat::Edit => Draft::Off,
+        };
+        self
+    }
+
     /// The settings as JSON (`{}` in the impossible case that they do not serialize).
     pub fn json(&self) -> String {
         serde_json::to_string(self).unwrap_or_else(|_err| "{}".to_owned())
@@ -157,66 +188,4 @@ impl EditorConfig {
 }
 
 #[cfg(test)]
-mod tests {
-    use wa_api::{
-        EditorFont, EditorPrefs, LensLanguage, MarksInEditor, Markup, Spelling, Typography,
-    };
-
-    use super::EditorConfig;
-
-    #[test]
-    fn json_uses_the_editor_names() {
-        let prefs = EditorPrefs {
-            font: EditorFont::Mono,
-            font_size: 21,
-            focus_mode: false,
-            typewriter: true,
-            typography: Typography::English,
-            lens_language: LensLanguage::Auto,
-            markup: Markup::Shown,
-            spelling: Spelling::Both,
-            marks: MarksInEditor::Hidden,
-        };
-        let json = EditorConfig::new(&prefs, true)
-            .focused(true)
-            .spelled(vec!["Iris".to_owned()])
-            .json();
-        for part in [
-            "\"theme\":\"dark\"",
-            "\"font\":\"mono\"",
-            "\"fontSize\":21",
-            "\"focusMode\":true",
-            "\"typewriter\":true",
-            "\"typography\":\"en\"",
-            "\"rendered\":false",
-            "\"spelling\":\"both\"",
-            "\"spellWords\":[\"Iris\"]",
-            "\"marks\":false",
-        ] {
-            assert!(json.contains(part), "{part} in {json}");
-        }
-    }
-
-    #[test]
-    fn french_typography_is_fr() {
-        let prefs = EditorPrefs {
-            typography: Typography::French,
-            ..EditorPrefs::default()
-        };
-        let json = EditorConfig::new(&prefs, false).json();
-        assert!(json.contains("\"typography\":\"fr\""), "{json}");
-    }
-
-    #[test]
-    fn lens_is_off_until_toggled() {
-        let prefs = EditorPrefs {
-            lens_language: LensLanguage::French,
-            ..EditorPrefs::default()
-        };
-        let off = EditorConfig::new(&prefs, false).json();
-        assert!(off.contains("\"lens\":false"), "{off}");
-        assert!(off.contains("\"lensLanguage\":\"fr\""), "{off}");
-        let on = EditorConfig::new(&prefs, false).lensed(true).json();
-        assert!(on.contains("\"lens\":true"), "{on}");
-    }
-}
+mod tests;

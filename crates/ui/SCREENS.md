@@ -27,6 +27,11 @@ page shows how the pieces fit.
   `EditorPrefs.lens_language` (Settings → Writing). Demo: `?lens`; `/page/demo:fr_essai` is
   a French note. The page menu's "Export as plain text…" (not on Android) opens the binder's
   backup dialog for the page and what is under it, wiki pages too.
+- Two hats (`page/hat.rs`): `HatSwitch` in the page bar (segmented on wide windows, one chip
+  on phones) or Ctrl/Cmd+Shift+H sets `Shell.hat` for the session; unset, the page wears
+  `EditorPrefs.hat` (Settings → Writing → Start in). Sent as `draft`, a layer over the lens,
+  spelling and marks settings. Turning the lens or marks on from the menu puts on Edit.
+  Demo: `?hat=draft|edit`.
 - Editor cards (spelling, reading mark, lens, link): drawn by the editor; a link card's
   `peek` event is answered with `page.peek` (`page/events.rs`). Demo: `?tip=spell|mark|lens|link`.
 - Rendered Markdown: `EditorPrefs.markup` (Settings → Writing, `settings/writing.rs`), sent
