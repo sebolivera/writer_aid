@@ -38,3 +38,5 @@
 | WB-39 | A lock request says why (passphrase change, or just locking) | Other devices know what is coming | S |
 | WB-40 | Format 3 test vectors checked by a second, independent implementation | Catch a crypto slip one implementation cannot see | S |
 | WB-41 | Small visual fixes: a Fix mark and a misspelling on one word both draw a wavy line; the "Iris" link pill wraps oddly at a line break (desktop); a blue focus box on the phone Details sheet's drag handle | Polish | S |
+| WB-43 | Edit the personal dictionary in the app: list, search and remove words (today only Clear exists) | Fix a word added by mistake | S |
+| WB-44 | Screenshots of the app in the repository for newcomers, made by `cargo xtask shots` (scripted, never generated): a gallery page in `docs/`, refreshed when the UI changes | Learn the UI before installing | S–M |
