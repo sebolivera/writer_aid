@@ -96,6 +96,11 @@
 
 .wa-sheet__title {
   padding-block: var(--wa-space-1) var(--wa-space-3);
+
+  /* It takes the focus when the sheet opens (never a Tab stop): no ring on it. */
+  &:focus-visible {
+    outline: none;
+  }
   font: var(--wa-type-title-large);
   letter-spacing: var(--md-sys-typescale-title-large-tracking);
 }

@@ -12,6 +12,8 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
   view, so it no longer looks like a misspelling's wavy underline on the same word.
 - A link pill at the end of a line moves whole to the next line instead of leaving an empty
   piece of pill behind.
+- The phone **Details** sheet opens without a blue focus box on its drag handle; the ring
+  still shows when Tab reaches it.
 
 ## 0.5.2 — 2026-12-13
 
