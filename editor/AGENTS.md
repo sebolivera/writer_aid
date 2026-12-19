@@ -24,9 +24,11 @@ loads it with a classic `<script>` before the wasm calls it. No logging anywhere
 
 Config: `{theme: "light"|"dark", font: "serif"|"sans"|"mono", fontSize: 10–48 px, focusMode,
 typewriter, typography: "en"|"fr"|"none", lens, lensLanguage: "auto"|"en"|"fr", rendered,
-marks, spelling: "off"|"en"|"fr"|"both", spellWords: [string], dictionaries: "/path/",
+marks, draft, spelling: "off"|"en"|"fr"|"both", spellWords: [string], dictionaries: "/path/",
 placeholder, editContext}`; defaults light, serif, 19, off, off, en, off, auto, on, on, off,
-[], "/assets/dict/", "", true. `dictionaries` must be a path on the app's own origin; anything
+off, [], "/assets/dict/", "", true. `draft: true` (the Draft hat) drops the lens, spelling,
+reading marks and every card (`aids` in `extensions.ts`) and keeps the WebView's checker off;
+the other settings are kept, so `draft: false` brings back exactly what was set. `dictionaries` must be a path on the app's own origin; anything
 else is ignored. `editContext: false` sets `EditorView.EDIT_CONTEXT = false` (Android IME
 fallback) and rebuilds the view.
 

@@ -23,6 +23,8 @@ export interface Config {
   dictionaries: string;
   /** Reading marks highlighted on the text. */
   marks: boolean;
+  /** Draft hat: lens, spelling, reading marks and cards hidden; the other settings are kept. */
+  draft: boolean;
   placeholder: string;
   editContext: boolean;
 }
@@ -42,6 +44,7 @@ export const DEFAULT_CONFIG: Readonly<Config> = {
   spellWords: [],
   dictionaries: "/assets/dict/",
   marks: true,
+  draft: false,
   placeholder: "",
   editContext: true,
 };
@@ -66,6 +69,7 @@ export function parseConfig(json: string, base: Readonly<Config>): Config {
     spellWords: words(field(raw, "spellWords"), base.spellWords),
     dictionaries: localPath(field(raw, "dictionaries"), base.dictionaries),
     marks: flag(field(raw, "marks"), base.marks),
+    draft: flag(field(raw, "draft"), base.draft),
     placeholder: text(field(raw, "placeholder"), base.placeholder),
     editContext: flag(field(raw, "editContext"), base.editContext),
   };

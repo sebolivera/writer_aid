@@ -2,7 +2,6 @@
 
 | Item | Note | Effort |
 |---|---|---|
-| Two hats | Draft/Edit toggle | S |
 | Setup/payoff ledger | Chekhov's guns not yet fired | M |
 | Interview mode | Fill a sheet one question per screen | M |
 | Standard manuscript DOCX | For submissions | M |
