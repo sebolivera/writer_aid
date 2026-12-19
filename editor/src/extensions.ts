@@ -53,7 +53,6 @@ export function baseExtensions(emit: Emit, onUpdate: (update: ViewUpdate) => voi
     linkMenu,
     editorTips(),
     peekField,
-    tipSources.of(linkTips),
     markers,
     readMarksField,
     linkCompletion,
@@ -77,8 +76,19 @@ export function configExtensions(config: Config): Extension {
     config.focusMode ? focusMode : [],
     config.typewriter ? typewriter : [],
     typography(config),
-    config.lens ? editLens(config.lensLanguage) : [],
     config.rendered ? renderedMarkdown : [],
+    config.draft ? quiet : aids(config),
+  ];
+}
+
+/** The draft hat: no lens, spelling, reading marks or cards, and not the WebView's checker either. */
+const quiet = EditorView.contentAttributes.of({ spellcheck: "false" });
+
+/** What the edit hat adds: the lens, spelling, reading marks and every card, as configured. */
+function aids(config: Config): Extension {
+  return [
+    tipSources.of(linkTips),
+    config.lens ? editLens(config.lensLanguage) : [],
     spelling({
       language: config.spelling,
       words: config.spellWords,

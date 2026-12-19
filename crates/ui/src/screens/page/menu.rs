@@ -21,7 +21,7 @@ use super::editor::EditorRef;
 use super::session::PageState;
 use super::sprint::SprintDialog;
 use super::text::behavior;
-use super::{changes, saver};
+use super::{changes, hat, saver};
 use crate::components::{Menu, MenuItem};
 use crate::layout::use_shell;
 use crate::platform;
@@ -123,7 +123,12 @@ fn ModeItems() -> impl IntoView {
             <MenuItem
                 icon=if on { "check" } else { "segment" }
                 label="Edit lens"
-                on:click=move |_| shell.lens.set(!on)
+                on:click=move |_| {
+                    shell.lens.set(!on);
+                    if !on {
+                        hat::edit(shell);
+                    }
+                }
             />
         }
     };
@@ -140,7 +145,12 @@ fn ModeItems() -> impl IntoView {
             <MenuItem
                 icon=if on { "check" } else { "bookmark" }
                 label="Reading marks"
-                on:click=move |_| app.edit_settings(|settings| settings.editor.marks = next)
+                on:click=move |_| {
+                    app.edit_settings(|settings| settings.editor.marks = next);
+                    if !on {
+                        hat::edit(shell);
+                    }
+                }
             />
         }
     };

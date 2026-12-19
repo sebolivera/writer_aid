@@ -1,7 +1,8 @@
 //! Settings files round-trip, and files from older versions still load.
 
 use super::{
-    EditorPrefs, LayoutPrefs, LensLanguage, MarksInEditor, Markup, Settings, Spelling, Typography,
+    EditorPrefs, Hat, LayoutPrefs, LensLanguage, MarksInEditor, Markup, Settings, Spelling,
+    Typography,
 };
 
 #[test]
@@ -70,6 +71,16 @@ fn layout_round_trips_and_defaults_when_missing() {
     let loaded: Settings = serde_json::from_str(old).unwrap();
     assert_eq!(loaded.layout, LayoutPrefs::default(), "older file");
     assert_eq!(loaded.editor.marks, MarksInEditor::Shown, "marks shown");
+    assert_eq!(loaded.editor.hat, Hat::Edit, "older files start in Edit");
     let partial: LayoutPrefs = serde_json::from_str(r#"{"details_folded":true}"#).unwrap();
     assert_eq!(partial.list_width, 320, "missing keys keep their defaults");
+}
+
+#[test]
+fn starting_hat_round_trips() {
+    let mut settings = Settings::default();
+    settings.editor.hat = Hat::Draft;
+    let json = serde_json::to_string(&settings).unwrap();
+    assert!(json.contains("\"hat\":\"draft\""), "{json}");
+    assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
 }

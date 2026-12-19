@@ -16,7 +16,7 @@ use web_sys::HtmlElement;
 use super::editor::{self, EditorConfig, EditorRef};
 use super::events::{self, Go, Page};
 use super::session::PageState;
-use super::{changes, highlights, lastopen, saver};
+use super::{changes, hat, highlights, lastopen, saver};
 use crate::backend::LocalFuture;
 use crate::layout::Shell;
 use crate::state::{AppState, Dictionary, use_dictionary};
@@ -127,17 +127,19 @@ fn follow_saves(app: AppState, state: PageState, go: Go) {
     });
 }
 
-/// The editor settings for the current preferences, theme, focus mode and lens (tracked).
+/// The editor settings for the current preferences, theme, focus mode, lens and hat (tracked).
 fn settings(app: AppState, shell: Shell, dictionary: Dictionary) -> EditorConfig {
     let dark = app.dark();
     let focus = shell.focus.get();
     let lens = shell.lens.get();
     let words = dictionary.words();
+    let hat = hat::wearing(app, shell);
     app.settings.with(|settings| {
         EditorConfig::new(&settings.editor, dark)
             .focused(focus)
             .lensed(lens)
             .spelled(words)
+            .hatted(hat)
     })
 }
 

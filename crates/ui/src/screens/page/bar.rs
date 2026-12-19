@@ -1,5 +1,5 @@
 //! The page's top bar: back, breadcrumb, editable title, status chip, sprint, words and
-//! saving, the details button and the overflow menu (children).
+//! saving, the Draft | Edit switch, the details button and the overflow menu (children).
 
 use leptos::ev::KeyboardEvent;
 use leptos::html;
@@ -14,6 +14,7 @@ use wa_domain::Behavior;
 use wasm_bindgen::JsValue;
 
 use super::editor::EditorRef;
+use super::hat::HatSwitch;
 use super::saver::{self, SaveState};
 use super::session::PageState;
 use super::sprint::SprintChip;
@@ -55,6 +56,7 @@ pub fn PageBar(
                     <StatusChip state=state />
                 </Show>
                 <span class="wa-page-bar__progress"><Progress state=state /></span>
+                <HatSwitch />
                 <IconButton
                     icon="article"
                     label="Page details"

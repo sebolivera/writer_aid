@@ -6,6 +6,23 @@ for the data, and gets its own folder ([ADR 0014](docs/adr/0014-vault-format-2.m
 
 ## Unreleased
 
+### Added
+
+- **Two hats**: a **Draft | Edit** switch in the page bar (one button on phones), or
+  Ctrl+Shift+H. Draft shows only the text and its links: no edit lens, spelling underlines,
+  reading marks or cards; rendered Markdown and French typography stay. Edit shows every aid
+  as you set it; your own toggles never change. Settings › Writing › **Start in** picks the
+  hat each session opens in, per device.
+
+### Fixed
+
+- A **Fix** mark now has a line above and below its words, in the editor and the reading
+  view, so it no longer looks like a misspelling's wavy underline on the same word.
+- A link pill at the end of a line moves whole to the next line instead of leaving an empty
+  piece of pill behind.
+- The phone **Details** sheet opens without a blue focus box on its drag handle; the ring
+  still shows when Tab reaches it.
+
 ## 0.5.2 — 2026-12-13
 
 ### Fixed

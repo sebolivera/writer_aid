@@ -1,19 +1,20 @@
-//! Writing: focus mode, typewriter, rendered Markdown, French typography, edit lens language.
+//! Writing: the starting hat, focus mode, typewriter, rendered Markdown, French typography, edit lens language.
 
 use leptos::prelude::{IntoView, Signal, With, component, view};
-use wa_api::{LensLanguage, Markup, Typography};
+use wa_api::{Hat, LensLanguage, Markup, Typography};
 
 use super::row::{Row, Section, SwitchRow};
 use crate::components::Segmented;
 use crate::state::use_app;
 
-/// Focus mode, typewriter scrolling, rendered Markdown, French typography and the edit lens
+/// The starting hat, focus mode, typewriter scrolling, rendered Markdown, French typography and the edit lens
 /// language.
 #[component]
 pub fn Writing() -> impl IntoView {
     let app = use_app();
     view! {
         <Section id="writing" title="Writing">
+            <StartRow />
             <SwitchRow
                 title="Focus mode"
                 detail="Dim every paragraph except the one you are writing."
@@ -70,5 +71,25 @@ fn RenderedRow() -> impl IntoView {
                 });
             }
         />
+    }
+}
+
+/// The hat each session starts in (Edit by default).
+#[component]
+fn StartRow() -> impl IntoView {
+    let app = use_app();
+    view! {
+        <Row
+            title="Start in"
+            detail="Draft hides the edit lens, spelling, reading marks and cards. Switch on any page, or with Ctrl+Shift+H."
+            stack=true
+        >
+            <Segmented
+                label="Start in"
+                options=vec![(Hat::Draft, "Draft"), (Hat::Edit, "Edit")]
+                selected=Signal::derive(move || app.settings.with(|s| s.editor.hat))
+                on_select=move |chosen| app.edit_settings(|s| s.editor.hat = chosen)
+            />
+        </Row>
     }
 }

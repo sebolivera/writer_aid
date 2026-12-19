@@ -37,12 +37,12 @@ export const readMarksField = StateField.define<DecorationSet>({
 });
 
 /*
- * Never color alone, and never the edit lens's dotted or dashed lines: Fix is a wavy
- * underline, Cut is struck through, Check fact a double underline, Idea an overline, Good a
- * solid underline. Every mark has a light tint of its ink.
+ * Never color alone, never the edit lens's dotted or dashed lines, never spelling's wavy one:
+ * Fix has a line above and below, Cut is struck through, Check fact a double underline, Idea
+ * an overline, Good a solid underline. Every mark has a light tint of its ink.
  */
 const LINES: Readonly<Record<MarkKind, [string, string]>> = {
-  fix: ["underline", "wavy"],
+  fix: ["underline overline", "solid"],
   cut: ["line-through", "solid"],
   check: ["underline", "double"],
   idea: ["overline", "solid"],
