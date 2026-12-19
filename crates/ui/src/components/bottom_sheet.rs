@@ -12,6 +12,7 @@ use super::next_id;
 
 /// A sheet rising from the bottom edge, with a drag handle and a title. Escape, a tap
 /// above it, the handle and the Android back button close it by setting `open` to false.
+/// Its title takes the focus when it opens, so the handle shows no ring until Tab reaches it.
 #[component]
 pub fn BottomSheet(
     /// Shown while true; set back to false when the sheet closes itself.
@@ -40,7 +41,7 @@ pub fn BottomSheet(
                 aria-label="Close"
                 on:click=move |_| open.set(false)
             ></button>
-            <h2 class="wa-sheet__title" id=id>{move || title.get()}</h2>
+            <h2 class="wa-sheet__title" id=id tabindex="-1" autofocus=true>{move || title.get()}</h2>
             {children()}
         </dialog>
     }

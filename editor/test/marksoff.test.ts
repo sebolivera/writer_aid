@@ -36,3 +36,23 @@ test("turning marks off hides them, on shows them again", () => {
   state = state.update({ effects: configured.reconfigure(configExtensions(DEFAULT_CONFIG)) }).state;
   assert.equal(shownMarks(state), 1, "shown again");
 });
+
+test("every mark is decorated, wherever the cursor is", () => {
+  const ignore = (): void => undefined;
+  const doc = "Fog on the glass.\n\nSalt in the air.\n\nThe tide came in.";
+  let state = EditorState.create({
+    doc,
+    selection: { anchor: doc.length },
+    extensions: [baseExtensions(ignore, ignore), configExtensions(DEFAULT_CONFIG)],
+  });
+  const spans = [
+    { from: 0, to: 3, kind: "fix", note: "" },
+    { from: 19, to: 23, kind: "cut", note: "" },
+    { from: 40, to: 44, kind: "good", note: "" },
+  ] as const;
+  state = state.update({ effects: setMarksEffect.of(spans) }).state;
+  for (const anchor of [0, 21, doc.length]) {
+    state = state.update({ selection: { anchor } }).state;
+    assert.equal(shownMarks(state), spans.length, `cursor at ${anchor}`);
+  }
+});

@@ -107,8 +107,9 @@ Keep the `Closure` alive until `destroy`. Exceptions it throws are reported, not
   WebView's `spellcheck` is off; with `spelling: "off"` it is on, as before.
 - Reading marks (`readmarks.ts`, parsing in `markspans.ts`): read-only mark decorations that
   map through edits (a mark whose text is deleted goes); `setDoc` drops them. Kept while
-  `marks` is off. Per kind a line, never the lens's dotted or dashed ones: Fix wavy, Cut
-  line-through, Check double, Idea overline, Good solid; the card shows the kind and the note.
+  `marks` is off. Per kind a line, never the lens's dotted or dashed ones nor spelling's wavy
+  one: Fix above and below, Cut line-through, Check double, Idea overline, Good solid; the card
+  shows the kind and the note.
 - Cards (`src/tip/`): **one at a time, never a native `title`** (none anywhere in the editor).
   Sources register with `tipSources`; the highest priority wins: spelling 40 > reading marks
   30 > lens 20 > links 10 (`linktip.ts`). A card opens at once on the pointer (only over a
